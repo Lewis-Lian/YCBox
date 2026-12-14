@@ -7,7 +7,13 @@
     <AssemblyName>YCBox</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <!-- 不要优先 32 位：64 位系统上若以 32 位运行，会被重定向到 SysWOW64 和 Program Files (x86)，清理不到正确位置 -->
+    <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
+  <ItemGroup>
+    <None Update="Rules\*.ini" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Rules\README.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\YCBox.Core\YCBox.Core.csproj" />
   </ItemGroup>

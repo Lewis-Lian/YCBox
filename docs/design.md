@@ -15,7 +15,8 @@ YCBox 是面向普通用户的 Windows 电脑管家，免费公开发布。
 |---|---|
 | 语言 | C#（LangVersion latest） |
 | UI | WPF（.NET Framework 4.8），MVVM |
-| 规则 | JSON，内嵌资源；后续支持导入 Winapp2.ini |
+| 清理引擎 | FluentCleaner.Core（MIT，netstandard2.0） |
+| 规则 | Winapp2.ini + Winsys.ini，支持在线更新 |
 | 测试 | xUnit |
 | CI | GitHub Actions（windows-latest） |
 | 安装包 | Inno Setup 6（支持 Win7） |
@@ -24,63 +25,52 @@ YCBox 是面向普通用户的 Windows 电脑管家，免费公开发布。
 
 ## 4. 目录结构
 ```
-src/YCBox.Core        扫描引擎、规则模型、清理执行（不依赖 UI，可单测）
-src/YCBox.App         WPF 界面
+third_party/FluentCleaner   清理引擎 FluentCleaner.Core（MIT，原样引用，见 UPSTREAM.md）
+src/YCBox.Core              连接层：加载规则、中文显示名、安全排除、规则库更新
+src/YCBox.App               WPF 界面
+src/YCBox.App/Rules         Winapp2.ini（CC BY-SA 4.0）、Winsys.ini（MIT）
 tests/YCBox.Core.Tests
-docs/                 设计文档
-installer/            安装包脚本（后续）
+docs/                       设计文档
 ```
 
-## 5. 清理规则模型
-每条规则描述“一类垃圾”，由若干个目标（Target）组成：
+## 5. 清理方案：Winapp2 规则库 + FluentCleaner 引擎
+2026-12-14 决定：不再自己维护清理规则，改用社区规则库，做法参考图吧工具箱（tubatools）。
+图吧工具箱是 GPL，所以代码不从它复制，而是直接使用它的 MIT 上游 FluentCleaner。
 
-```json
-{
-  "id": "win-temp",
-  "name": "Windows 临时文件",
-  "category": "系统垃圾",
-  "description": "系统和程序运行时留下的临时文件",
-  "risk": "Safe",
-  "processes": ["xxx.exe"],
-  "targets": [
-    { "path": "%WINDIR%\\Temp", "pattern": "*", "recursive": true, "minAgeHours": 24,
-      "minAgeDays": 0, "excludes": ["Msg", "*.db"] }
-  ]
-}
-```
-- `path` 支持环境变量和目录通配符（如 `User Data\\*\\Cache`，匹配多个浏览器配置）。
-- `risk`：`Safe`（默认勾选）/ `Caution`（默认不勾选，需提示）。
-- `minAgeHours` / `minAgeDays`：只清理超过该时长未修改的文件（两者相加），避免删掉正在使用的临时文件；聊天图片等用“半年前”。
-- `processes`：相关软件进程，清理前若在运行会提示用户先关闭。
-- `excludes`：相对目标目录排除的子路径，支持 `*` `?`。
-- 路径变量：系统环境变量，以及自定义的 `%DOCUMENTS%`（真实“文档”位置）、`%LOCALLOW%`。
-- 规则按分类拆成多个文件：`src/YCBox.Core/Rules/10-system.json`、`20-browsers`、`30-chat`、`40-apps`、`50-gpu`、`60-dev`，按文件名顺序加载。
-- 界面只显示本机检测到的项目（没装的软件不显示）。
+- **规则库**：FluentCleaner 维护的 Winapp2.ini（基于 Winapp2 项目，4000+ 条），
+  在线更新地址 `https://raw.githubusercontent.com/builtbybel/FluentCleaner/master/Winapp2.ini`，
+  下载后先校验（至少 1000 条规则）再替换，保存到 `%LOCALAPPDATA%\YCBox\Rules\`。
+- **系统级垃圾**：Winsys.ini，调用 Windows 磁盘清理处理程序（`IEmptyVolumeCache`），
+  由系统自己统计大小和清理，例如 Windows 更新清理、Windows.old。需要管理员权限。
+- **流程**：加载规则 → 检测软件是否安装（注册表 / 特征文件）→ 只读分析（被占用的文件剔除）
+  → 用户勾选确认 → 清理。
+- **默认勾选**：规则没有标 `Default=False`、且没有风险提示的项目才默认勾选。
+- **不修改第三方代码**：YCBox 需要的行为通过 `ICleanerHost` 实现，方便跟进上游更新。
+- **Win7 兼容**：FluentCleaner.Core 是 netstandard2.0，可被 .NET Framework 4.8 引用；
+  Cookie 精细清理依赖 Win10 才有的 `winsqlite3.dll`，YCBox 不启用该功能。
 
 ## 6. 安全原则（最高优先级）
 1. **先扫描、再预览、用户确认后才删除**。
-2. **不跟随符号链接 / 目录联接（reparse point）**，防止删到 C 盘以外或系统关键目录。
-3. 正在使用、无权限的文件直接跳过，不强删。
-4. 内置路径黑名单：绝不删除 `Windows\System32`、`Program Files` 根目录、用户文档等。
-5. 风险项默认不勾选，并给出明确说明。
-6. 每次清理写本地日志（`%LOCALAPPDATA%\YCBox\logs`），便于排查。
+2. 规则库自带的排除规则（ExcludeKey）+ YCBox 额外的安全排除（`YCBoxCleanerHost.SafetyExclusions`）：
+   `WinSxS`、`servicing` 整个目录，`Installer` 下的 .msi/.msp/.mst，`System32`/`SysWOW64` 下的 .sys/.dll/.exe 永远不删。
+3. 不跟随符号链接 / 目录联接；被占用的文件在分析阶段剔除。
+4. 有风险提示的项目默认不勾选，清理前再次列出提示。
+5. 多条规则命中同一文件时只统计一次。
 
 ## 7. 路线图
 ### v0.1 — C 盘清理（当前）
 - [x] 项目骨架、CI
-- [ ] 规则引擎：扫描 / 清理 / 安全检查
-- [x] 内置规则：系统临时文件、更新缓存、错误报告、崩溃转储、缩略图缓存、浏览器缓存、日志
-- [x] AppData 第 1 层：常见软件缓存规则（聊天软件、常用软件、显卡缓存、开发工具，共 44 条）
-- [ ] AppData 第 2 层：通用识别 Electron / Chromium 软件缓存
-- [ ] 回收站
-- [ ] 主界面：扫描 → 分类展示 → 勾选 → 清理 → 结果
+- [x] 改用 Winapp2 规则库 + FluentCleaner 引擎（含回收站、浏览器、常用软件缓存）
+- [x] Windows 磁盘清理处理程序（更新清理、Windows.old 等）
+- [x] 规则库在线更新
+- [x] 主界面：扫描 → 分类展示 → 勾选 → 清理 → 结果（待真机验证）
 - [ ] 安装包
 
 ### v0.2 — 空间整理（AppData 第 3 层）
 - AppData 大文件夹分析，标注所属软件
 - 搬家到其他盘（目录联接），失败回滚、一键搬回
 - 大文件 / 大文件夹分析
-- 休眠文件、系统内存转储 MEMORY.DMP、WinSxS 组件清理（DISM）、Windows.old
+- 休眠文件、系统内存转储 MEMORY.DMP
 - 微信 / QQ / 钉钉等聊天软件缓存
 
 ### v0.3 — 卸载残留（AppData 第 4 层）
@@ -89,7 +79,10 @@ installer/            安装包脚本（后续）
 ### 之后
 - 启动项管理、软件卸载、系统优化项
 
-## 8. 参考项目（仅参考思路，不复制 GPL 代码）
-- Winapp2（CC BY-SA 4.0）— 清理规则数据，导入时需保留署名
+## 8. 参考项目（GPL 项目仅参考思路，不复制代码）
+- FluentCleaner（MIT）— 已作为清理引擎使用
+- Winapp2（CC BY-SA 4.0）— 已作为规则库使用，原样分发并注明出处
+- 图吧工具箱 tubatools（GPL-3.0）— 参考了整体做法（规则库驱动、风险分级、Windows 磁盘清理）
+- RogueCleaner（MIT）— 以后做启动项和流氓软件清理时参考
 - BleachBit（GPL-3.0）、Optimizer（GPL-3.0）、WinDirStat（GPL-3.0）
 - Bulk Crap Uninstaller（Apache-2.0）

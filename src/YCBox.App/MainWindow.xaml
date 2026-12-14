@@ -33,6 +33,10 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Background" Value="#E6F0FF" />
+        </Style>
     </Window.Resources>
 
     <DockPanel>
@@ -40,6 +44,7 @@
         <Border DockPanel.Dock="Top" Background="#F5F8FF" Padding="24,18" BorderBrush="#E5E9F2" BorderThickness="0,0,0,1">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="更新规则库" Command="{Binding UpdateRulesCommand}" Style="{StaticResource SecondaryButton}" />
                     <Button Content="开始扫描" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}" />
                     <Button Content="一键清理" Command="{Binding CleanCommand}" Style="{StaticResource PrimaryButton}" />
                 </StackPanel>
@@ -49,6 +54,7 @@
                         <Run Text="已选择可释放空间：" />
                         <Run Text="{Binding SelectedSizeText, Mode=OneWay}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" />
                     </TextBlock>
+                    <TextBlock Margin="0,2,0,0" FontSize="11" Foreground="#8C8C8C" Text="{Binding RuleInfoText}" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -58,6 +64,8 @@
             <DockPanel>
                 <ProgressBar DockPanel.Dock="Right" Width="140" Height="6" IsIndeterminate="True"
                              Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock DockPanel.Dock="Bottom" Margin="0,4,0,0" FontSize="11" Foreground="#A0A0A0"
+                           Text="清理规则：Winapp2（CC BY-SA 4.0）· 清理引擎：FluentCleaner（MIT）" />
                 <TextBlock Text="{Binding StatusText}" Foreground="#595959" TextTrimming="CharacterEllipsis" />
             </DockPanel>
         </Border>
@@ -92,20 +100,22 @@
                 <DataGridTemplateColumn Header="项目" Width="*">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <StackPanel VerticalAlignment="Center" ToolTip="{Binding Description}">
+                            <StackPanel VerticalAlignment="Center" ToolTip="{Binding Warning}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                     <Border Margin="6,0,0,0" Padding="4,0" CornerRadius="2" Background="#FFF7E6"
-                                            Visibility="{Binding IsCaution, Converter={StaticResource BoolToVisibility}}">
-                                        <TextBlock Text="谨慎" FontSize="11" Foreground="{StaticResource WarnBrush}" />
+                                            Visibility="{Binding HasWarning, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="注意" FontSize="11" Foreground="{StaticResource WarnBrush}" />
                                     </Border>
                                 </StackPanel>
-                                <TextBlock Text="{Binding Description}" FontSize="11" Foreground="#8C8C8C" TextTrimming="CharacterEllipsis" />
+                                <TextBlock FontSize="11" Foreground="#8C8C8C" TextTrimming="CharacterEllipsis">
+                                    <Run Text="{Binding DetailText, Mode=OneWay}" />
+                                    <Run Text="{Binding Warning, Mode=OneWay}" Foreground="{StaticResource WarnBrush}" />
+                                </TextBlock>
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="文件数" Binding="{Binding FileCountText}" Width="90" IsReadOnly="True" />
                 <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" Width="100" IsReadOnly="True" />
             </DataGrid.Columns>
         </DataGrid>

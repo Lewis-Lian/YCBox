@@ -4,9 +4,11 @@
     <RootNamespace>YCBox.Core</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <Reference Include="System.Net.Http" />
+    <InternalsVisibleTo Include="YCBox.Core.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Rules\*.json" LogicalName="YCBox.Core.Rules.%(Filename)%(Extension)" />
+    <!-- 清理引擎：FluentCleaner.Core（MIT），原样引用，见 third_party/FluentCleaner/UPSTREAM.md -->
+    <ProjectReference Include="..\..\third_party\FluentCleaner\FluentCleaner.Core\FluentCleaner.Core.csproj" />
   </ItemGroup>
 </Project>

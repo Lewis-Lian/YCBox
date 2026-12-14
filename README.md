@@ -4,13 +4,17 @@
 
 免费、开源、安全的 Windows 电脑管家，支持 **Windows 7 SP1 ~ Windows 11**。
 
-当前版本聚焦 **C 盘垃圾清理**：系统临时文件、Windows 更新缓存、错误报告、崩溃转储、缩略图缓存、浏览器缓存等。
+当前版本聚焦 **C 盘垃圾清理**：
+- 使用社区维护的 **Winapp2 规则库**（4000+ 条规则，覆盖 Windows、浏览器和大量常用软件），支持一键在线更新；
+- 调用 **Windows 自带的磁盘清理**处理程序，清理更新残留、旧系统等系统级垃圾；
+- 清理引擎来自开源项目 [FluentCleaner](https://github.com/builtbybel/FluentCleaner)。
 
 ## 安全原则
 - 先扫描、再预览，确认后才删除
 - 不跟随符号链接 / 目录联接，绝不触碰系统关键目录
 - 正在使用的文件自动跳过
-- 有风险的项目默认不勾选
+- 有风险的项目（如浏览器密码、Cookie）默认不勾选
+- 额外保护：系统组件存储、安装包缓存（.msi/.msp）和系统文件永远不删
 
 ## 开发
 
@@ -27,12 +31,13 @@ dotnet test YCBox.sln
 
 | 目录 | 说明 |
 |---|---|
-| `src/YCBox.Core` | 扫描、清理引擎和规则（不依赖界面） |
-| `src/YCBox.Core/Rules/builtin-rules.json` | 内置清理规则 |
+| `third_party/FluentCleaner` | 清理引擎 FluentCleaner.Core（MIT，原样引用） |
+| `src/YCBox.Core` | 连接层：加载规则、中文显示名、安全排除、规则库更新 |
 | `src/YCBox.App` | WPF 界面 |
+| `src/YCBox.App/Rules` | 规则库 Winapp2.ini、Winsys.ini |
 | `tests/YCBox.Core.Tests` | 单元测试 |
 | `docs/design.md` | 设计文档与路线图 |
 
 ## 许可证
 
-[MIT](LICENSE)
+YCBox 以 [MIT](LICENSE) 许可证发布。第三方组件和规则库的许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

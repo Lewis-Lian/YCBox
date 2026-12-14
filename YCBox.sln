@@ -9,6 +9,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "YCBox.App", "src\YCBox.App\
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "YCBox.Core.Tests", "tests\YCBox.Core.Tests\YCBox.Core.Tests.csproj", "{37FCE150-1FAB-4006-8233-7089ECDAB3ED}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FluentCleaner.Core", "third_party\FluentCleaner\FluentCleaner.Core\FluentCleaner.Core.csproj", "{B9F70DE2-3B28-4689-9546-C7BA452589BD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{37FCE150-1FAB-4006-8233-7089ECDAB3ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{37FCE150-1FAB-4006-8233-7089ECDAB3ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{37FCE150-1FAB-4006-8233-7089ECDAB3ED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B9F70DE2-3B28-4689-9546-C7BA452589BD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B9F70DE2-3B28-4689-9546-C7BA452589BD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B9F70DE2-3B28-4689-9546-C7BA452589BD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B9F70DE2-3B28-4689-9546-C7BA452589BD}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

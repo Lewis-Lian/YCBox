@@ -10,6 +10,10 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <!-- 测试直接使用随程序发布的规则库 -->
+    <None Include="..\..\src\YCBox.App\Rules\*.ini" Link="Rules\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\YCBox.Core\YCBox.Core.csproj" />
   </ItemGroup>
 </Project>

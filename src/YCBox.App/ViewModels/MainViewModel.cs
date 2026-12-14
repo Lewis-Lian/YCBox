@@ -2,49 +2,51 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
-using System.Windows.Data;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Data;
+using FluentCleaner.Models;
 using YCBox.App.Infrastructure;
 using YCBox.Core;
-using YCBox.Core.Engine;
 
 namespace YCBox.App.ViewModels
 {
     public sealed class MainViewModel : ObservableObject
     {
-        private readonly Scanner _scanner = new Scanner();
-        private readonly Cleaner _cleaner = new Cleaner();
-        private string _statusText = "点击“开始扫描”，查找 C 盘中可以清理的垃圾文件。";
+        private readonly CleanupEngine _engine = new CleanupEngine();
+        private string _statusText;
+        private string _ruleInfoText;
         private bool _isBusy;
-        private bool _hasScanned;
 
         public MainViewModel()
         {
-            // 只显示本机存在的项目（没装的软件不显示）
-            foreach (var rule in RuleLoader.LoadBuiltIn().Where(Scanner.IsDetected))
-            {
-                var item = new RuleItemViewModel(rule);
-                item.PropertyChanged += OnItemChanged;
-                Items.Add(item);
-            }
-
             ItemsView = CollectionViewSource.GetDefaultView(Items);
-            ItemsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(RuleItemViewModel.Category)));
+            ItemsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(CleanupItemViewModel.Category)));
 
             ScanCommand = new AsyncCommand(ScanAsync, () => !IsBusy);
-            CleanCommand = new AsyncCommand(CleanAsync, () => !IsBusy && _hasScanned && SelectedBytes > 0);
+            CleanCommand = new AsyncCommand(CleanAsync, () => !IsBusy && SelectedBytes > 0);
+            UpdateRulesCommand = new AsyncCommand(UpdateRulesAsync, () => !IsBusy);
+
+            StatusText = "点击“开始扫描”，查找 C 盘中可以清理的垃圾文件。扫描只读取文件信息，不会删除任何东西。";
+            RefreshRuleInfo();
         }
 
-        public ObservableCollection<RuleItemViewModel> Items { get; } = new ObservableCollection<RuleItemViewModel>();
+        public ObservableCollection<CleanupItemViewModel> Items { get; } = new ObservableCollection<CleanupItemViewModel>();
         public ICollectionView ItemsView { get; }
         public AsyncCommand ScanCommand { get; }
         public AsyncCommand CleanCommand { get; }
+        public AsyncCommand UpdateRulesCommand { get; }
 
         public string StatusText
         {
             get => _statusText;
             private set => SetProperty(ref _statusText, value);
+        }
+
+        public string RuleInfoText
+        {
+            get => _ruleInfoText;
+            private set => SetProperty(ref _ruleInfoText, value);
         }
 
         public bool IsBusy
@@ -54,16 +56,25 @@ namespace YCBox.App.ViewModels
         }
 
         public long SelectedBytes => Items.Where(i => i.IsSelected).Sum(i => i.Bytes);
-        public string SelectedSizeText => ByteFormatter.Format(SelectedBytes);
+        public string SelectedSizeText => ScanResult.FormatBytes(SelectedBytes);
+
+        private void RefreshRuleInfo()
+        {
+            var path = RuleFiles.ResolveWinapp2();
+            var source = path.StartsWith(RuleFiles.UserDir, StringComparison.OrdinalIgnoreCase) ? "已更新" : "内置";
+            RuleInfoText = "规则库：Winapp2 " + RuleFiles.ReadVersion(path) + "（" + source + "）";
+        }
 
         private void OnItemChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(RuleItemViewModel.IsSelected) ||
-                e.PropertyName == nameof(RuleItemViewModel.ScanResult))
-            {
-                OnPropertyChanged(nameof(SelectedBytes));
-                OnPropertyChanged(nameof(SelectedSizeText));
-            }
+            if (e.PropertyName == nameof(CleanupItemViewModel.IsSelected))
+                RaiseSelectionChanged();
+        }
+
+        private void RaiseSelectionChanged()
+        {
+            OnPropertyChanged(nameof(SelectedBytes));
+            OnPropertyChanged(nameof(SelectedSizeText));
         }
 
         private async Task ScanAsync()
@@ -71,16 +82,29 @@ namespace YCBox.App.ViewModels
             IsBusy = true;
             try
             {
-                foreach (var item in Items)
-                {
-                    StatusText = "正在扫描：" + item.Name;
-                    var rule = item.Rule;
-                    item.ScanResult = await Task.Run(() => _scanner.Scan(rule));
-                }
+                foreach (var old in Items)
+                    old.PropertyChanged -= OnItemChanged;
+                Items.Clear();
+                RaiseSelectionChanged();
 
-                _hasScanned = true;
-                var total = Items.Sum(i => i.Bytes);
-                StatusText = "扫描完成，共发现 " + ByteFormatter.Format(total) + " 可清理文件。";
+                var progress = new Progress<string>(text => StatusText = text);
+                var results = await _engine.ScanAsync(progress);
+
+                foreach (var result in results)
+                {
+                    var vm = new CleanupItemViewModel(result);
+                    vm.PropertyChanged += OnItemChanged;
+                    Items.Add(vm);
+                }
+                RaiseSelectionChanged();
+
+                var total = results.Sum(r => r.Bytes);
+                StatusText = string.Format("扫描完成：发现 {0} 项，共 {1}。已默认勾选安全的项目，带“注意”标记的请看说明后再决定。",
+                    results.Count, ScanResult.FormatBytes(total));
+            }
+            catch (Exception ex)
+            {
+                StatusText = "扫描出错：" + ex.Message;
             }
             finally
             {
@@ -90,48 +114,57 @@ namespace YCBox.App.ViewModels
 
         private async Task CleanAsync()
         {
-            var selected = Items.Where(i => i.IsSelected && i.ScanResult != null).ToList();
-            var cautionNames = selected.Where(i => i.IsCaution).Select(i => i.Name).ToList();
+            var selected = Items.Where(i => i.IsSelected).ToList();
+            var warned = selected.Where(i => i.HasWarning).Select(i => i.Name + "：" + i.Warning).ToList();
 
-            var message = "确定要清理选中的 " + selected.Count + " 项（约 " + SelectedSizeText + "）吗？\n删除后无法恢复。";
-            if (cautionNames.Count > 0)
-                message += "\n\n以下项目需谨慎清理：\n· " + string.Join("\n· ", cautionNames);
+            var message = "确定要清理选中的 " + selected.Count + " 项（约 " + SelectedSizeText + "）吗？\n删除后无法恢复，建议先关闭正在运行的软件。";
+            if (warned.Count > 0)
+                message += "\n\n以下项目请注意：\n· " + string.Join("\n· ", warned);
 
             if (MessageBox.Show(message, "确认清理", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
                 return;
 
-            // 相关软件正在运行时，它占用的文件删不掉，提示用户先关闭
-            var runningApps = selected
-                .Where(i => ProcessChecker.FindRunning(i.Rule.Processes).Count > 0)
-                .Select(i => i.Name)
-                .ToList();
-            if (runningApps.Count > 0)
-            {
-                var warning = "以下项目对应的软件正在运行，建议先关闭软件再清理，否则部分文件会被跳过：\n\n· "
-                              + string.Join("\n· ", runningApps)
-                              + "\n\n点击“确定”继续清理，点击“取消”返回。";
-                if (MessageBox.Show(warning, "软件正在运行", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
-                    return;
-            }
-
             IsBusy = true;
             try
             {
-                StatusText = "正在清理…";
-                var results = selected.Select(i => i.ScanResult).ToList();
-                var report = await Task.Run(() => _cleaner.Clean(results));
+                var progress = new Progress<string>(text => StatusText = text);
+                var summary = await _engine.CleanAsync(selected.Select(i => i.Item), progress);
 
                 foreach (var item in selected)
-                    item.ScanResult = null;
-                _hasScanned = false;
+                {
+                    item.PropertyChanged -= OnItemChanged;
+                    Items.Remove(item);
+                }
+                RaiseSelectionChanged();
 
-                StatusText = string.Format(
-                    "清理完成：释放 {0}，删除 {1} 个文件，跳过 {2} 个（正在使用或无权限）。",
-                    ByteFormatter.Format(report.FreedBytes), report.DeletedFiles, report.SkippedFiles);
+                StatusText = "清理完成：释放 " + ScanResult.FormatBytes(summary.FreedBytes)
+                             + "。正在使用的文件已自动跳过，可稍后重新扫描。";
+                if (summary.Errors.Count > 0)
+                    MessageBox.Show("部分项目清理失败：\n" + string.Join("\n", summary.Errors.Take(10)), "清理完成", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
                 StatusText = "清理出错：" + ex.Message;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private async Task UpdateRulesAsync()
+        {
+            IsBusy = true;
+            try
+            {
+                StatusText = "正在从 GitHub 下载最新规则库…";
+                var result = await RuleUpdater.UpdateWinapp2Async();
+                RefreshRuleInfo();
+                StatusText = "规则库已更新到 " + result.Version + "，共 " + result.EntryCount + " 条规则。请重新扫描。";
+            }
+            catch (Exception ex)
+            {
+                StatusText = "规则库更新失败（继续使用当前规则库）：" + ex.Message;
             }
             finally
             {

@@ -14,13 +14,11 @@ namespace YCBox.Core.Tests
 
         public string Path { get; }
 
-        public string CreateFile(string relativePath, int size = 100, DateTime? lastWriteUtc = null)
+        public string CreateFile(string relativePath, int size = 100)
         {
             var full = System.IO.Path.Combine(Path, relativePath);
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(full));
             File.WriteAllBytes(full, new byte[size]);
-            if (lastWriteUtc.HasValue)
-                File.SetLastWriteTimeUtc(full, lastWriteUtc.Value);
             return full;
         }
 
