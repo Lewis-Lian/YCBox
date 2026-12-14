@@ -6,7 +6,7 @@
   <ItemGroup>
     <Reference Include="System.Net.Http" />
     <InternalsVisibleTo Include="YCBox.Core.Tests" />
-    <!-- 界面截图模式（--capture）需要用示例数据构造 CleanupItem -->
+    <!-- 界面截图模式（capture 参数）需要用示例数据构造 CleanupItem -->
     <InternalsVisibleTo Include="YCBox" />
   </ItemGroup>
   <ItemGroup>
