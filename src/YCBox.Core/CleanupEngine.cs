@@ -14,7 +14,10 @@ namespace YCBox.Core
     {
         public CleanerEntry Entry { get; internal set; }
         public ScanResult Result { get; internal set; }
+        /// <summary>完整中文名（确认框、进度提示用）。</summary>
         public string Name { get; internal set; }
+        /// <summary>列表用的短名称：浏览器分类下省掉浏览器名。</summary>
+        public string ShortName { get; internal set; }
         public string Category { get; internal set; }
         public int CategoryOrder { get; internal set; }
         public string Warning { get; internal set; }
@@ -107,6 +110,7 @@ namespace YCBox.Core
                     Entry = entry,
                     Result = result,
                     Name = DisplayNames.EntryName(entry),
+                    ShortName = DisplayNames.ShortName(entry),
                     Category = categoryName,
                     CategoryOrder = category.Order,
                     Warning = warning,

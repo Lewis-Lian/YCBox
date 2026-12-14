@@ -46,6 +46,14 @@ logs/
 testdata-local/
 crash-dumps/
 
+# ---- 设计过程临时文件（Impeccable）----
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/review/
+.impeccable/build/
+.impeccable/hook.cache.json
+.impeccable/config.local.json
+
 # ---- Claude Code 本地设置 ----
 .claude/settings.local.json
 
