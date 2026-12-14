@@ -105,6 +105,7 @@ namespace YCBox.App.ViewModels
                 if (!SetProperty(ref _phase, value))
                     return;
                 OnPropertyChanged(nameof(IsBusy));
+                System.Windows.Input.CommandManager.InvalidateRequerySuggested();
                 OnPropertyChanged(nameof(IsIdle));
                 OnPropertyChanged(nameof(IsWorking));
                 OnPropertyChanged(nameof(IsEmpty));
@@ -223,6 +224,8 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(SelectedBytes));
             OnPropertyChanged(nameof(SelectedSizeText));
             RaiseBalanceChanged();
+            // “一键清理”能否点击取决于勾选数量，勾选变化后立即刷新按钮状态
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }
 
         private void RebuildCategories()
@@ -399,6 +402,7 @@ namespace YCBox.App.ViewModels
         {
             _isUpdating = value;
             OnPropertyChanged(nameof(IsBusy));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
             OnPropertyChanged(nameof(UpdateButtonText));
         }
 

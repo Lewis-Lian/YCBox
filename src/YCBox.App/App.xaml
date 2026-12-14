@@ -91,8 +91,9 @@
                                 <Setter TargetName="Bd" Property="Background" Value="#103427" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Background" Value="#B9C9C0" />
-                                <Setter Property="Foreground" Value="#F7FAF8" />
+                                <!-- 不可点击时仍要看得清：软墨色字在浅绿灰底上约 5:1 -->
+                                <Setter TargetName="Bd" Property="Background" Value="#D5E0DA" />
+                                <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
                                 <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
                         </ControlTemplate.Triggers>
