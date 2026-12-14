@@ -1,0 +1,28 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore
+        run: dotnet restore YCBox.sln
+
+      - name: Build
+        run: dotnet build YCBox.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test YCBox.sln -c Release --no-build --verbosity normal
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: YCBox-${{ github.sha }}
+          path: src/YCBox.App/bin/Release/net48/
+          retention-days: 14

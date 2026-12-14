@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Company>YCBox</Company>
+    <Product>YCBox</Product>
+    <Version>0.1.0</Version>
+    <Copyright>Copyright (c) 2026 Lewis</Copyright>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 让非 VS 环境（如 CI / 仅装了 .NET SDK 的机器）也能编译 net48 -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

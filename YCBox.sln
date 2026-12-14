@@ -1,0 +1,34 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "YCBox.Core", "src\YCBox.Core\YCBox.Core.csproj", "{157B2ECE-1259-46F7-A77C-F60A3F475FCB}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "YCBox.App", "src\YCBox.App\YCBox.App.csproj", "{E2B819B3-B440-4AAB-99FB-6F663E2D79F5}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "YCBox.Core.Tests", "tests\YCBox.Core.Tests\YCBox.Core.Tests.csproj", "{37FCE150-1FAB-4006-8233-7089ECDAB3ED}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{157B2ECE-1259-46F7-A77C-F60A3F475FCB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{157B2ECE-1259-46F7-A77C-F60A3F475FCB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{157B2ECE-1259-46F7-A77C-F60A3F475FCB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{157B2ECE-1259-46F7-A77C-F60A3F475FCB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E2B819B3-B440-4AAB-99FB-6F663E2D79F5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E2B819B3-B440-4AAB-99FB-6F663E2D79F5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E2B819B3-B440-4AAB-99FB-6F663E2D79F5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E2B819B3-B440-4AAB-99FB-6F663E2D79F5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{37FCE150-1FAB-4006-8233-7089ECDAB3ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{37FCE150-1FAB-4006-8233-7089ECDAB3ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{37FCE150-1FAB-4006-8233-7089ECDAB3ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{37FCE150-1FAB-4006-8233-7089ECDAB3ED}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
