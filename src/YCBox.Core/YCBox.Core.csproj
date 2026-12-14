@@ -6,6 +6,8 @@
   <ItemGroup>
     <Reference Include="System.Net.Http" />
     <InternalsVisibleTo Include="YCBox.Core.Tests" />
+    <!-- 界面截图模式（--capture）需要用示例数据构造 CleanupItem -->
+    <InternalsVisibleTo Include="YCBox" />
   </ItemGroup>
   <ItemGroup>
     <!-- 清理引擎：FluentCleaner.Core（MIT），原样引用，见 third_party/FluentCleaner/UPSTREAM.md -->

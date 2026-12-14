@@ -35,11 +35,15 @@ namespace YCBox.App.ViewModels
         private long _driveTotal;
         private long _driveFree;
         private bool _isUpdating;
+        private long _freeBeforeClean;
+        private string _noticeText;
 
         public MainViewModel()
         {
             ItemsView = CollectionViewSource.GetDefaultView(Items);
             ItemsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(CleanupItemViewModel.Category)));
+            ItemsView.SortDescriptions.Add(new SortDescription(nameof(CleanupItemViewModel.CategoryRank), ListSortDirection.Ascending));
+            ItemsView.SortDescriptions.Add(new SortDescription(nameof(CleanupItemViewModel.Bytes), ListSortDirection.Descending));
             ItemsView.Filter = o => SelectedCategory?.Filter == null || ((CleanupItemViewModel)o).Category == SelectedCategory.Filter;
             _selectedCategory = _all;
 
@@ -76,6 +80,21 @@ namespace YCBox.App.ViewModels
             private set => SetProperty(ref _ruleInfoText, value);
         }
 
+        /// <summary>需要用户看到的问题（扫描失败、规则库更新失败），显示在清单区顶部。</summary>
+        public string NoticeText
+        {
+            get => _noticeText;
+            private set
+            {
+                if (SetProperty(ref _noticeText, value))
+                    OnPropertyChanged(nameof(HasNotice));
+            }
+        }
+
+        public bool HasNotice => !string.IsNullOrEmpty(NoticeText);
+
+        public string UpdateButtonText => _isUpdating ? "正在更新…" : "更新规则库";
+
         // ---- 阶段 ----
 
         public Phase Phase
@@ -93,6 +112,8 @@ namespace YCBox.App.ViewModels
                 OnPropertyChanged(nameof(ShowList));
                 OnPropertyChanged(nameof(ShowAllClean));
                 OnPropertyChanged(nameof(ScanButtonText));
+                OnPropertyChanged(nameof(ShowGain));
+                OnPropertyChanged(nameof(ShowAfterClean));
                 OnPropertyChanged(nameof(WorkingTitle));
             }
         }
@@ -124,6 +145,10 @@ namespace YCBox.App.ViewModels
         public double BarFree => _driveTotal <= 0 ? 0 : _driveFree / (double)_driveTotal;
 
         public string FreedText => ScanResult.FormatBytes(_freedBytes);
+        public string FreeBeforeText => ScanResult.FormatBytes(_freeBeforeClean);
+        /// <summary>清理完成后，账户头显示“清理前 → 现在”。</summary>
+        public bool ShowGain => IsDone;
+        public string StampDate => DateTime.Now.ToString("yyyy.MM.dd");
 
         // ---- 选择 ----
 
@@ -210,6 +235,10 @@ namespace YCBox.App.ViewModels
             var max = groups.Count == 0 ? 0 : groups.Max(g => g.Bytes);
 
             Categories.Clear();
+            var rank = groups.Select((g, i) => new { g.Name, i }).ToDictionary(x => x.Name, x => x.i);
+            foreach (var item in Items)
+                item.CategoryRank = rank[item.Category];
+
             _all.Bytes = Items.Sum(i => i.Bytes);
             _all.Count = Items.Count;
             _all.Ratio = Items.Count == 0 ? 0 : 1;
@@ -247,6 +276,7 @@ namespace YCBox.App.ViewModels
         private async Task ScanAsync()
         {
             Phase = Phase.Scanning;
+            NoticeText = null;
             try
             {
                 foreach (var old in Items)
@@ -278,7 +308,8 @@ namespace YCBox.App.ViewModels
             catch (Exception ex)
             {
                 Phase = Items.Count == 0 ? Phase.Idle : Phase.Results;
-                StatusText = "扫描没有完成：" + ex.Message + "。请重新扫描；如果反复出现，请把这段话反馈给我们。";
+                StatusText = "扫描没有完成。";
+                NoticeText = "扫描没有完成：" + ex.Message + "。请重新扫描；如果反复出现，请把这段话反馈给我们。";
             }
         }
 
@@ -294,6 +325,9 @@ namespace YCBox.App.ViewModels
             if (MessageBox.Show(message, "确认清理", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK)
                 return;
 
+            _freeBeforeClean = _driveFree;
+            OnPropertyChanged(nameof(FreeBeforeText));
+            NoticeText = null;
             Phase = Phase.Cleaning;
             try
             {
@@ -325,19 +359,53 @@ namespace YCBox.App.ViewModels
             catch (Exception ex)
             {
                 Phase = Phase.Results;
-                StatusText = "清理中断：" + ex.Message + "。已删除的文件不会恢复，可以重新扫描查看剩余项目。";
+                StatusText = "清理中断。";
+                NoticeText = "清理中断：" + ex.Message + "。已删除的文件不会恢复，可以重新扫描查看剩余项目。";
             }
         }
 
-        private void SetUpdating(bool value)
+/// <summary>仅供 --capture 截图模式使用：直接摆出某个界面状态（示例数据，不扫描、不删除）。</summary>
+        internal void ShowPreview(Phase phase, System.Collections.Generic.IEnumerable<CleanupItem> items, long driveTotal, long driveFree,
+            long freeBefore, long freed, string status, string notice, bool updating)
+        {
+            foreach (var old in Items)
+                old.PropertyChanged -= OnItemChanged;
+            Items.Clear();
+            foreach (var item in items)
+            {
+                var vm = new CleanupItemViewModel(item);
+                vm.PropertyChanged += OnItemChanged;
+                Items.Add(vm);
+            }
+            _driveTotal = driveTotal;
+            _driveFree = driveFree;
+            _freeBeforeClean = freeBefore;
+            _freedBytes = freed;
+            RebuildCategories();
+            Phase = Phase.Results;
+            RaiseSelectionChanged();
+            Phase = phase;
+            OnPropertyChanged(nameof(FreedText));
+            OnPropertyChanged(nameof(FreeBeforeText));
+            OnPropertyChanged(nameof(ShowList));
+            OnPropertyChanged(nameof(ShowAllClean));
+            RaiseBalanceChanged();
+            StatusText = status;
+            NoticeText = notice;
+            SetUpdating(updating);
+        }
+
+                private void SetUpdating(bool value)
         {
             _isUpdating = value;
             OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(UpdateButtonText));
         }
 
         private async Task UpdateRulesAsync()
         {
             SetUpdating(true);
+            NoticeText = null;
             try
             {
                 StatusText = "正在从 GitHub 下载最新规则库…";
@@ -347,7 +415,8 @@ namespace YCBox.App.ViewModels
             }
             catch (Exception ex)
             {
-                StatusText = "规则库没有更新，继续使用当前版本（" + ex.Message + "）。请检查网络后再试。";
+                StatusText = "规则库没有更新，继续使用当前版本。";
+                NoticeText = "规则库没有更新，继续使用当前版本（" + ex.Message + "）。请检查网络后再试。";
             }
             finally
             {

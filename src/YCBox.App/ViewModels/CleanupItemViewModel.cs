@@ -38,6 +38,15 @@ namespace YCBox.App.ViewModels
             }
         }
 
+        private int _categoryRank;
+
+        /// <summary>所在分类按大小的排名，清单按它排序，和左侧分类栏一致。</summary>
+        public int CategoryRank
+        {
+            get => _categoryRank;
+            set => SetProperty(ref _categoryRank, value);
+        }
+
         public bool IsSelected
         {
             get => _isSelected;

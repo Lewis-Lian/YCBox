@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/canon.html"
+        ],
+        "createdAt": "2026-12-14T08:50:30.984Z",
+        "reason": "Claude: the ring's text is flex-centered inside a 180px circle, so it isn't flush; this is a discarded decision sketch"
+      }
+    ]
+  }
+}
