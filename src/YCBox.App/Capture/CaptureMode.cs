@@ -60,7 +60,9 @@ namespace YCBox.App.Capture
                 window.Height = h;
                 arrange();
                 await Task.Delay(700); // 等布局和印章动画结束
+                ((FrameworkElement)window.Content).InvalidateMeasure();
                 window.UpdateLayout();
+                await Task.Delay(100);
                 Save(window, Path.Combine(outDir, name + ".png"));
             }
 
@@ -92,14 +94,12 @@ namespace YCBox.App.Capture
                 (int)Math.Ceiling(root.ActualWidth * dpi.DpiScaleX), (int)Math.Ceiling(root.ActualHeight * dpi.DpiScaleY),
                 dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
 
-            // 窗口背景不属于 Content，先铺一层
-            var visual = new DrawingVisual();
-            using (var dc = visual.RenderOpen())
-            {
+            // 窗口背景不属于 Content，先铺一层，再直接渲染当前布局
+            var background = new DrawingVisual();
+            using (var dc = background.RenderOpen())
                 dc.DrawRectangle(window.Background, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
-                dc.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
-            }
-            bmp.Render(visual);
+            bmp.Render(background);
+            bmp.Render(root);
 
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bmp));

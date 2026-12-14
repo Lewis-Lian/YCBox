@@ -165,7 +165,7 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Bottom" Margin="20,12,16,14" FontSize="12" LineHeight="18" TextWrapping="Wrap"
                                Foreground="{StaticResource InkSoftBrush}">
-                        <Run Text="清理规则：Winapp2（CC BY-SA 4.0）" /><LineBreak /><Run Text="清理引擎：FluentCleaner（MIT）" />
+                        <Run Text="规则 Winapp2 · CC BY-SA 4.0" /><LineBreak /><Run Text="引擎 FluentCleaner · MIT" />
                     </TextBlock>
                     <Grid>
                         <TextBlock Margin="20,18,16,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="22"
