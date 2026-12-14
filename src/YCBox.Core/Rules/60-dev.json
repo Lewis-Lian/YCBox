@@ -1,0 +1,120 @@
+[
+  {
+    "id": "npm-cache",
+    "name": "npm / Yarn 缓存",
+    "category": "开发工具",
+    "description": "Node.js 包管理器的下载缓存。删除后，下次构建项目时会重新下载，需要联网且耗时较长。",
+    "risk": "Caution",
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\npm-cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\Yarn\\Cache"
+      }
+    ]
+  },
+  {
+    "id": "pip-cache",
+    "name": "pip 缓存",
+    "category": "开发工具",
+    "description": "Python 包管理器的下载缓存。删除后，下次构建项目时会重新下载，需要联网且耗时较长。",
+    "risk": "Caution",
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\pip\\Cache"
+      }
+    ]
+  },
+  {
+    "id": "nuget-cache",
+    "name": "NuGet HTTP 缓存",
+    "category": "开发工具",
+    "description": ".NET 包管理器的下载缓存（不含已解压的包）。删除后，下次构建项目时会重新下载，需要联网且耗时较长。",
+    "risk": "Caution",
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\NuGet\\v3-cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\NuGet\\plugins-cache"
+      }
+    ]
+  },
+  {
+    "id": "go-build-cache",
+    "name": "Go 编译缓存",
+    "category": "开发工具",
+    "description": "Go 语言的编译缓存，删除后下次编译会变慢。",
+    "risk": "Caution",
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\go-build"
+      }
+    ]
+  },
+  {
+    "id": "gradle-cache",
+    "name": "Gradle 缓存",
+    "category": "开发工具",
+    "description": "Android / Java 项目构建缓存。删除后，下次构建项目时会重新下载，需要联网且耗时较长。",
+    "risk": "Caution",
+    "processes": [
+      "java.exe",
+      "studio64.exe"
+    ],
+    "targets": [
+      {
+        "path": "%USERPROFILE%\\.gradle\\caches"
+      }
+    ]
+  },
+  {
+    "id": "maven-repo",
+    "name": "Maven 本地仓库",
+    "category": "开发工具",
+    "description": "Java 项目依赖库。删除后，下次构建项目时会重新下载，需要联网且耗时较长。",
+    "risk": "Caution",
+    "targets": [
+      {
+        "path": "%USERPROFILE%\\.m2\\repository"
+      }
+    ]
+  },
+  {
+    "id": "cargo-cache",
+    "name": "Cargo 下载缓存",
+    "category": "开发工具",
+    "description": "Rust 包管理器的下载缓存。删除后，下次构建项目时会重新下载，需要联网且耗时较长。",
+    "risk": "Caution",
+    "targets": [
+      {
+        "path": "%USERPROFILE%\\.cargo\\registry\\cache"
+      }
+    ]
+  },
+  {
+    "id": "jetbrains-cache",
+    "name": "JetBrains IDE 缓存",
+    "category": "开发工具",
+    "description": "IntelliJ IDEA、PyCharm 等的索引缓存和日志，删除后下次打开项目会重新建立索引。",
+    "risk": "Caution",
+    "processes": [
+      "idea64.exe",
+      "pycharm64.exe",
+      "webstorm64.exe",
+      "goland64.exe",
+      "clion64.exe",
+      "rider64.exe"
+    ],
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\JetBrains\\*\\caches"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\JetBrains\\*\\log",
+        "minAgeDays": 7
+      }
+    ]
+  }
+]

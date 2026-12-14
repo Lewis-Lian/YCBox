@@ -13,7 +13,7 @@ namespace YCBox.Core.Engine
             if (string.IsNullOrWhiteSpace(rawPath))
                 return result;
 
-            var expanded = Environment.ExpandEnvironmentVariables(rawPath.Trim());
+            var expanded = Environment.ExpandEnvironmentVariables(ExpandCustomTokens(rawPath.Trim()));
 
             // 有未解析的环境变量（如该系统没有这个变量）时，宁可不扫，也不要猜路径
             if (expanded.IndexOf('%') >= 0)
@@ -60,6 +60,34 @@ namespace YCBox.Core.Engine
 
             result.AddRange(current);
             return result;
+        }
+
+        /// <summary>
+        /// 系统没有对应环境变量的常用目录：
+        /// %DOCUMENTS%（“文档”可能被移到 D 盘或 OneDrive）、%LOCALLOW%。
+        /// </summary>
+        private static string ExpandCustomTokens(string path)
+        {
+            path = ReplaceToken(path, "%DOCUMENTS%", () => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            path = ReplaceToken(path, "%LOCALLOW%", () =>
+            {
+                var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                return string.IsNullOrEmpty(profile) ? null : Path.Combine(profile, "AppData", "LocalLow");
+            });
+            return path;
+        }
+
+        private static string ReplaceToken(string path, string token, Func<string> resolve)
+        {
+            var index = path.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+            if (index < 0)
+                return path;
+
+            var value = resolve();
+            if (string.IsNullOrEmpty(value))
+                return path; // 保留未解析的 %TOKEN%，后面会因为含 % 而跳过
+
+            return path.Substring(0, index) + value.TrimEnd('\\') + path.Substring(index + token.Length);
         }
 
         private static IEnumerable<string> SafeEnumerateDirectories(string dir, string pattern)

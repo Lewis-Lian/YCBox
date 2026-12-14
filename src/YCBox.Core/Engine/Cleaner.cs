@@ -16,11 +16,11 @@ namespace YCBox.Core.Engine
                 throw new ArgumentNullException(nameof(results));
 
             var report = new CleanReport();
-            var roots = new List<string>();
+            var touchedDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var result in results)
             {
-                roots.AddRange(result.RecursiveRoots);
+                var roots = result.RecursiveRoots.Select(r => r.TrimEnd('\\')).ToList();
 
                 foreach (var entry in result.Files)
                 {
@@ -29,6 +29,7 @@ namespace YCBox.Core.Engine
                     {
                         report.DeletedFiles++;
                         report.FreedBytes += entry.Size;
+                        CollectParents(entry.Path, roots, touchedDirs);
                     }
                     else
                     {
@@ -37,13 +38,29 @@ namespace YCBox.Core.Engine
                 }
             }
 
-            foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+            // 只删除“因为删了文件才变空”的目录，从最深的开始，目标根目录本身保留
+            foreach (var dir in touchedDirs.OrderByDescending(d => d.Length))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                RemoveEmptySubdirectories(root);
+                TryRemoveEmptyDirectory(dir);
             }
 
             return report;
+        }
+
+        private static void CollectParents(string filePath, List<string> roots, HashSet<string> touchedDirs)
+        {
+            var root = roots.FirstOrDefault(r => filePath.StartsWith(r + "\\", StringComparison.OrdinalIgnoreCase));
+            if (root == null)
+                return;
+
+            var dir = Path.GetDirectoryName(filePath);
+            while (dir != null && dir.Length > root.Length &&
+                   dir.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase))
+            {
+                touchedDirs.Add(dir);
+                dir = Path.GetDirectoryName(dir);
+            }
         }
 
         private static bool TryDelete(FileEntry entry, CleanReport report)
@@ -72,37 +89,18 @@ namespace YCBox.Core.Engine
             }
         }
 
-        /// <summary>自底向上删除空子目录，保留根目录本身。</summary>
-        private static void RemoveEmptySubdirectories(string root)
+        private static void TryRemoveEmptyDirectory(string dir)
         {
-            if (!FileSystemSafety.IsAllowedCleanRoot(root))
-                return;
-
-            DirectoryInfo[] subs;
             try
             {
-                subs = new DirectoryInfo(root).GetDirectories();
+                var info = new DirectoryInfo(dir);
+                if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0)
+                    return;
+                if (!info.EnumerateFileSystemInfos().Any())
+                    info.Delete(false);
             }
             catch (Exception ex) when (Scanner.IsIgnorable(ex))
             {
-                return;
-            }
-
-            foreach (var sub in subs)
-            {
-                if ((sub.Attributes & FileAttributes.ReparsePoint) != 0)
-                    continue;
-
-                RemoveEmptySubdirectories(sub.FullName);
-
-                try
-                {
-                    if (!sub.EnumerateFileSystemInfos().Any())
-                        sub.Delete(false);
-                }
-                catch (Exception ex) when (Scanner.IsIgnorable(ex))
-                {
-                }
             }
         }
     }

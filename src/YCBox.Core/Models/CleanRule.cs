@@ -17,6 +17,10 @@ namespace YCBox.Core.Models
         public string Category { get; set; }
         public string Description { get; set; }
         public RiskLevel Risk { get; set; } = RiskLevel.Safe;
+
+        /// <summary>相关软件的进程名（如 WeChat.exe）。清理前若在运行，提示用户先关闭。</summary>
+        public List<string> Processes { get; set; } = new List<string>();
+
         public List<CleanTarget> Targets { get; set; } = new List<CleanTarget>();
     }
 
@@ -34,5 +38,16 @@ namespace YCBox.Core.Models
 
         /// <summary>只清理超过该时长未修改的文件，0 表示不限制。</summary>
         public int MinAgeHours { get; set; }
+
+        /// <summary>只清理超过该天数未修改的文件，与 MinAgeHours 相加。</summary>
+        public int MinAgeDays { get; set; }
+
+        /// <summary>
+        /// 排除的子路径（相对目标目录，支持 * 和 ?，如 "Msg\*"、"*.db"）。
+        /// 匹配到的目录不会进入，匹配到的文件不会删除。
+        /// </summary>
+        public List<string> Excludes { get; set; } = new List<string>();
+
+        internal int TotalMinAgeHours => MinAgeHours + MinAgeDays * 24;
     }
 }

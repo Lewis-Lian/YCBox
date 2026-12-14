@@ -1,0 +1,122 @@
+[
+  {
+    "id": "chrome-cache",
+    "name": "Chrome 浏览器缓存",
+    "category": "浏览器",
+    "description": "网页图片、脚本等缓存，不会删除书签、密码和登录状态。建议先关闭浏览器。",
+    "risk": "Safe",
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Code Cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\GPUCache"
+      }
+    ],
+    "processes": [
+      "chrome.exe"
+    ]
+  },
+  {
+    "id": "edge-cache",
+    "name": "Edge 浏览器缓存",
+    "category": "浏览器",
+    "description": "网页图片、脚本等缓存，不会删除收藏夹、密码和登录状态。建议先关闭浏览器。",
+    "risk": "Safe",
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Code Cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\GPUCache"
+      }
+    ],
+    "processes": [
+      "msedge.exe"
+    ]
+  },
+  {
+    "id": "firefox-cache",
+    "name": "Firefox 浏览器缓存",
+    "category": "浏览器",
+    "description": "网页缓存，不会删除书签、密码和登录状态。建议先关闭浏览器。",
+    "risk": "Safe",
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cache2"
+      }
+    ],
+    "processes": [
+      "firefox.exe"
+    ]
+  },
+  {
+    "id": "360se-cache",
+    "name": "360 安全浏览器缓存",
+    "category": "浏览器",
+    "description": "网页缓存，不会删除收藏夹、密码和登录状态。建议先关闭浏览器。",
+    "risk": "Safe",
+    "processes": [
+      "360se.exe"
+    ],
+    "targets": [
+      {
+        "path": "%APPDATA%\\360se6\\User Data\\*\\Cache"
+      },
+      {
+        "path": "%APPDATA%\\360se6\\User Data\\*\\Code Cache"
+      },
+      {
+        "path": "%APPDATA%\\360se6\\User Data\\*\\GPUCache"
+      }
+    ]
+  },
+  {
+    "id": "360chrome-cache",
+    "name": "360 极速浏览器缓存",
+    "category": "浏览器",
+    "description": "网页缓存，不会删除收藏夹、密码和登录状态。建议先关闭浏览器。",
+    "risk": "Safe",
+    "processes": [
+      "360chrome.exe"
+    ],
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\360Chrome\\Chrome\\User Data\\*\\Cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\360Chrome\\Chrome\\User Data\\*\\Code Cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\360Chrome\\Chrome\\User Data\\*\\GPUCache"
+      }
+    ]
+  },
+  {
+    "id": "qqbrowser-cache",
+    "name": "QQ 浏览器缓存",
+    "category": "浏览器",
+    "description": "网页缓存，不会删除收藏夹、密码和登录状态。建议先关闭浏览器。",
+    "risk": "Safe",
+    "processes": [
+      "QQBrowser.exe"
+    ],
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data\\*\\Cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data\\*\\Code Cache"
+      },
+      {
+        "path": "%LOCALAPPDATA%\\Tencent\\QQBrowser\\User Data\\*\\GPUCache"
+      }
+    ]
+  }
+]

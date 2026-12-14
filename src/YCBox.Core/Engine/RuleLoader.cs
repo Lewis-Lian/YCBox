@@ -10,7 +10,7 @@ namespace YCBox.Core.Engine
 {
     public static class RuleLoader
     {
-        private const string BuiltInResource = "YCBox.Core.Rules.builtin-rules.json";
+        private const string BuiltInPrefix = "YCBox.Core.Rules.";
 
         private static readonly JsonSerializerSettings Settings = new JsonSerializerSettings
         {
@@ -18,23 +18,40 @@ namespace YCBox.Core.Engine
             MissingMemberHandling = MissingMemberHandling.Ignore
         };
 
+        /// <summary>加载内置规则：Rules 目录下所有 json，按文件名顺序（10-system、20-browsers…）。</summary>
         public static IReadOnlyList<CleanRule> LoadBuiltIn()
         {
             var assembly = typeof(RuleLoader).Assembly;
-            using (var stream = assembly.GetManifestResourceStream(BuiltInResource))
+            var resources = assembly.GetManifestResourceNames()
+                .Where(n => n.StartsWith(BuiltInPrefix, StringComparison.Ordinal) && n.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(n => n, StringComparer.Ordinal)
+                .ToList();
+
+            if (resources.Count == 0)
+                throw new InvalidOperationException("找不到内置规则资源");
+
+            var rules = new List<CleanRule>();
+            foreach (var name in resources)
             {
-                if (stream == null)
-                    throw new InvalidOperationException("找不到内置规则资源：" + BuiltInResource);
+                using (var stream = assembly.GetManifestResourceStream(name))
                 using (var reader = new StreamReader(stream))
-                    return LoadFromJson(reader.ReadToEnd());
+                    rules.AddRange(Deserialize(reader.ReadToEnd()));
             }
+
+            Validate(rules);
+            return rules;
         }
 
         public static IReadOnlyList<CleanRule> LoadFromJson(string json)
         {
-            var rules = JsonConvert.DeserializeObject<List<CleanRule>>(json, Settings) ?? new List<CleanRule>();
+            var rules = Deserialize(json);
             Validate(rules);
             return rules;
+        }
+
+        private static List<CleanRule> Deserialize(string json)
+        {
+            return JsonConvert.DeserializeObject<List<CleanRule>>(json, Settings) ?? new List<CleanRule>();
         }
 
         private static void Validate(List<CleanRule> rules)
@@ -49,8 +66,10 @@ namespace YCBox.Core.Engine
                     throw new InvalidDataException("规则缺少 id 或 name");
                 if (rule.Targets == null || rule.Targets.Count == 0)
                     throw new InvalidDataException("规则没有清理目标：" + rule.Id);
-                if (rule.Targets.Any(t => string.IsNullOrWhiteSpace(t.Path)))
+                if (rule.Targets.Any(t => t == null || string.IsNullOrWhiteSpace(t.Path)))
                     throw new InvalidDataException("规则存在空路径：" + rule.Id);
+                if (rule.Targets.Any(t => t.MinAgeHours < 0 || t.MinAgeDays < 0))
+                    throw new InvalidDataException("规则的时间条件不能为负数：" + rule.Id);
             }
         }
     }

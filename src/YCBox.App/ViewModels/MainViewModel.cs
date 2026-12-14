@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Windows.Data;
 using System.Threading.Tasks;
 using System.Windows;
 using YCBox.App.Infrastructure;
@@ -20,18 +21,23 @@ namespace YCBox.App.ViewModels
 
         public MainViewModel()
         {
-            foreach (var rule in RuleLoader.LoadBuiltIn())
+            // 只显示本机存在的项目（没装的软件不显示）
+            foreach (var rule in RuleLoader.LoadBuiltIn().Where(Scanner.IsDetected))
             {
                 var item = new RuleItemViewModel(rule);
                 item.PropertyChanged += OnItemChanged;
                 Items.Add(item);
             }
 
+            ItemsView = CollectionViewSource.GetDefaultView(Items);
+            ItemsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(RuleItemViewModel.Category)));
+
             ScanCommand = new AsyncCommand(ScanAsync, () => !IsBusy);
             CleanCommand = new AsyncCommand(CleanAsync, () => !IsBusy && _hasScanned && SelectedBytes > 0);
         }
 
         public ObservableCollection<RuleItemViewModel> Items { get; } = new ObservableCollection<RuleItemViewModel>();
+        public ICollectionView ItemsView { get; }
         public AsyncCommand ScanCommand { get; }
         public AsyncCommand CleanCommand { get; }
 
@@ -93,6 +99,20 @@ namespace YCBox.App.ViewModels
 
             if (MessageBox.Show(message, "确认清理", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
                 return;
+
+            // 相关软件正在运行时，它占用的文件删不掉，提示用户先关闭
+            var runningApps = selected
+                .Where(i => ProcessChecker.FindRunning(i.Rule.Processes).Count > 0)
+                .Select(i => i.Name)
+                .ToList();
+            if (runningApps.Count > 0)
+            {
+                var warning = "以下项目对应的软件正在运行，建议先关闭软件再清理，否则部分文件会被跳过：\n\n· "
+                              + string.Join("\n· ", runningApps)
+                              + "\n\n点击“确定”继续清理，点击“取消”返回。";
+                if (MessageBox.Show(warning, "软件正在运行", MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
+                    return;
+            }
 
             IsBusy = true;
             try

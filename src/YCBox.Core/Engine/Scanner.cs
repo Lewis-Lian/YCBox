@@ -35,8 +35,8 @@ namespace YCBox.Core.Engine
                     if (target.Recursive)
                         result.RecursiveRoots.Add(root);
 
-                    var cutoff = target.MinAgeHours > 0
-                        ? _utcNow().AddHours(-target.MinAgeHours)
+                    var cutoff = target.TotalMinAgeHours > 0
+                        ? _utcNow().AddHours(-target.TotalMinAgeHours)
                         : DateTime.MaxValue;
 
                     ScanDirectory(root, target, cutoff, result, seen, ref total, cancellationToken);
@@ -45,6 +45,24 @@ namespace YCBox.Core.Engine
 
             result.TotalBytes = total;
             return result;
+        }
+
+        /// <summary>规则对应的软件/目录是否存在于本机（用于隐藏没装的软件）。</summary>
+        public static bool IsDetected(CleanRule rule)
+        {
+            if (rule == null)
+                return false;
+
+            foreach (var target in rule.Targets)
+            {
+                foreach (var root in PathExpander.Expand(target.Path))
+                {
+                    if (FileSystemSafety.IsAllowedCleanRoot(root))
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         private static void ScanDirectory(
@@ -56,6 +74,8 @@ namespace YCBox.Core.Engine
             ref long total,
             CancellationToken cancellationToken)
         {
+            var excludes = new WildcardMatcher(target.Excludes);
+            var rootPrefixLength = root.TrimEnd('\\').Length + 1;
             var pending = new Stack<string>();
             pending.Push(root);
 
@@ -81,6 +101,8 @@ namespace YCBox.Core.Engine
                             continue;
                         if (file.LastWriteTimeUtc > cutoffUtc)
                             continue;
+                        if (!excludes.IsEmpty && excludes.IsMatch(Relative(file.FullName, rootPrefixLength)))
+                            continue;
                         if (!seen.Add(file.FullName))
                             continue;
 
@@ -100,9 +122,16 @@ namespace YCBox.Core.Engine
                     // 不进入符号链接 / 目录联接，防止跳出目标目录
                     if ((sub.Attributes & FileAttributes.ReparsePoint) != 0)
                         continue;
+                    if (!excludes.IsEmpty && excludes.IsMatch(Relative(sub.FullName, rootPrefixLength)))
+                        continue;
                     pending.Push(sub.FullName);
                 }
             }
+        }
+
+        private static string Relative(string fullPath, int rootPrefixLength)
+        {
+            return fullPath.Length > rootPrefixLength ? fullPath.Substring(rootPrefixLength) : string.Empty;
         }
 
         private static IEnumerable<FileInfo> SafeEnumerateFiles(DirectoryInfo dir, string pattern)

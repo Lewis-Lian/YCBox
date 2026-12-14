@@ -1,0 +1,158 @@
+[
+  {
+    "id": "vscode-cache",
+    "name": "VS Code 缓存",
+    "category": "常用软件",
+    "description": "编辑器的界面缓存、扩展安装包缓存和旧日志，不影响设置和扩展。",
+    "risk": "Safe",
+    "processes": [
+      "Code.exe"
+    ],
+    "targets": [
+      {
+        "path": "%APPDATA%\\Code\\Cache"
+      },
+      {
+        "path": "%APPDATA%\\Code\\Code Cache"
+      },
+      {
+        "path": "%APPDATA%\\Code\\GPUCache"
+      },
+      {
+        "path": "%APPDATA%\\Code\\CachedExtensionVSIXs"
+      },
+      {
+        "path": "%APPDATA%\\Code\\logs",
+        "minAgeDays": 7
+      }
+    ]
+  },
+  {
+    "id": "teams-cache",
+    "name": "Microsoft Teams（经典版）缓存",
+    "category": "常用软件",
+    "description": "经典版 Teams 的界面缓存，不影响聊天记录。",
+    "risk": "Safe",
+    "processes": [
+      "Teams.exe"
+    ],
+    "targets": [
+      {
+        "path": "%APPDATA%\\Microsoft\\Teams\\Cache"
+      },
+      {
+        "path": "%APPDATA%\\Microsoft\\Teams\\Code Cache"
+      },
+      {
+        "path": "%APPDATA%\\Microsoft\\Teams\\GPUCache"
+      }
+    ]
+  },
+  {
+    "id": "discord-cache",
+    "name": "Discord 缓存",
+    "category": "常用软件",
+    "description": "Discord 的图片和界面缓存。",
+    "risk": "Safe",
+    "processes": [
+      "Discord.exe"
+    ],
+    "targets": [
+      {
+        "path": "%APPDATA%\\discord\\Cache"
+      },
+      {
+        "path": "%APPDATA%\\discord\\Code Cache"
+      },
+      {
+        "path": "%APPDATA%\\discord\\GPUCache"
+      }
+    ]
+  },
+  {
+    "id": "slack-cache",
+    "name": "Slack 缓存",
+    "category": "常用软件",
+    "description": "Slack 的图片和界面缓存。",
+    "risk": "Safe",
+    "processes": [
+      "slack.exe"
+    ],
+    "targets": [
+      {
+        "path": "%APPDATA%\\Slack\\Cache"
+      },
+      {
+        "path": "%APPDATA%\\Slack\\Code Cache"
+      },
+      {
+        "path": "%APPDATA%\\Slack\\GPUCache"
+      }
+    ]
+  },
+  {
+    "id": "cloudmusic-cache",
+    "name": "网易云音乐播放缓存",
+    "category": "常用软件",
+    "description": "在线播放时缓存的歌曲，不影响已下载的歌曲。",
+    "risk": "Safe",
+    "processes": [
+      "cloudmusic.exe"
+    ],
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\NetEase\\CloudMusic\\Cache"
+      }
+    ]
+  },
+  {
+    "id": "spotify-cache",
+    "name": "Spotify 播放缓存",
+    "category": "常用软件",
+    "description": "在线播放时缓存的歌曲。",
+    "risk": "Safe",
+    "processes": [
+      "Spotify.exe"
+    ],
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\Spotify\\Data"
+      }
+    ]
+  },
+  {
+    "id": "steam-webcache",
+    "name": "Steam 网页缓存",
+    "category": "常用软件",
+    "description": "Steam 商店和社区页面的网页缓存，不影响游戏。",
+    "risk": "Safe",
+    "processes": [
+      "steam.exe"
+    ],
+    "targets": [
+      {
+        "path": "%LOCALAPPDATA%\\Steam\\htmlcache"
+      }
+    ]
+  },
+  {
+    "id": "adobe-media-cache",
+    "name": "Adobe 媒体缓存",
+    "category": "常用软件",
+    "description": "Premiere、After Effects 等的媒体缓存，删除后打开工程时会重新生成。",
+    "risk": "Safe",
+    "processes": [
+      "Adobe Premiere Pro.exe",
+      "AfterFX.exe",
+      "Adobe Media Encoder.exe"
+    ],
+    "targets": [
+      {
+        "path": "%APPDATA%\\Adobe\\Common\\Media Cache Files"
+      },
+      {
+        "path": "%APPDATA%\\Adobe\\Common\\Media Cache"
+      }
+    ]
+  }
+]
