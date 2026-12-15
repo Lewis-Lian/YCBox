@@ -28,6 +28,17 @@ namespace YCBox.App
             SourceInitialized += (s, e) => FitToWorkArea();
             vm.Space.PropertyChanged += Space_PropertyChanged;
             PreviewKeyDown += Window_PreviewKeyDown;
+            SizeChanged += (s, e) => IsNavWide = ActualWidth >= 1000;
+        }
+
+        public static readonly DependencyProperty IsNavWideProperty = DependencyProperty.Register(
+            nameof(IsNavWide), typeof(bool), typeof(MainWindow), new PropertyMetadata(true));
+
+        /// <summary>窗口够宽时导航显示文字，窄时只显示图标（和 Win11 设置一样）。</summary>
+        public bool IsNavWide
+        {
+            get => (bool)GetValue(IsNavWideProperty);
+            set => SetValue(IsNavWideProperty, value);
         }
 
         private MainViewModel Main => (MainViewModel)DataContext;

@@ -17,10 +17,10 @@ namespace YCBox.App.Controls
     /// </summary>
     public sealed class SpaceTreemap : FrameworkElement
     {
-        private static readonly Color Paper = (Color)ColorConverter.ConvertFromString("#F7FAF8");
+        private static readonly Color Paper = (Color)ColorConverter.ConvertFromString("#FFFFFF");
         private static readonly Brush PaperBrush = Freeze(new SolidColorBrush(Paper));
         private static readonly Pen GapPen = Freeze(new Pen(PaperBrush, 1));
-        private static readonly Brush InkBrush = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1C2622")));
+        private static readonly Brush InkBrush = Freeze(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#1B1B1B")));
         private static readonly Pen SelectPen = Freeze(new Pen(InkBrush, 3));
         private static readonly Pen SelectHalo = Freeze(new Pen(Brushes.White, 5));
         private static readonly Pen HoverPen = Freeze(new Pen(Freeze(new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF))), 2));

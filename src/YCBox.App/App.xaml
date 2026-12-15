@@ -4,95 +4,100 @@
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
         <!--
-            视觉方向：存折对账单。C 盘是一个账户，可释放空间是一笔笔入账。
-            浅绿灰底 + 深银行绿账户头；金额等宽右对齐；印章红只在清理完成时出现一次。
+            视觉方向：标准 Windows 11。浅灰窗口底 + 白色圆角卡片 + 系统蓝强调色。
+            控件全部自绘，Win7 / Win10 / Win11 上外观一致，不跟随系统主题。
+            蓝色只用于：主按钮、勾选/开关的“开”、当前选中、进度。警示用琥珀色，危险操作不用彩色实底。
         -->
-        <Color x:Key="GroundColor">#E8EFEA</Color>
-        <Color x:Key="PaperColor">#F7FAF8</Color>
-        <Color x:Key="BankColor">#1F5A44</Color>
-        <Color x:Key="BankDeepColor">#174636</Color>
-        <Color x:Key="InkColor">#1C2622</Color>
-        <Color x:Key="InkSoftColor">#4F5F57</Color>
-        <Color x:Key="RuleColor">#C9D8CF</Color>
-        <Color x:Key="RuleSoftColor">#E1EAE4</Color>
-        <Color x:Key="SealColor">#C8322B</Color>
-        <Color x:Key="WarnColor">#8A5A12</Color>
+        <Color x:Key="MicaColor">#F3F3F3</Color>
+        <Color x:Key="LayerColor">#F9F9F9</Color>
+        <Color x:Key="CardColor">#FFFFFF</Color>
+        <Color x:Key="TextColor">#1B1B1B</Color>
+        <Color x:Key="TextSoftColor">#5C5C5C</Color>
+        <Color x:Key="AccentColor">#0067C0</Color>
 
-        <SolidColorBrush x:Key="GroundBrush" Color="{StaticResource GroundColor}" />
-        <SolidColorBrush x:Key="PaperBrush" Color="{StaticResource PaperColor}" />
-        <SolidColorBrush x:Key="BankBrush" Color="{StaticResource BankColor}" />
-        <SolidColorBrush x:Key="BankDeepBrush" Color="{StaticResource BankDeepColor}" />
-        <SolidColorBrush x:Key="BankTintBrush" Color="#DCE9E2" />
-        <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
-        <SolidColorBrush x:Key="InkSoftBrush" Color="{StaticResource InkSoftColor}" />
-        <SolidColorBrush x:Key="RuleBrush" Color="{StaticResource RuleColor}" />
-        <SolidColorBrush x:Key="RuleSoftBrush" Color="{StaticResource RuleSoftColor}" />
-        <SolidColorBrush x:Key="SealBrush" Color="{StaticResource SealColor}" />
-        <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
-        <SolidColorBrush x:Key="WarnBackBrush" Color="#FFF4E0" />
-        <SolidColorBrush x:Key="WarnLineBrush" Color="#E2BE84" />
-        <SolidColorBrush x:Key="RowHoverBrush" Color="#EEF4F0" />
+        <SolidColorBrush x:Key="MicaBrush" Color="{StaticResource MicaColor}" />
+        <SolidColorBrush x:Key="LayerBrush" Color="{StaticResource LayerColor}" />
+        <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}" />
+        <SolidColorBrush x:Key="CardStrokeBrush" Color="#E5E5E5" />
+        <SolidColorBrush x:Key="DividerBrush" Color="#EBEBEB" />
+        <SolidColorBrush x:Key="ControlStrokeBrush" Color="#D1D1D1" />
+        <SolidColorBrush x:Key="ControlStrongBrush" Color="#8A8A8A" />
+        <SolidColorBrush x:Key="InkBrush" Color="{StaticResource TextColor}" />
+        <SolidColorBrush x:Key="InkSoftBrush" Color="{StaticResource TextSoftColor}" />
+        <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#1975C5" />
+        <SolidColorBrush x:Key="AccentPressedBrush" Color="#3183CA" />
+        <SolidColorBrush x:Key="AccentTintBrush" Color="#E5F0FA" />
+        <!-- 链接文字、蓝色浅底上的文字 -->
+        <SolidColorBrush x:Key="AccentTextBrush" Color="#005A9E" />
+        <SolidColorBrush x:Key="SubtleHoverBrush" Color="#0A000000" />
+        <SolidColorBrush x:Key="SubtlePressedBrush" Color="#06000000" />
+        <SolidColorBrush x:Key="SubtleSelectedBrush" Color="#0F000000" />
+        <SolidColorBrush x:Key="RowHoverBrush" Color="#F6F6F6" />
 
-        <!-- 账户头（深绿底）上的文字与容量条 -->
-        <SolidColorBrush x:Key="OnBankBrush" Color="#F2F7F4" />
-        <SolidColorBrush x:Key="OnBankSoftBrush" Color="#C6DACF" />
-        <SolidColorBrush x:Key="BarTrackBrush" Color="#2C6D55" />
-        <SolidColorBrush x:Key="BarUsedBrush" Color="#9FB8AC" />
-        <SolidColorBrush x:Key="BarReclaimBrush" Color="#F2C14E" />
+        <SolidColorBrush x:Key="WarnBrush" Color="#8A5300" />
+        <SolidColorBrush x:Key="WarnBackBrush" Color="#FFF4CE" />
+        <SolidColorBrush x:Key="WarnLineBrush" Color="#F2DCA0" />
+        <SolidColorBrush x:Key="SuccessBrush" Color="#0F7B0F" />
+        <SolidColorBrush x:Key="SuccessBackBrush" Color="#DFF6DD" />
+        <SolidColorBrush x:Key="InfoBackBrush" Color="#F3F6FA" />
+        <SolidColorBrush x:Key="InfoLineBrush" Color="#DCE4EE" />
+        <SolidColorBrush x:Key="NeutralTagBrush" Color="#F0F0F0" />
 
-        <!-- 兼容旧名 -->
-        <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource BankColor}" />
+        <!-- 容量条 -->
+        <SolidColorBrush x:Key="BarTrackBrush" Color="#E3E3E3" />
+        <SolidColorBrush x:Key="BarUsedBrush" Color="#8A97A6" />
 
         <FontFamily x:Key="UiFont">Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
-        <!-- 金额：Segoe UI 的数字本身等宽，一列金额能对齐 -->
+        <!-- 数字：Segoe UI 的数字本身等宽，一列大小能对齐 -->
         <FontFamily x:Key="NumberFont">Segoe UI, Microsoft YaHei UI</FontFamily>
+        <!-- 图标：Win10/11 自带的 Segoe MDL2 Assets 不在 Win7 上，所以图标都用矢量路径画 -->
 
-        <!-- 键盘焦点：2px 银行绿外框 -->
+        <DropShadowEffect x:Key="CardShadow" BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.05" />
+        <DropShadowEffect x:Key="FlyoutShadow" BlurRadius="16" ShadowDepth="6" Direction="270" Opacity="0.16" />
+
+        <!-- 键盘焦点：Win11 的双层焦点框（外黑内白） -->
         <Style x:Key="FocusRing">
             <Setter Property="Control.Template">
                 <Setter.Value>
                     <ControlTemplate>
-                        <Rectangle Margin="-3" Stroke="{StaticResource BankBrush}" StrokeThickness="2" RadiusX="5" RadiusY="5" SnapsToDevicePixels="True" />
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="FocusRingOnBank">
-            <Setter Property="Control.Template">
-                <Setter.Value>
-                    <ControlTemplate>
-                        <Rectangle Margin="-3" Stroke="{StaticResource OnBankBrush}" StrokeThickness="2" RadiusX="5" RadiusY="5" SnapsToDevicePixels="True" />
+                        <Grid Margin="-3" SnapsToDevicePixels="True">
+                            <Rectangle Stroke="{StaticResource InkBrush}" StrokeThickness="2" RadiusX="6" RadiusY="6" />
+                            <Rectangle Margin="2" Stroke="White" StrokeThickness="1" RadiusX="4" RadiusY="4" />
+                        </Grid>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
 
-        <!-- 主按钮：银行绿实底。全界面只有“一键清理”和空状态的“开始扫描”用它。 -->
+        <!-- 主按钮：系统蓝实底。每页最多一个（一键清理 / 开始扫描 / 开始分析 / 移到回收站） -->
         <Style x:Key="PrimaryButton" TargetType="Button">
             <Setter Property="Foreground" Value="White" />
-            <Setter Property="Background" Value="{StaticResource BankBrush}" />
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Padding" Value="30,0" />
-            <Setter Property="Height" Value="40" />
+            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="20,0" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinWidth" Value="96" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="#14000000" BorderThickness="0,0,0,1"
+                                CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BankDeepBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#103427" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentPressedBrush}" />
+                                <Setter Property="Foreground" Value="#E6F0F9" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <!-- 不可点击时仍要看得清：软墨色字在浅绿灰底上约 5:1 -->
-                                <Setter TargetName="Bd" Property="Background" Value="#D5E0DA" />
+                                <Setter TargetName="Bd" Property="Background" Value="#E0E0E0" />
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="0" />
                                 <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
                                 <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
@@ -101,19 +106,22 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="PrimaryButtonLarge" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="28,0" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
 
-        <!-- 账户头上的按钮：浅色实底 / 描边 -->
-        <Style x:Key="HeaderButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource BankBrush}" />
-            <Setter Property="Background" Value="{StaticResource OnBankBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource OnBankBrush}" />
+        <!-- 标准按钮：近白底 + 浅描边 -->
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Background" Value="#FBFBFB" />
+            <Setter Property="BorderBrush" Value="{StaticResource ControlStrokeBrush}" />
             <Setter Property="FontSize" Value="14" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Padding" Value="20,0" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="MinWidth" Value="120" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Height" Value="32" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingOnBank}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -122,53 +130,83 @@
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F4F4F4" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EFEFEF" />
+                                <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
+                                <Setter TargetName="Bd" Property="Background" Value="#F5F5F5" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource CardStrokeBrush}" />
+                                <Setter Property="Foreground" Value="#6E6E6E" />
                                 <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="White" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="HeaderOutlineButton" TargetType="Button" BasedOn="{StaticResource HeaderButton}">
-            <Setter Property="Foreground" Value="{StaticResource OnBankBrush}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{StaticResource OnBankSoftBrush}" />
-            <Setter Property="FontWeight" Value="Normal" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#2C6D55" />
-                </Trigger>
-            </Style.Triggers>
         </Style>
 
-        <!-- 账户头底部的页签：选中的页签和下面的纸色内容区连成一片，像存折的分页 -->
-        <Style x:Key="TabButton" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{StaticResource OnBankSoftBrush}" />
+        <!-- 文字按钮：Win11 的超链接按钮，蓝字，悬停浅灰底 -->
+        <Style x:Key="LinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
             <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="10,5" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingOnBank}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4,4,0,0" Padding="22,8,22,9" Margin="0,0,4,0">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2C6D55" />
-                                <Setter Property="Foreground" Value="{StaticResource OnBankBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtlePressedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#6E6E6E" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 透明按钮：黑字，用于工具栏里的次要操作（上一级、根目录、关闭视图） -->
+        <Style x:Key="SubtleButton" TargetType="Button" BasedOn="{StaticResource LinkButton}">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        </Style>
+
+        <!-- 左侧导航项：选中时浅灰底 + 左侧一小段蓝色竖条 -->
+        <Style x:Key="NavItem" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Margin="0,2">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Height="38" Padding="14,0,12,0">
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" Background="{StaticResource AccentBrush}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource PaperBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource BankBrush}" />
-                                <Setter Property="FontWeight" Value="Bold" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleSelectedBrush}" />
+                                <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.6" />
@@ -179,65 +217,7 @@
             </Setter>
         </Style>
 
-        <!-- 次要按钮：纸色底上的描边按钮（例如“在资源管理器中打开”） -->
-        <Style x:Key="SecondaryButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource BankBrush}" />
-            <Setter Property="Background" Value="White" />
-            <Setter Property="BorderBrush" Value="{StaticResource BankBrush}" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Padding" Value="18,0" />
-            <Setter Property="Height" Value="36" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BankTintBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource RuleBrush}" />
-                                <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
-                                <Setter Property="Cursor" Value="Arrow" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- 文字按钮：清单上方的“全选 / 全不选” -->
-        <Style x:Key="LinkButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{StaticResource BankBrush}" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Padding" Value="8,4" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="3" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BankTintBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <!-- 勾选框：18px 方框，选中为银行绿实底白勾 -->
+        <!-- 勾选框：20px，圆角 4，选中为系统蓝实底白勾 -->
         <Style TargetType="CheckBox">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
@@ -250,24 +230,32 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Grid Width="28" Height="28" VerticalAlignment="Top">
-                                <Border x:Name="Box" Width="18" Height="18" CornerRadius="3" BorderThickness="1.5"
-                                        BorderBrush="{StaticResource InkSoftBrush}" Background="White" SnapsToDevicePixels="True" />
-                                <Path x:Name="Mark" Data="M 4.5,9.5 L 8,13 L 14,5.5" Stroke="White" StrokeThickness="2"
+                            <Grid Width="30" Height="24" VerticalAlignment="Top">
+                                <Border x:Name="Box" Width="20" Height="20" CornerRadius="4" BorderThickness="1" HorizontalAlignment="Left"
+                                        BorderBrush="{StaticResource ControlStrongBrush}" Background="#FDFDFD" SnapsToDevicePixels="True" />
+                                <Path x:Name="Mark" Data="M 5,10.5 L 8.5,14 L 15,6.5" Stroke="White" StrokeThickness="1.8" HorizontalAlignment="Left"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                      Width="18" Height="18" Visibility="Collapsed" />
+                                      Width="20" Height="20" Visibility="Collapsed" />
                             </Grid>
                             <ContentPresenter Grid.Column="1" Margin="{TemplateBinding Padding}" />
                         </Grid>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#F3F3F3" />
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Box" Property="Background" Value="{StaticResource BankBrush}" />
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource BankBrush}" />
+                                <Setter TargetName="Box" Property="Background" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                                 <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
                             </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource BankBrush}" />
-                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True" />
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Box" Property="Background" Value="{StaticResource AccentHoverBrush}" />
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}" />
+                            </MultiTrigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Box" Property="Opacity" Value="0.5" />
                             </Trigger>
@@ -277,15 +265,245 @@
             </Setter>
         </Style>
 
-        <!-- 细滚动条：只有滑块，颜色取自分隔线 -->
+        <!-- 输入框：白底圆角，底边深一点，获得焦点时底边变成 2px 蓝线 -->
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Background" Value="White" />
+            <Setter Property="CaretBrush" Value="{StaticResource InkBrush}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource AccentBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Grid>
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1"
+                                    CornerRadius="4" SnapsToDevicePixels="True">
+                                <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            </Border>
+                            <Border x:Name="Underline" Height="1" VerticalAlignment="Bottom" Margin="4,0" Background="{StaticResource ControlStrongBrush}" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#FAFAFA" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="White" />
+                                <Setter TargetName="Underline" Property="Height" Value="2" />
+                                <Setter TargetName="Underline" Property="Margin" Value="1,0" />
+                                <Setter TargetName="Underline" Property="Background" Value="{StaticResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.6" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 下拉框：和标准按钮同一套外观，弹出层是带阴影的白色浮层 -->
+        <Style x:Key="ComboToggle" TargetType="ToggleButton">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="ClickMode" Value="Press" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="#FBFBFB" BorderBrush="{StaticResource ControlStrokeBrush}" BorderThickness="1" CornerRadius="4"
+                                SnapsToDevicePixels="True">
+                            <Path Data="M 0,0 L 4.5,4.5 L 9,0" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.3" HorizontalAlignment="Right"
+                                  VerticalAlignment="Center" Margin="0,2,12,0" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#F4F4F4" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#EFEFEF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Grid Margin="4,2">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="12,0" MinHeight="34">
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" Background="{StaticResource AccentBrush}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleSelectedBrush}" />
+                                <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Style="{StaticResource ComboToggle}"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <ContentPresenter Margin="12,0,32,0" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" />
+                            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False"
+                                   PopupAnimation="Slide" Placement="Bottom" VerticalOffset="2">
+                                <Border Margin="8,0,8,12" Background="White" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8"
+                                        Padding="0,2" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Effect="{StaticResource FlyoutShadow}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.6" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 右键菜单：白色圆角浮层 + 阴影；菜单项悬停浅灰底，可带勾选和下级菜单 -->
+        <Style TargetType="ContextMenu">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="HasDropShadow" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Margin="8,0,8,12" Background="White" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8"
+                                Padding="0,4" MinWidth="200" Effect="{StaticResource FlyoutShadow}">
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Separator">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Height="1" Margin="0,4" Background="{StaticResource DividerBrush}" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Height="1" Margin="0,4" Background="{StaticResource DividerBrush}" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Grid Margin="4,1">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" MinHeight="32" Padding="0,0,12,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="32" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Path x:Name="Check" Data="M 0,4 L 3.5,7.5 L 10,0.5" Stroke="{StaticResource InkBrush}" StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                                    <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                                    <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Margin="24,0,0,0" FontSize="12"
+                                               Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
+                                    <Path x:Name="Arrow" Grid.Column="3" Data="M 0,0 L 4,4 L 0,8" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.3"
+                                          Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                                </Grid>
+                            </Border>
+                            <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="-4" VerticalOffset="-8" AllowsTransparency="True" Focusable="False"
+                                   IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" PopupAnimation="Fade">
+                                <Border Margin="8,0,8,12" Background="White" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8"
+                                        Padding="0,4" MinWidth="180" Effect="{StaticResource FlyoutShadow}">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Role" Value="SubmenuHeader">
+                                <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#8A8A8A" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 提示框 -->
+        <Style TargetType="ToolTip">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HasDropShadow" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <Border Margin="6,0,6,10" Background="#F9F9F9" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6"
+                                Padding="9,6,9,7" MaxWidth="460" Effect="{StaticResource FlyoutShadow}">
+                            <ContentPresenter>
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="Wrap" />
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 细滚动条：Win11 样式的细滑块 -->
         <Style x:Key="ThumbStyle" TargetType="Thumb">
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Thumb">
-                        <Border x:Name="T" Background="{StaticResource RuleBrush}" CornerRadius="4" Margin="2,0" />
+                        <Border x:Name="T" Background="#B8B8B8" CornerRadius="3" Margin="3,2" />
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="T" Property="Background" Value="#9FB8AC" />
+                                <Setter TargetName="T" Property="Background" Value="#8A8A8A" />
                             </Trigger>
                             <Trigger Property="IsDragging" Value="True">
                                 <Setter TargetName="T" Property="Background" Value="{StaticResource InkSoftBrush}" />
@@ -325,20 +543,18 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 细进度条 -->
-        <!-- 不用系统主题，Win7 和 Win10 上看起来一样：不知道进度时一段银行绿来回移动，知道进度时从左往右填满 -->
+        <!-- 细进度条：不知道进度时一段蓝色来回移动，知道进度时从左往右填满 -->
         <Style TargetType="ProgressBar">
             <Setter Property="Height" Value="4" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
-                        <Border Background="{StaticResource RuleBrush}" CornerRadius="2" ClipToBounds="True">
+                        <Border Background="#E0E0E0" CornerRadius="2" ClipToBounds="True">
                             <Grid>
-                                <!-- 知道进度时：从左往右填满 -->
                                 <Border x:Name="PART_Track" />
-                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2" Background="{StaticResource BankBrush}" />
+                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2" Background="{StaticResource AccentBrush}" />
                                 <Canvas x:Name="Track">
-                                    <Border x:Name="Runner" Width="96" Height="4" CornerRadius="2" Background="{StaticResource BankBrush}" Visibility="Collapsed">
+                                    <Border x:Name="Runner" Width="96" Height="4" CornerRadius="2" Background="{StaticResource AccentBrush}" Visibility="Collapsed">
                                         <Border.RenderTransform>
                                             <TranslateTransform X="-96" />
                                         </Border.RenderTransform>

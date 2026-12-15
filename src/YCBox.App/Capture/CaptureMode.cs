@@ -76,50 +76,50 @@ namespace YCBox.App.Capture
             }
 
             const string found = "发现 18 项，共 7.9 GB。安全的项目已勾选，其余在高级视图里逐项确认。";
-            await Shot("idle", 1000, 680, () => vm.ShowPreview(false, Phase.Idle, new CleanupItem[0], total, free, free, 0,
+            await Shot("idle", 1100, 720, () => vm.ShowPreview(false, Phase.Idle, new CleanupItem[0], total, free, free, 0,
                 "扫描只读取信息，不会删除任何东西。", null, false));
-            await Shot("scanning", 1000, 680, () => vm.ShowPreview(false, Phase.Scanning, new CleanupItem[0], total, free, free, 0,
+            await Shot("scanning", 1100, 720, () => vm.ShowPreview(false, Phase.Scanning, new CleanupItem[0], total, free, free, 0,
                 "正在扫描：软件规则和 Windows 磁盘清理同时进行。", null, false));
-            await Shot("simple", 1000, 680, () => vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false));
+            await Shot("simple", 1100, 720, () => vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false));
             await Shot("simple-min", 860, 540, () => vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false));
-            await Shot("advanced", 1000, 680, () => vm.ShowPreview(true, Phase.Results, all, total, free, free, 0, found, null, false));
+            await Shot("advanced", 1100, 720, () => vm.ShowPreview(true, Phase.Results, all, total, free, free, 0, found, null, false));
             await Shot("advanced-min", 860, 540, () => vm.ShowPreview(true, Phase.Results, all, total, free, free, 0, found, null, false));
-            await Shot("update-failed", 1000, 680, () => vm.ShowPreview(false, Phase.Results, all, total, free, free, 0,
+            await Shot("update-failed", 1100, 720, () => vm.ShowPreview(false, Phase.Results, all, total, free, free, 0,
                 "规则库没有更新，继续使用当前版本。", "规则库没有更新，继续使用当前版本（无法连接到远程服务器）。请检查网络后再试。", false));
-            await Shot("empty", 1000, 680, () => vm.ShowPreview(false, Phase.Empty, new CleanupItem[0], total, free, free, 0,
+            await Shot("empty", 1100, 720, () => vm.ShowPreview(false, Phase.Empty, new CleanupItem[0], total, free, free, 0,
                 "没有发现可以清理的项目。", null, false));
-            await Shot("done-simple", 1000, 680, () => vm.ShowPreview(false, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
+            await Shot("done-simple", 1100, 720, () => vm.ShowPreview(false, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
                 "已释放 5.1 GB。正在使用的文件已自动跳过，关闭相关软件后可以再扫一次。", null, false));
-            await Shot("done-advanced", 1000, 680, () => vm.ShowPreview(true, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
+            await Shot("done-advanced", 1100, 720, () => vm.ShowPreview(true, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
                 "已释放 5.1 GB。正在使用的文件已自动跳过，关闭相关软件后可以再扫一次。", null, false));
 
             // ---- 空间分析（示例目录树） ----
             var space = vm.Space;
             vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false);
             vm.IsSpaceTab = true;
-            await Shot("space-idle", 1000, 680, () => { });
-            await Shot("space-scanning", 1000, 680, () => space.ShowPreview(null, null, null, false, true,
+            await Shot("space-idle", 1100, 720, () => { });
+            await Shot("space-scanning", 1100, 720, () => space.ShowPreview(null, null, null, false, true,
                 "已找到 312,408 个文件，共 61.4 GB\nC:\\Users\\Lewis\\AppData\\Local\\Google\\Chrome\\User Data"));
             var tree = SampleTree();
-            await Shot("space-root", 1000, 680, () => space.ShowPreview(tree, tree.Root, null, false, false, null));
+            await Shot("space-root", 1100, 720, () => space.ShowPreview(tree, tree.Root, null, false, false, null));
             var appData = Find(tree.Root, "Users", "Lewis", "AppData");
             var local = Find(appData, "Local");
-            await Shot("space-drill", 1000, 680, () => space.ShowPreview(null, appData, local, false, false, null));
-            await Shot("space-largest", 1000, 680, () => space.ShowPreview(null, tree.Root, null, true, false, null));
-            await Shot("space-fast-scanning", 1000, 680, () => space.ShowPreview(null, null, null, false, true,
+            await Shot("space-drill", 1100, 720, () => space.ShowPreview(null, appData, local, false, false, null));
+            await Shot("space-largest", 1100, 720, () => space.ShowPreview(null, tree.Root, null, true, false, null));
+            await Shot("space-fast-scanning", 1100, 720, () => space.ShowPreview(null, null, null, false, true,
                 "快速模式：正在读取文件总表 62%\n已读到 1,204,551 条记录", fraction: 0.62));
             var jianying = Find(local, "JianyingPro");
-            await Shot("space-confirm", 1000, 680, () => space.ShowPreview(null, local, jianying, false, false, null, confirm: true));
+            await Shot("space-confirm", 1100, 720, () => space.ShowPreview(null, local, jianying, false, false, null, confirm: true));
             await Shot("space-confirm-min", 860, 540, () => space.ShowPreview(null, local, jianying, false, false, null, confirm: true));
-            await Shot("space-blocked", 1000, 680, () => space.ShowPreview(null, tree.Root, Find(tree.Root, "Program Files"), false, false, null));
+            await Shot("space-blocked", 1100, 720, () => space.ShowPreview(null, tree.Root, Find(tree.Root, "Program Files"), false, false, null));
             await Shot("space-min", 860, 540, () => { space.ShowLargest = false; space.ShowPreview(null, tree.Root, Find(tree.Root, "Windows"), false, false, null); });
 
             // 按文件类型配色 + 图例
-            await Shot("space-types", 1000, 680, () => { space.ColorByType = true; space.ShowPreview(null, tree.Root, null, false, false, null); });
+            await Shot("space-types", 1100, 720, () => { space.ColorByType = true; space.ShowPreview(null, tree.Root, null, false, false, null); });
             space.ColorByType = false;
             // 筛选：只看压缩包、镜像和视频
-            await Shot("space-filter", 1000, 680, () => { space.FilterText = "*.iso;*.zip;*.mp4"; space.ShowPreview(null, tree.Root, null, false, false, null); });
-            await Shot("space-filter-empty", 1000, 680, () => { space.FilterText = ">50gb"; space.ShowPreview(null, tree.Root, null, false, false, null); });
+            await Shot("space-filter", 1100, 720, () => { space.FilterText = "*.iso;*.zip;*.mp4"; space.ShowPreview(null, tree.Root, null, false, false, null); });
+            await Shot("space-filter-empty", 1100, 720, () => { space.FilterText = ">50gb"; space.ShowPreview(null, tree.Root, null, false, false, null); });
             space.FilterText = "";
             // 文件树逐级展开到深处的文件；带颜色标记
             var users = Find(tree.Root, "Users");
@@ -127,24 +127,24 @@ namespace YCBox.App.Capture
             var iso = Find(downloads, "Windows11_23H2.iso");
             iso.Tag = 1;
             Find(users, "Lewis", "Documents", "WeChat Files").Tag = 3;
-            await Shot("space-tree", 1000, 680, () => space.ShowPreview(null, users, iso, false, false, null));
+            await Shot("space-tree", 1100, 720, () => space.ShowPreview(null, users, iso, false, false, null));
             // 右键菜单（文件，带颜色标记）和受保护文件夹的右键菜单
-            await Shot("space-menu", 1000, 680, () => space.ShowPreview(null, downloads, null, false, false, null),
+            await Shot("space-menu", 1100, 720, () => space.ShowPreview(null, downloads, null, false, false, null),
                 () => window.OpenNodeMenuForCapture(iso));
-            await Shot("space-menu-blocked", 1000, 680, () => space.ShowPreview(null, tree.Root, null, false, false, null),
+            await Shot("space-menu-blocked", 1100, 720, () => space.ShowPreview(null, tree.Root, null, false, false, null),
                 () => window.OpenNodeMenuForCapture(Find(tree.Root, "Windows")));
             // “视图”菜单
-            await Shot("space-viewmenu", 1000, 680, () => space.ShowPreview(null, tree.Root, null, false, false, null),
+            await Shot("space-viewmenu", 1100, 720, () => space.ShowPreview(null, tree.Root, null, false, false, null),
                 () => window.OpenViewMenuForCapture());
             // 多个视图
-            await Shot("space-views", 1000, 680, () =>
+            await Shot("space-views", 1100, 720, () =>
             {
                 space.ShowPreview(null, tree.Root, null, false, false, null);
                 space.NewView();
                 space.Enter(appData);
             });
             // 扫描日志
-            await Shot("space-log", 1000, 680, () =>
+            await Shot("space-log", 1100, 720, () =>
             {
                 space.ShowPreview(tree, tree.Root, null, false, false, null);
                 space.PreviewLog("无法读取：C:\\System Volume Information（拒绝访问。）");
@@ -155,7 +155,7 @@ namespace YCBox.App.Capture
             space.IsLogOpen = false;
 
             // 全屏：按钮变成“退出全屏”
-            await Shot("space-fullscreen", 1000, 680, () =>
+            await Shot("space-fullscreen", 1100, 720, () =>
             {
                 space.ShowPreview(null, tree.Root, null, false, false, null);
                 space.IsFullscreen = true;
@@ -168,16 +168,16 @@ namespace YCBox.App.Capture
             var samples = SampleStartup();
             // 先摆好数据再切页签，避免切过去时真的去读本机启动项
             startup.ShowPreview(samples, null, null, loading: true);
-            await Shot("startup-loading", 1000, 680, () => vm.IsStartupTab = true);
-            await Shot("startup", 1000, 680, () => startup.ShowPreview(samples, "38", null, loading: false));
+            await Shot("startup-loading", 1100, 720, () => vm.IsStartupTab = true);
+            await Shot("startup", 1100, 720, () => startup.ShowPreview(samples, "38", null, loading: false));
             await Shot("startup-min", 860, 540, () => { });
-            await Shot("startup-services", 1000, 680, () => startup.SelectedGroup = startup.Groups.Last());
-            await Shot("startup-error", 1000, 680, () =>
+            await Shot("startup-services", 1100, 720, () => startup.SelectedGroup = startup.Groups.Last());
+            await Shot("startup-error", 1100, 720, () =>
             {
                 startup.SelectedGroup = startup.Groups[1];
                 startup.ShowPreview(samples, null, "“火绒安全”受到保护，不能修改（通常是安全软件的服务，请在它自己的设置里调整）。", loading: false);
             });
-            await Shot("startup-menu", 1000, 680, () => startup.SelectedGroup = startup.Groups[0],
+            await Shot("startup-menu", 1100, 720, () => startup.SelectedGroup = startup.Groups[0],
                 () => window.OpenStartupMenuForCapture(1));
 
             window.Close();
