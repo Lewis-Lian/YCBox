@@ -16,6 +16,13 @@ YCBox 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。以下第三�
 - 许可证：[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，许可说明见 https://github.com/MoscaDotTo/Winapp2/blob/master/License.md
 - 本项目原样分发该文件，未做修改。如需修改该文件并再分发，修改后的文件必须同样以 CC BY-SA 4.0 发布，并注明出处。
 
+## Bulk Crap Uninstaller（思路参考）
+
+- 位置：`src/YCBox.Core/Uninstall/`（软件卸载与残留扫描）
+- 来源：https://github.com/Klocman/Bulk-Crap-Uninstaller
+- 许可证：Apache License 2.0，Copyright (c) Marcin Szeniak，全文见 https://www.apache.org/licenses/LICENSE-2.0
+- 说明：YCBox 的残留扫描参考了它的做法：按软件名、厂商名在常见位置找同名文件夹和注册表键，每条线索加减分，分数够高才默认勾选；以及公共文件夹 / 注册表键的排除名单。代码是 YCBox 自己重新编写的，没有复制它的源代码。
+
 ## NuGet 依赖
 
 | 包 | 许可证 |

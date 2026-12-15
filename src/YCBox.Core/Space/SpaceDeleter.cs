@@ -32,7 +32,15 @@ namespace YCBox.Core.Space
 
             if (!toRecycleBin)
                 return Task.Run(() => DeletePermanently(path));
+            return RecycleAsync(path);
+        }
 
+        /// <summary>
+        /// 移到回收站，不做空间分析的保护检查。只给卸载残留清理用：它有自己的、更严格的范围检查
+        /// （见 <see cref="YCBox.Core.Uninstall.LeftoverCleaner"/>），而 Program Files 下的残留文件夹正是要删的。
+        /// </summary>
+        internal static Task<SpaceDeleteResult> RecycleAsync(string path)
+        {
             // 系统的文件操作需要 STA 线程，回收站放不下时会弹系统对话框确认
             var tcs = new TaskCompletionSource<SpaceDeleteResult>();
             var thread = new Thread(() =>

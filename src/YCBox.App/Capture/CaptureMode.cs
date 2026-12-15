@@ -180,6 +180,26 @@ namespace YCBox.App.Capture
             await Shot("startup-menu", 1100, 720, () => startup.SelectedGroup = startup.Groups[0],
                 () => window.OpenStartupMenuForCapture(1));
 
+            // ---- 软件卸载 ----
+            var uninstall = vm.Uninstall;
+            var apps = SampleApps();
+            // 先摆好数据再切页签，避免切过去时真的去读本机软件列表
+            uninstall.ShowListPreview(apps);
+            await Shot("uninstall", 1100, 720, () => vm.IsUninstallTab = true);
+            await Shot("uninstall-min", 860, 540, () => { });
+            await Shot("uninstall-search", 1100, 720, () => { uninstall.SortIndex = 1; uninstall.SearchText = "tencent"; });
+            await Shot("uninstall-search-empty", 1100, 720, () => uninstall.SearchText = "没有这个软件");
+            uninstall.SearchText = null;
+            uninstall.SortIndex = 0;
+            var target = apps.First(a => a.Name.StartsWith("剪映", StringComparison.Ordinal));
+            await Shot("uninstall-waiting", 1100, 720, () => uninstall.ShowWaitingPreview(target, false));
+            await Shot("uninstall-waiting-registered", 1100, 720, () => uninstall.ShowWaitingPreview(target, true));
+            await Shot("uninstall-leftovers", 1100, 720, () => uninstall.ShowLeftoversPreview(target, SampleLeftovers()));
+            await Shot("uninstall-leftovers-min", 860, 540, () => { });
+            await Shot("uninstall-done", 1100, 720, () => uninstall.ShowDonePreview("已清理 6 项残留",
+                "文件夹已移到回收站（1.84 GB），清空回收站后才会腾出空间。\n删掉的注册表项已备份，双击备份文件就能恢复。",
+                @"C:\Users\User\AppData\Local\YCBox\Backups\注册表备份.reg"));
+
             window.Close();
         }
 
@@ -228,6 +248,63 @@ namespace YCBox.App.Capture
                 Item(svc, "VMware Authorization Service", "VMware, Inc.", "服务 · VMAuthdService", true, @"C:\Program Files (x86)\VMware\VMware Workstation\vmware-authd.exe"),
                 Item(svc, "向日葵远程控制服务", "上海贝锐信息科技股份有限公司", "服务 · SunloginService（延迟启动）", false,
                     @"C:\Program Files\Oray\SunLogin\SunloginClient\SunloginClient.exe"),
+            };
+        }
+
+        // ---- 软件卸载示例数据 ----
+
+        private static List<YCBox.Core.Uninstall.InstalledApp> SampleApps()
+        {
+            YCBox.Core.Uninstall.InstalledApp App(string name, string publisher, string version, double mb, string date, string location,
+                bool missing = false, bool user = false) => new YCBox.Core.Uninstall.InstalledApp
+            {
+                Name = name,
+                Publisher = publisher,
+                Version = version,
+                SizeBytes = (long)(mb * 1024 * 1024),
+                InstallDate = date == null ? (DateTime?)null : DateTime.ParseExact(date, "yyyyMMdd", null),
+                InstallLocation = location,
+                KeyName = name,
+                UninstallString = missing ? @"""D:\Program Files\Thunder\uninst.exe""" : @"""C:\Windows\System32\notepad.exe""",
+                UninstallerFile = missing ? @"D:\Program Files\Thunder\uninst.exe" : @"C:\Windows\System32\notepad.exe",
+                Hive = user ? Microsoft.Win32.RegistryHive.CurrentUser : Microsoft.Win32.RegistryHive.LocalMachine,
+                View = Microsoft.Win32.RegistryView.Registry64,
+            };
+            return new List<YCBox.Core.Uninstall.InstalledApp>
+            {
+                App("7-Zip 24.08 (x64)", "Igor Pavlov", "24.08", 5.9, "20250114", @"C:\Program Files\7-Zip"),
+                App("百度网盘", "北京百度网讯科技有限公司", "7.46.0", 512, "20250902", null, user: true),
+                App("剪映专业版", "深圳市脸萌科技有限公司", "6.8.0", 1880, "20251020", @"C:\Users\User\AppData\Local\JianyingPro", user: true),
+                App("Microsoft Edge", "Microsoft Corporation", "131.0.2903.112", 620, "20251201", @"C:\Program Files (x86)\Microsoft\Edge\Application"),
+                App("网易云音乐", "网易公司", "3.0.18", 420, null, @"C:\Program Files\NetEase\CloudMusic"),
+                App("QQ音乐", "Tencent", "21.12", 310, "20250607", @"C:\Program Files (x86)\Tencent\QQMusic"),
+                App("Steam", "Valve Corporation", "2.10.91.91", 0, null, @"C:\Program Files (x86)\Steam"),
+                App("迅雷", null, "11.4.5", 0, "20230311", null, missing: true),
+                App("微信", "腾讯科技(深圳)有限公司", "3.9.12.51", 890, "20251118", @"C:\Program Files\Tencent\WeChat"),
+                App("WPS Office (12.1.0.18276)", "Kingsoft Corp.", "12.1.0.18276", 1240, "20250820", @"C:\Users\User\AppData\Local\Kingsoft\WPS Office", user: true),
+                App("火绒安全软件", "北京火绒网络科技有限公司", "6.0.5.6", 96, "20250405", @"C:\Program Files\Huorong\Sysdiag"),
+                App("NVIDIA 图形驱动程序 566.36", "NVIDIA Corporation", "566.36", 0, null, null),
+            };
+        }
+
+        private static List<YCBox.Core.Uninstall.Leftover> SampleLeftovers()
+        {
+            YCBox.Core.Uninstall.Leftover Item(YCBox.Core.Uninstall.LeftoverKind kind, string path, int score, string reason, double mb = 0) =>
+                new YCBox.Core.Uninstall.Leftover { Kind = kind, Path = path, Score = score, Reason = reason, SizeBytes = (long)(mb * 1024 * 1024) };
+            const YCBox.Core.Uninstall.LeftoverKind folder = YCBox.Core.Uninstall.LeftoverKind.Folder;
+            const YCBox.Core.Uninstall.LeftoverKind link = YCBox.Core.Uninstall.LeftoverKind.Shortcut;
+            const YCBox.Core.Uninstall.LeftoverKind reg = YCBox.Core.Uninstall.LeftoverKind.RegistryKey;
+            return new List<YCBox.Core.Uninstall.Leftover>
+            {
+                Item(folder, @"C:\Users\User\AppData\Local\JianyingPro", 8, "这是软件登记的安装文件夹，卸载后还留着。", 1260),
+                Item(folder, @"C:\Users\User\AppData\Roaming\JianyingPro", 4, "名字和软件一致。", 588),
+                Item(folder, @"C:\ProgramData\Bytedance\JianyingPro", 6, "在“Bytedance”文件夹下，名字和软件一致。", 37),
+                Item(folder, @"C:\Users\User\AppData\Local\JianyingProDrafts", -1, "名字和软件相近，请确认。", 2310),
+                Item(link, @"C:\Users\Public\Desktop\剪映专业版.lnk", 8, "快捷方式指向这个软件的安装文件夹。"),
+                Item(link, @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\剪映专业版\剪映专业版.lnk", 8, "快捷方式指向这个软件的安装文件夹。"),
+                Item(reg, @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\JianyingPro", 20, "软件在“程序和功能”里的登记还在，删掉后列表里就不会再出现它。"),
+                Item(reg, @"HKEY_CURRENT_USER\Software\Bytedance\JianyingPro", 10, "在“Bytedance”文件夹下，名字和软件一致。里面还记录着它的安装位置。"),
+                Item(reg, @"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\JianyingProHelper", 2, "名字和软件相近，请确认。"),
             };
         }
 

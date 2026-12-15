@@ -63,7 +63,7 @@ namespace YCBox.App.ViewModels
             Space.DiskChanged += (_, __) => RefreshDrive();
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载。</summary>
         private int _tab;
 
         /// <summary>空间分析页。</summary>
@@ -71,6 +71,9 @@ namespace YCBox.App.ViewModels
 
         /// <summary>启动项页。</summary>
         public StartupViewModel Startup { get; } = new StartupViewModel();
+
+        /// <summary>软件卸载页。</summary>
+        public UninstallViewModel Uninstall { get; } = new UninstallViewModel();
 
         private void SetTab(int tab)
         {
@@ -80,12 +83,15 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsJunkTab));
             OnPropertyChanged(nameof(IsSpaceTab));
             OnPropertyChanged(nameof(IsStartupTab));
+            OnPropertyChanged(nameof(IsUninstallTab));
             OnPropertyChanged(nameof(ShowAfterClean));
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
             OnPropertyChanged(nameof(BarReclaim));
             if (tab == 2)
                 Startup.OnShown();
+            if (tab == 3)
+                Uninstall.OnShown();
         }
 
         /// <summary>页签：RadioButton 取消选中时会写 false，忽略即可。</summary>
@@ -105,6 +111,12 @@ namespace YCBox.App.ViewModels
         {
             get => _tab == 2;
             set { if (value) SetTab(2); }
+        }
+
+        public bool IsUninstallTab
+        {
+            get => _tab == 3;
+            set { if (value) SetTab(3); }
         }
 
         public ObservableCollection<CleanupItemViewModel> Items { get; } = new ObservableCollection<CleanupItemViewModel>();
