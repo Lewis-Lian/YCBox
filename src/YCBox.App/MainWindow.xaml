@@ -334,7 +334,13 @@
             <!-- 问题提示：扫描失败、规则库更新失败等 -->
             <Border DockPanel.Dock="Top" Style="{StaticResource WarnBar}" Margin="32,0,32,12"
                     Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+                <DockPanel>
+                    <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0">
+                                        <Ellipse Fill="{StaticResource WarnBrush}" />
+                                        <Path Data="M 8,4.5 V 9 M 8,11.3 V 11.5" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    </Grid>
+                    <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+                </DockPanel>
             </Border>
 
             <!-- 磁盘卡片：可用空间 + 容量条 -->
@@ -637,7 +643,8 @@
                                                         </Border>
                                                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                                     </DockPanel>
-                                                    <TextBlock Text="{Binding DetailText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" />
+                                                    <TextBlock Text="{Binding DetailText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding DetailText}" />
                                                     <TextBlock Text="{Binding Warning}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="20"
                                                                Foreground="{StaticResource WarnBrush}"
                                                                Visibility="{Binding HasWarning, Converter={StaticResource BoolToVisibility}}" />
@@ -687,7 +694,13 @@
             <!-- 问题提示 -->
             <Border DockPanel.Dock="Top" Style="{StaticResource WarnBar}" Margin="32,0,32,10"
                     Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" />
+                <DockPanel>
+                    <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0">
+                                        <Ellipse Fill="{StaticResource WarnBrush}" />
+                                        <Path Data="M 8,4.5 V 9 M 8,11.3 V 11.5" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    </Grid>
+                    <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" />
+                </DockPanel>
             </Border>
 
             <!-- 工具行：上一级 / 根目录 / 路径 / 筛选 / 视图 / 全屏 -->
@@ -909,6 +922,8 @@
                                 <Button Content="{Binding LargestButtonText}" Command="{Binding ToggleLargestCommand}" Style="{StaticResource LinkButton}"
                                         HorizontalAlignment="Right" FontSize="13" />
                             </Grid>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding MapEmptyTitle}" Margin="14,12,14,0" Foreground="{StaticResource InkSoftBrush}"
+                                       TextWrapping="Wrap" Visibility="{Binding ShowMapEmpty, Converter={StaticResource BoolToVisibility}}" />
                             <TreeView x:Name="SpaceTree" ItemsSource="{Binding Rows}" Background="Transparent" BorderThickness="0" Margin="0,0,0,2"
                                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
@@ -1072,7 +1087,13 @@
             <!-- 问题提示：没改成功、读取失败 -->
             <Border DockPanel.Dock="Top" Style="{StaticResource WarnBar}" Margin="32,0,32,12"
                     Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+                <DockPanel>
+                    <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0">
+                                        <Ellipse Fill="{StaticResource WarnBrush}" />
+                                        <Path Data="M 8,4.5 V 9 M 8,11.3 V 11.5" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                    </Grid>
+                    <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+                </DockPanel>
             </Border>
 
             <!-- 概况：开机运行几项、上次开机用时 -->
@@ -1134,7 +1155,7 @@
                                    Foreground="{StaticResource InkSoftBrush}" />
 
                         <!-- 栏目标题 -->
-                        <Grid DockPanel.Dock="Top" Margin="64,0,20,6">
+                        <Grid DockPanel.Dock="Top" Margin="70,0,20,6">
                             <TextBlock Text="程序" Style="{StaticResource ColumnHead}" />
                             <TextBlock Text="开机运行" Style="{StaticResource ColumnHead}" HorizontalAlignment="Right" />
                         </Grid>

@@ -239,6 +239,10 @@ namespace YCBox.App.ViewModels
             {
                 if (SetProperty(ref _selectedCategory, value ?? _all))
                     ItemsView.Refresh();
+                // 列表清空时控件会把选中项设成 null；改回“全部”后要另外通知一次，否则分类栏没有选中项
+                if (value == null)
+                    System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
+                        new Action(() => OnPropertyChanged(nameof(SelectedCategory))));
             }
         }
 
