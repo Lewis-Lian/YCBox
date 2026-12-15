@@ -15,6 +15,10 @@
     <None Update="Rules\README.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <!-- 空间分析的“选择文件夹”对话框（.NET Framework 自带） -->
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\YCBox.Core\YCBox.Core.csproj" />
   </ItemGroup>
 </Project>

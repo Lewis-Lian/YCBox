@@ -78,7 +78,6 @@ namespace YCBox.Core
             ["System error minidump files"] = new Known("系统错误小型转储文件", "蓝屏时生成的小型记录文件。"),
             ["Offline Pages Files"] = new Known("脱机网页", "IE 保存的脱机网页。"),
             ["Old ChkDsk Files"] = new Known("旧的磁盘检查文件", "磁盘检查（chkdsk）留下的文件碎片。"),
-            ["Recycle Bin"] = new Known("回收站", "回收站里的文件。"),
             ["RetailDemo Offline Content"] = new Known("零售演示内容", "商店展示机用的演示内容。"),
             ["Setup Log Files"] = new Known("安装日志文件", "Windows 安装过程留下的日志。"),
             ["Temporary Files"] = new Known("临时文件", "程序留下的、超过 7 天没用的临时文件。"),
@@ -110,6 +109,7 @@ namespace YCBox.Core
                 "删除后“重置此电脑”需要重新下载系统。"),
             ["Service Pack Cleanup"] = new Known("服务包备份文件", "安装服务包时备份的旧文件（Win7）。",
                 "删除后无法卸载已安装的服务包。"),
+            ["Recycle Bin"] = new Known("回收站", "回收站里的文件。", DisplayNames.RecycleBinWarning),
             ["User file versions"] = new Known("文件历史记录的旧版本", "“文件历史记录”保存的旧版本文件。",
                 "删除后无法再恢复这些文件的旧版本。"),
         };

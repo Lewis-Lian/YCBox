@@ -258,6 +258,17 @@ namespace YCBox.Core
             ["Clears Jump Lists (recently used files shown per app on the taskbar). Pinned items are safe, but all recent file history will be removed."] = "会清除任务栏跳转列表中的最近文件，已固定的项目不受影响。",
         };
 
+        /// <summary>
+        /// YCBox 自己加的风险提示（按 Winapp2 规则名）。有提示的项目默认不勾选。
+        /// 回收站：里面可能有用户想找回的文件，必须让用户自己决定。
+        /// </summary>
+        internal const string RecycleBinWarning = "回收站里的文件清理后无法找回，请确认里面没有要恢复的文件。";
+
+        private static readonly Dictionary<string, string> WarningOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Windows Recycle Bin"] = RecycleBinWarning,
+        };
+
         private static readonly Regex CloseBeforeCleaning = new Regex(@"^Close (?<app>.+?) before cleaning\.?$", RegexOptions.IgnoreCase);
 
         public static CategoryResolver.CategoryInfo Category(CleanerEntry entry, out string displayName)
@@ -318,6 +329,8 @@ namespace YCBox.Core
         {
             if (entry.VolumeCache != null)
                 return entry.Warning ?? string.Empty;
+            if (WarningOverrides.TryGetValue(entry.Name ?? string.Empty, out var ours))
+                return ours;
             return TranslateWarning(entry.Warning);
         }
 

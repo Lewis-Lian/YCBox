@@ -62,6 +62,29 @@ namespace YCBox.App.ViewModels
             RefreshRuleInfo();
         }
 
+        private bool _isSpaceTab;
+
+        /// <summary>空间分析页。</summary>
+        public SpaceViewModel Space { get; } = new SpaceViewModel();
+
+        /// <summary>当前页签：垃圾清理 / 空间分析。</summary>
+        public bool IsSpaceTab
+        {
+            get => _isSpaceTab;
+            set
+            {
+                if (!SetProperty(ref _isSpaceTab, value))
+                    return;
+                OnPropertyChanged(nameof(IsJunkTab));
+            }
+        }
+
+        public bool IsJunkTab
+        {
+            get => !_isSpaceTab;
+            set => IsSpaceTab = !value;
+        }
+
         public ObservableCollection<CleanupItemViewModel> Items { get; } = new ObservableCollection<CleanupItemViewModel>();
         public ObservableCollection<CategoryViewModel> Categories { get; } = new ObservableCollection<CategoryViewModel>();
         /// <summary>简洁视图：已勾选项目按分类汇总。</summary>

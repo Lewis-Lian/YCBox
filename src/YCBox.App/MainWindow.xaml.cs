@@ -1,5 +1,7 @@
 using System;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using YCBox.App.ViewModels;
 
 namespace YCBox.App
@@ -11,6 +13,29 @@ namespace YCBox.App
             InitializeComponent();
             DataContext = new MainViewModel();
             SourceInitialized += (s, e) => FitToWorkArea();
+        }
+
+        private SpaceViewModel Space => ((MainViewModel)DataContext).Space;
+
+        // 空间分析列表：双击 / Enter 进入文件夹，Backspace 回到上一级
+        private void SpaceList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if ((sender as ListBox)?.SelectedItem is SpaceRowViewModel row && row.CanOpen)
+                Space.OpenCommand.Execute(row);
+        }
+
+        private void SpaceList_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && (sender as ListBox)?.SelectedItem is SpaceRowViewModel row && row.CanOpen)
+            {
+                Space.OpenCommand.Execute(row);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Back && Space.UpCommand.CanExecute(null))
+            {
+                Space.UpCommand.Execute(null);
+                e.Handled = true;
+            }
         }
 
         /// <summary>老电脑常见 1366×768 + 125% 缩放，工作区只有约 574 高，窗口要缩到放得下。</summary>

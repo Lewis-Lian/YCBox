@@ -23,6 +23,7 @@ namespace YCBox.Core.Tests
         [InlineData("Device Driver Packages")]
         [InlineData("Windows ESD installation files")]
         [InlineData("User file versions")]
+        [InlineData("Recycle Bin")]
         public void RiskyHandler_IsNotSelectedByDefault(string key)
         {
             var entry = WindowsDiskCleanup.CreateEntry(key, null, null);
@@ -36,6 +37,14 @@ namespace YCBox.Core.Tests
             var entry = WindowsDiskCleanup.CreateEntry("Some New Handler", "某个新的清理项目", "系统提供的说明");
             Assert.Equal("某个新的清理项目", DisplayNames.EntryName(entry));
             Assert.Equal("系统提供的说明", WindowsDiskCleanup.Description(entry));
+            Assert.False(CleanupEngine.IsDefaultSelected(entry, DisplayNames.Warning(entry)));
+        }
+
+        [Fact]
+        public void Winapp2RecycleBin_IsNotSelectedByDefault()
+        {
+            var entry = new CleanerEntry { Name = "Windows Recycle Bin", LangSecRef = 3025, Default = true };
+            Assert.Equal(DisplayNames.RecycleBinWarning, DisplayNames.Warning(entry));
             Assert.False(CleanupEngine.IsDefaultSelected(entry, DisplayNames.Warning(entry)));
         }
 

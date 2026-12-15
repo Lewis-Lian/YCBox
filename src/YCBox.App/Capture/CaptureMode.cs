@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using FluentCleaner.Models;
 using YCBox.App.ViewModels;
 using YCBox.Core;
+using YCBox.Core.Space;
 
 namespace YCBox.App.Capture
 {
@@ -84,7 +85,95 @@ namespace YCBox.App.Capture
             await Shot("done-advanced", 1000, 680, () => vm.ShowPreview(true, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
                 "已释放 5.1 GB。正在使用的文件已自动跳过，关闭相关软件后可以再扫一次。", null, false));
 
+            // ---- 空间分析（示例目录树） ----
+            var space = vm.Space;
+            vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false);
+            vm.IsSpaceTab = true;
+            await Shot("space-idle", 1000, 680, () => { });
+            await Shot("space-scanning", 1000, 680, () => space.ShowPreview(null, null, null, false, true,
+                "已找到 312,408 个文件，共 61.4 GB\nC:\\Users\\Lewis\\AppData\\Local\\Google\\Chrome\\User Data"));
+            var tree = SampleTree();
+            await Shot("space-root", 1000, 680, () => space.ShowPreview(tree, tree.Root, null, false, false, null));
+            var appData = Find(tree.Root, "Users", "Lewis", "AppData");
+            var local = Find(appData, "Local");
+            await Shot("space-drill", 1000, 680, () => space.ShowPreview(null, appData, local, false, false, null));
+            await Shot("space-largest", 1000, 680, () => space.ShowPreview(null, tree.Root, null, true, false, null));
+            await Shot("space-min", 860, 540, () => { space.ShowLargest = false; space.ShowPreview(null, tree.Root, Find(tree.Root, "Windows"), false, false, null); });
+
             window.Close();
+        }
+
+        // ---- 空间分析示例数据 ----
+
+        private static SpaceNode Dir(string name, params SpaceNode[] children) =>
+            new SpaceNode { Name = name, IsDirectory = true, Children = children.ToList() };
+
+        private static SpaceNode FileNode(string name, double gb) =>
+            new SpaceNode { Name = name, Size = (long)(gb * GB), FileCount = 1 };
+
+        private static SpaceNode Small(int count, double gb) =>
+            new SpaceNode { Name = count + " 个小文件", IsSmallFiles = true, Size = (long)(gb * GB), FileCount = count };
+
+        /// <summary>补上父节点、完整路径、文件夹合计，并按大小排序。</summary>
+        private static void Finish(SpaceNode node, SpaceNode parent, string path)
+        {
+            node.Parent = parent;
+            node.FullPath = node.IsSmallFiles ? path : parent == null ? path : (path.EndsWith("\\") ? path : path + "\\") + node.Name;
+            if (node.Children == null)
+                return;
+            foreach (var child in node.Children)
+                Finish(child, node, node.FullPath);
+            node.Children.Sort((a, b) => b.Size.CompareTo(a.Size));
+            node.Size = node.Children.Sum(c => c.Size);
+            node.FileCount = node.Children.Sum(c => c.FileCount);
+        }
+
+        private static SpaceNode Find(SpaceNode from, params string[] names)
+        {
+            var node = from;
+            foreach (var name in names)
+                node = node.Children.First(c => c.Name == name);
+            return node;
+        }
+
+        private static SpaceScanResult SampleTree()
+        {
+            var root = Dir("C:",
+                Dir("Windows",
+                    Dir("WinSxS", Small(48210, 9.6)),
+                    Dir("System32", Dir("DriverStore", Small(9120, 3.1)), Small(21400, 3.4)),
+                    Dir("Installer", FileNode("4e1f2a.msi", 0.6), Small(1830, 3.6)),
+                    Dir("SoftwareDistribution", Small(640, 2.2)),
+                    Dir("SysWOW64", Small(11200, 1.9)),
+                    Dir("Temp", Small(980, 0.7)),
+                    Small(5200, 1.1)),
+                Dir("Users",
+                    Dir("Lewis",
+                        Dir("AppData",
+                            Dir("Local",
+                                Dir("Tencent", Small(8800, 6.1)),
+                                Dir("Google", Dir("Chrome", Small(15100, 4.2))),
+                                Dir("Temp", Small(23000, 3.3)),
+                                Dir("Microsoft", Small(9400, 2.6)),
+                                Dir("JianyingPro", FileNode("draft_cache.bin", 1.4), Small(800, 0.9)),
+                                Small(4300, 0.5)),
+                            Dir("Roaming", Dir("Tencent", Small(3200, 2.8)), Dir("Code", Small(2100, 1.1)), Small(1800, 0.8)),
+                            Dir("LocalLow", Small(600, 0.4))),
+                        Dir("Documents", Dir("WeChat Files", Small(31000, 11.8)), Small(1200, 1.3)),
+                        Dir("Downloads", FileNode("Windows11_23H2.iso", 6.2), FileNode("office2021.zip", 3.4), Small(310, 1.6)),
+                        Dir("Desktop", FileNode("家庭视频合集.mp4", 2.4), Small(90, 0.3)),
+                        Dir("Pictures", Small(5400, 1.9))),
+                    Dir("Public", Small(120, 0.2))),
+                Dir("Program Files", Dir("Microsoft Office", Small(6100, 3.9)), Dir("NVIDIA Corporation", Small(2100, 2.1)), Small(18000, 6.8)),
+                Dir("Program Files (x86)", Dir("Steam", FileNode("pak01.vpk", 3.8), Small(4200, 2.5)), Small(9000, 3.1)),
+                Dir("ProgramData", Dir("Package Cache", Small(800, 2.4)), Small(7600, 2.6)),
+                FileNode("pagefile.sys", 8.0),
+                FileNode("hiberfil.sys", 6.4),
+                Dir("$Recycle.Bin", Small(240, 1.2)),
+                Small(40, 0.1));
+            Finish(root, null, "C:\\");
+            root.Name = "C:";
+            return new SpaceScanResult { Root = root, Files = 312408, Elapsed = TimeSpan.FromSeconds(41.7) };
         }
 
         private static void Save(Window window, string path)
