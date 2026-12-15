@@ -911,7 +911,7 @@
         </Border>
 
         <!-- ============ 主体（搬家） ============ -->
-        <ScrollViewer Grid.Row="1" Grid.RowSpan="2" DataContext="{Binding Moving}" Background="{StaticResource PaperBrush}"
+        <ScrollViewer x:Name="MoveScroll" Grid.Row="1" Grid.RowSpan="2" DataContext="{Binding Moving}" Background="{StaticResource PaperBrush}"
                       VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                       Visibility="{Binding DataContext.IsMoveTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
             <StackPanel MaxWidth="920" Margin="28,18,28,28">

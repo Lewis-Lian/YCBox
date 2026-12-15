@@ -171,7 +171,9 @@ namespace YCBox.App.Capture
             var moving = vm.Moving;
             moving.ShowPreview(SamplePersonal(), SampleMoves());
             await Shot("move-tab", 1000, 680, () => vm.IsMoveTab = true);
-            await Shot("move-tab-min", 860, 540, () => { });
+            await Shot("move-records", 1000, 680, () => { });
+            await Shot("move-records", 1000, 680, () => window.MoveScroll.ScrollToEnd());
+            await Shot("move-tab-min", 860, 540, () => window.MoveScroll.ScrollToHome());
             await Shot("move-plan", 1000, 680, () => moving.PreviewConfirm("把“JianyingPro”搬到 D 盘？",
                 @"C:\Users\Lewis\AppData\Local\JianyingPro", @"D:\YCBoxMoving\C\Users\Lewis\AppData\Local\JianyingPro",
                 "5.60 GB，4,300 个文件", MoveKind.Data, "更稳的做法：在剪映“全局设置”里修改草稿位置和缓存位置。"));
