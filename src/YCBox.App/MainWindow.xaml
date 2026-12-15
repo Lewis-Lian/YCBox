@@ -1454,7 +1454,7 @@
                 </Border>
 
                 <!-- 卸载程序运行中 -->
-                <StackPanel Width="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                <StackPanel Width="540" VerticalAlignment="Center" HorizontalAlignment="Center"
                             Visibility="{Binding ShowWaiting, Converter={StaticResource BoolToVisibility}}">
                     <Image Source="{Binding Current.Icon}" Width="48" Height="48" HorizontalAlignment="Center" Margin="0,0,0,14"
                            RenderOptions.BitmapScalingMode="HighQuality" />
