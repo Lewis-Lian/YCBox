@@ -254,7 +254,7 @@ namespace YCBox.Core.Tests
             Assert.NotNull(dir);
             var folder = Path.Combine(dir.FullName, "src");
 
-            var fast = NtfsMftScanner.TryScan(folder, null, CancellationToken.None, 1000);
+            var fast = NtfsMftScanner.TryScan(folder, null, CancellationToken.None, new SpaceScanOptions { SmallFileThreshold = 1000 });
             Assert.True(fast != null, "快速扫描不可用（不是 NTFS 或没有管理员权限）：" + folder);
             var normal = SpaceScanner.Scan(folder, null, CancellationToken.None, 1000);
 
@@ -264,6 +264,12 @@ namespace YCBox.Core.Tests
             var a = normal.Root.Children.Where(c => c.IsDirectory).ToDictionary(c => c.Name, c => c.Size);
             var b = fast.Root.Children.Where(c => c.IsDirectory).ToDictionary(c => c.Name, c => c.Size);
             Assert.Equal(a.OrderBy(p => p.Key), b.OrderBy(p => p.Key));
+            Assert.Equal(normal.Root.FolderCount, fast.Root.FolderCount);
+
+            // 修改时间也要读对（两种方式读到的应一致）
+            var normalFiles = normal.Root.Descendants().Where(n => !n.IsDirectory && !n.IsSmallFiles).ToDictionary(n => n.FullPath, n => n.Modified);
+            foreach (var f in fast.Root.Descendants().Where(n => !n.IsDirectory && !n.IsSmallFiles))
+                Assert.True(Math.Abs((normalFiles[f.FullPath] - f.Modified).TotalSeconds) < 2, f.FullPath);
         }
     }
 }

@@ -86,7 +86,8 @@
         </Grid.RowDefinitions>
 
         <!-- ============ 账户头：系统盘余额 ============ -->
-        <Border Grid.Row="0" Background="{StaticResource BankBrush}" Padding="28,18,28,0">
+        <Border Grid.Row="0" Background="{StaticResource BankBrush}" Padding="28,18,28,0"
+                Visibility="{Binding Space.IsFullscreen, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}">
             <DockPanel>
             <!-- 页签：垃圾清理 / 空间分析 -->
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="-6,14,0,0"
@@ -499,14 +500,15 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- 位置 + 开始 -->
+            <!-- 第一行：位置 + 扫描控制 -->
             <Grid Grid.Row="0" Margin="24,14,24,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" MinWidth="300" MaxWidth="380" />
+                    <ColumnDefinition Width="*" MinWidth="300" MaxWidth="420" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -517,6 +519,8 @@
                           IsEnabled="{Binding IsScanning, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
                 <Button Grid.Column="2" Content="选择文件夹…" Command="{Binding ChooseFolderCommand}" Style="{StaticResource LinkButton}" Margin="8,0,0,0" />
                 <StackPanel Grid.Column="4" Orientation="Horizontal">
+                    <Button Content="{Binding PauseText}" Command="{Binding PauseCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
+                            Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}}" />
                     <Button Content="停止" Command="{Binding StopCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
                             Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}}" />
                     <Button Content="{Binding ScanButtonText}" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}"
@@ -530,14 +534,18 @@
                 <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" />
             </Border>
 
-            <!-- 路径导航 -->
-            <Grid Grid.Row="2" Margin="18,0,24,8" Visibility="{Binding ShowResult, Converter={StaticResource BoolToVisibility}}">
+            <!-- 第二行：上一级 / 根目录 / 路径 / 筛选 / 视图 / 全屏 -->
+            <Grid Grid.Row="2" Margin="18,2,24,8" Visibility="{Binding ShowResult, Converter={StaticResource BoolToVisibility}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Button Content="上一级" Command="{Binding UpCommand}" Style="{StaticResource LinkButton}" ToolTip="回到上一级文件夹（Backspace）" />
-                <ItemsControl Grid.Column="1" ItemsSource="{Binding Breadcrumbs}" Margin="6,0,0,0" VerticalAlignment="Center" Focusable="False">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="上一级" Command="{Binding UpCommand}" Style="{StaticResource LinkButton}" ToolTip="回到上一级文件夹（Backspace）" />
+                    <Button Content="根目录" Command="{Binding HomeCommand}" Style="{StaticResource LinkButton}" ToolTip="回到扫描的起点" />
+                </StackPanel>
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding Breadcrumbs}" Margin="6,0,12,0" VerticalAlignment="Center" Focusable="False">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
                             <WrapPanel />
@@ -555,60 +563,202 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="筛选" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <Grid Width="210">
+                        <TextBox x:Name="SpaceFilterBox" Height="32" VerticalContentAlignment="Center" Padding="6,0,26,0"
+                                 Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=350}"
+                                 AutomationProperties.Name="筛选文件"
+                                 ToolTip="按文件筛选。空格表示“并且”，分号表示“或者”，! 表示排除。&#x0a;例如：*.zip　&gt;500mb　!*.dll　date&gt;2026-01-01　tag:red　&quot;带空格的名字&quot;" />
+                        <TextBlock Text="*.zip 或 &gt;500mb" Foreground="{StaticResource InkSoftBrush}" Margin="9,0,0,0" VerticalAlignment="Center"
+                                   IsHitTestVisible="False" FontSize="13">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=SpaceFilterBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button Content="✕" Command="{Binding ClearFilterCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Right"
+                                Padding="6,2" Margin="0,0,2,0" ToolTip="清空筛选" AutomationProperties.Name="清空筛选"
+                                Visibility="{Binding IsFiltered, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+                    <Button x:Name="SpaceViewMenuButton" Content="视图 ▾" Style="{StaticResource SecondaryButton}" Height="32" Margin="10,0,0,0"
+                            Click="SpaceViewMenu_Click" ToolTip="配色、层级、文件列表、导出报告等" />
+                    <Button Content="全屏" Command="{Binding ToggleFullscreenCommand}" Style="{StaticResource SecondaryButton}" Height="32" Margin="8,0,0,0"
+                            ToolTip="全屏查看（F11），Esc 退出" />
+                </StackPanel>
             </Grid>
 
+            <!-- 多个视图时的视图标签 -->
+            <ItemsControl Grid.Row="3" ItemsSource="{Binding Views}" Margin="24,0,24,6" Focusable="False"
+                          Visibility="{Binding ShowViews, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="Tab" BorderBrush="{StaticResource RuleBrush}" BorderThickness="1" CornerRadius="4" Margin="0,0,6,0" Background="White">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="{Binding Title}" Style="{StaticResource LinkButton}" Padding="10,3,4,3" MaxWidth="180"
+                                        Command="{Binding DataContext.ActivateViewCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}" ToolTip="切换到这个视图" />
+                                <Button Content="✕" Style="{StaticResource LinkButton}" Padding="4,3,8,3" FontSize="11"
+                                        Command="{Binding DataContext.CloseViewCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}" ToolTip="关闭这个视图" AutomationProperties.Name="关闭视图" />
+                            </StackPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter TargetName="Tab" Property="Background" Value="{StaticResource BankTintBrush}" />
+                                <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource BankBrush}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
             <!-- 未分析 -->
-            <StackPanel Grid.Row="3" MaxWidth="480" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32"
+            <StackPanel Grid.Row="4" MaxWidth="500" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32"
                         Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Style="{StaticResource StateTitle}" Text="看看空间都去哪了" />
                 <TextBlock Style="{StaticResource StateBody}"
-                           Text="分析会统计每个文件夹占了多少空间，用方块画出来：方块越大占得越多，双击可以一层层往里看。常见的大文件夹会写明能不能删。分析只读取信息，不会改动任何文件。" />
+                           Text="选好磁盘或文件夹后点“开始分析”。方块越大占得越多，双击可以一层层往里看，右键可以打开、标记或删除。常见的大文件夹会写明能不能删。" />
+                <TextBlock Style="{StaticResource StateBody}" FontSize="12" Margin="0,8,0,0"
+                           Text="分析只读取文件信息，不会改动任何文件。NTFS 磁盘会用快速模式，通常几秒就能扫完。" />
             </StackPanel>
 
             <!-- 分析中 -->
-            <StackPanel Grid.Row="3" Width="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+            <StackPanel Grid.Row="4" Width="460" VerticalAlignment="Center" HorizontalAlignment="Center"
                         Visibility="{Binding IsScanning, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Style="{StaticResource StateTitle}" Text="正在分析" />
                 <ProgressBar IsIndeterminate="{Binding ProgressUnknown, Mode=OneWay}" Value="{Binding ProgressValue, Mode=OneWay}" Maximum="100" Margin="0,18,0,0" />
                 <TextBlock Style="{StaticResource StateBody}" Text="{Binding ProgressText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
             </StackPanel>
 
-            <!-- 结果：方块图 + 列表 -->
-            <Grid Grid.Row="3" Margin="24,0,24,0" Visibility="{Binding ShowResult, Converter={StaticResource BoolToVisibility}}">
+            <!-- 结果：方块图 + 文件树 -->
+            <Grid Grid.Row="4" Margin="24,0,24,0" Visibility="{Binding ShowResult, Converter={StaticResource BoolToVisibility}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="360" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="1" Margin="0,0,16,12">
-                    <controls:SpaceTreemap Folder="{Binding Folder}" Selected="{Binding Selected}" OpenCommand="{Binding OpenCommand}" Revision="{Binding Revision}"
-                                           AutomationProperties.Name="空间占用方块图" />
-                </Border>
-                <DockPanel Grid.Column="1">
+                <DockPanel Margin="0,0,0,12">
+                    <!-- 按文件类型配色的图例 -->
+                    <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding Legend}" Margin="0,8,0,0" Focusable="False"
+                                  Visibility="{Binding ColorByType, Converter={StaticResource BoolToVisibility}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,14,2">
+                                    <Rectangle Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                    <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid>
+                        <!-- 外层裁剪：缩放过渡时内容不会画到外面 -->
+                        <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="1" ClipToBounds="True">
+                            <controls:SpaceTreemap x:Name="SpaceMap" Folder="{Binding Folder}" Selected="{Binding Selected}"
+                                                   OpenCommand="{Binding OpenCommand}" Revision="{Binding Revision}" Depth="{Binding Depth}"
+                                                   ColorByType="{Binding ColorByType}" SizeOf="{Binding SizeFunc}" AnimationsEnabled="{Binding Animations}"
+                                                   KeyDown="Space_KeyDown" ContextMenuOpening="SpaceMap_ContextMenuOpening"
+                                                   AutomationProperties.Name="空间占用方块图，方向键选择，Enter 进入，Shift+F10 打开菜单">
+                                <controls:SpaceTreemap.ContextMenu>
+                                    <ContextMenu />
+                                </controls:SpaceTreemap.ContextMenu>
+                            </controls:SpaceTreemap>
+                        </Border>
+                        <StackPanel MaxWidth="380" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"
+                                    Visibility="{Binding ShowMapEmpty, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{Binding MapEmptyTitle}" FontSize="17" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding MapEmptyText}" Margin="0,8,0,0" Foreground="{StaticResource InkSoftBrush}" TextAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
+
+                <DockPanel Grid.Column="1" Width="380" Margin="16,0,0,0"
+                           Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
-                        <TextBlock Text="{Binding ListTitle}" FontWeight="Bold" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ListTitle}" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,110,0" />
                         <Button Content="{Binding LargestButtonText}" Command="{Binding ToggleLargestCommand}" Style="{StaticResource LinkButton}"
                                 HorizontalAlignment="Right" />
                     </Grid>
                     <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0" Margin="0,0,0,12">
-                        <ListBox x:Name="SpaceList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
-                                 Background="Transparent" BorderThickness="0"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
-                                 MouseDoubleClick="SpaceList_MouseDoubleClick" KeyDown="SpaceList_KeyDown"
-                                 AutomationProperties.Name="文件夹内容，按 Enter 进入，Backspace 返回上一级">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
+                        <TreeView x:Name="SpaceTree" ItemsSource="{Binding Rows}" Background="Transparent" BorderThickness="0"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                  MouseDoubleClick="SpaceTree_MouseDoubleClick" KeyDown="Space_KeyDown"
+                                  PreviewMouseRightButtonDown="SpaceTree_PreviewMouseRightButtonDown" ContextMenuOpening="SpaceTree_ContextMenuOpening"
+                                  AutomationProperties.Name="文件树：方向键移动，右方向键展开，Enter 进入文件夹，Backspace 返回上一级，Shift+F10 打开菜单">
+                            <TreeView.ContextMenu>
+                                <ContextMenu />
+                            </TreeView.ContextMenu>
+                            <TreeView.ItemContainerStyle>
+                                <Style TargetType="TreeViewItem">
+                                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                                    <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                                     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                     <Setter Property="Template">
                                         <Setter.Value>
-                                            <ControlTemplate TargetType="ListBoxItem">
-                                                <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource RuleSoftBrush}"
-                                                        BorderThickness="0,0,0,1" Padding="6,8,10,8">
-                                                    <ContentPresenter />
-                                                </Border>
+                                            <ControlTemplate TargetType="TreeViewItem">
+                                                <StackPanel>
+                                                    <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource RuleSoftBrush}"
+                                                            BorderThickness="0,0,0,1" Padding="2,7,8,7">
+                                                        <Grid Margin="{Binding Indent}">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="18" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <ToggleButton x:Name="Expander" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}"
+                                                                          ClickMode="Press" Focusable="False" VerticalAlignment="Top" Margin="0,3,0,0"
+                                                                          Width="16" Height="16" Cursor="Hand">
+                                                                <ToggleButton.Template>
+                                                                    <ControlTemplate TargetType="ToggleButton">
+                                                                        <Border Background="Transparent">
+                                                                            <Path x:Name="Chevron" Data="M 0,0 L 4,4 L 0,8" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4"
+                                                                                  HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                                                <Path.RenderTransform>
+                                                                                    <RotateTransform x:Name="Turn" Angle="0" />
+                                                                                </Path.RenderTransform>
+                                                                            </Path>
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsChecked" Value="True">
+                                                                                <Setter TargetName="Chevron" Property="RenderTransform">
+                                                                                    <Setter.Value>
+                                                                                        <RotateTransform Angle="90" />
+                                                                                    </Setter.Value>
+                                                                                </Setter>
+                                                                            </Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </ToggleButton.Template>
+                                                            </ToggleButton>
+                                                            <ContentPresenter Grid.Column="1" ContentSource="Header" />
+                                                        </Grid>
+                                                    </Border>
+                                                    <ItemsPresenter x:Name="ItemsHost" />
+                                                </StackPanel>
                                                 <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                    <Trigger Property="IsExpanded" Value="False">
+                                                        <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed" />
+                                                    </Trigger>
+                                                    <Trigger Property="HasItems" Value="False">
+                                                        <Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
+                                                    </Trigger>
+                                                    <Trigger SourceName="Bd" Property="IsMouseOver" Value="True">
                                                         <Setter TargetName="Bd" Property="Background" Value="{StaticResource RowHoverBrush}" />
                                                     </Trigger>
                                                     <Trigger Property="IsSelected" Value="True">
@@ -619,23 +769,29 @@
                                         </Setter.Value>
                                     </Setter>
                                 </Style>
-                            </ListBox.ItemContainerStyle>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
+                            </TreeView.ItemContainerStyle>
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate ItemsSource="{Binding Children}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <!-- 颜色和方块图里的同一块对应 -->
-                                        <Rectangle Width="10" Height="10" Margin="0,5,8,0" VerticalAlignment="Top" Fill="{Binding Swatch}"
-                                                   Visibility="{Binding HasSwatch, Converter={StaticResource BoolToVisibility}}" />
+                                        <!-- 图标左边的色条：和方块图里的同一块对应 -->
+                                        <Grid Width="22" VerticalAlignment="Top" Margin="0,2,6,0">
+                                            <Rectangle Width="3" HorizontalAlignment="Left" Fill="{Binding Accent}" Height="16" />
+                                            <Image Source="{Binding Icon}" Width="16" Height="16" HorizontalAlignment="Right" />
+                                        </Grid>
                                         <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Node.FullPath}" />
-                                            <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis"
-                                                       Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
-                                            <TextBlock Text="{Binding HintText}" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap" LineHeight="18"
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="8" Height="8" Fill="{Binding TagBrush}" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                         ToolTip="{Binding TagText}" Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}" />
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Node.FullPath}" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Kind}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding HintText}" FontSize="12" Margin="0,2,0,0" TextWrapping="Wrap" LineHeight="17"
                                                        Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
@@ -651,7 +807,7 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
-                                            <Grid Height="3" Margin="0,6,0,0">
+                                            <Grid Height="3" Margin="0,5,0,0">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="{Binding Ratio, Converter={x:Static local:StarLengthConverter.Instance}}" />
                                                     <ColumnDefinition Width="{Binding RestRatio, Converter={x:Static local:StarLengthConverter.Instance}}" />
@@ -666,9 +822,9 @@
                                                        Foreground="{StaticResource InkSoftBrush}" HorizontalAlignment="Right" />
                                         </StackPanel>
                                     </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
                     </Border>
                 </DockPanel>
             </Grid>
@@ -699,14 +855,16 @@
                             </Style>
                         </TextBlock.Style>
                     </TextBlock>
-                    <TextBlock Text="{Binding SummaryText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
-                               TextTrimming="CharacterEllipsis" ToolTip="{Binding SummaryText}"
-                               Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}">
+                        <Run Text="{Binding StatusText, Mode=OneWay}" />
+                        <Run Text=" " /><Run Text="{Binding FilterError, Mode=OneWay}" Foreground="{StaticResource WarnBrush}" />
+                    </TextBlock>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="32,0,0,0" VerticalAlignment="Center">
-                    <Button Content="在资源管理器中打开" Command="{Binding RevealCommand}" Style="{StaticResource SecondaryButton}" />
+                    <Button Content="在资源管理器中显示" Command="{Binding RevealCommand}" Style="{StaticResource SecondaryButton}" />
                     <Button Content="删除…" Command="{Binding RequestDeleteCommand}" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
-                            ToolTip="删除选中的文件或文件夹（Delete 键）" ToolTipService.ShowOnDisabled="True" />
+                            ToolTip="删除选中的文件或文件夹（Delete 键）" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -761,12 +919,34 @@
                                Visibility="{Binding IsDeleting, Converter={StaticResource BoolToVisibility}}" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0" IsEnabled="{Binding ConfirmButtonsEnabled}">
                         <Button Content="取消" Command="{Binding CancelDeleteCommand}" Style="{StaticResource LinkButton}" Margin="0,0,16,0" />
-                        <Button Content="直接删除" Command="{Binding DeletePermanentlyCommand}" Style="{StaticResource SecondaryButton}"
+                        <Button x:Name="PermanentButton" Content="直接删除" Command="{Binding DeletePermanentlyCommand}" Style="{StaticResource SecondaryButton}"
                                 Foreground="{StaticResource WarnBrush}" BorderBrush="{StaticResource WarnLineBrush}" Margin="0,0,10,0" />
                         <Button x:Name="RecycleButton" Content="移到回收站" Command="{Binding RecycleCommand}" Style="{StaticResource PrimaryButton}"
                                 Height="36" FontSize="14" Padding="22,0" />
                     </StackPanel>
                 </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============ 扫描日志（空间分析） ============ -->
+        <Grid Grid.Row="0" Grid.RowSpan="3" DataContext="{Binding Space}" Background="#991C2622"
+              Visibility="{Binding IsLogOpen, Converter={StaticResource BoolToVisibility}}"
+              IsVisibleChanged="LogLayer_IsVisibleChanged" KeyDown="LogLayer_KeyDown" KeyboardNavigation.TabNavigation="Cycle">
+            <Border Background="{StaticResource PaperBrush}" BorderBrush="{StaticResource RuleBrush}" BorderThickness="1" CornerRadius="6"
+                    MaxWidth="720" MaxHeight="520" Margin="32" Padding="24,20,24,18" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="扫描日志" FontSize="18" FontWeight="Bold" />
+                    <TextBlock DockPanel.Dock="Top" Margin="0,4,0,10" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
+                               Text="只保存在内存里，关闭程序后清空。记录没有权限读取的文件夹、跳过的目录链接，以及刷新和删除操作。" />
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                        <Button Content="复制全部" Command="{Binding CopyLogCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0" />
+                        <Button x:Name="LogCloseButton" Content="关闭" Command="{Binding CloseLogCommand}" Style="{StaticResource PrimaryButton}"
+                                Height="36" FontSize="14" Padding="22,0" />
+                    </StackPanel>
+                    <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" TextWrapping="NoWrap" FontSize="12" MinWidth="560" MinHeight="220"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="6"
+                             FontFamily="Consolas, Microsoft YaHei UI" AutomationProperties.Name="扫描日志内容" />
+                </DockPanel>
             </Border>
         </Grid>
     </Grid>

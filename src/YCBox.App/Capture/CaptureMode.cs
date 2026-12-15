@@ -55,7 +55,7 @@ namespace YCBox.App.Capture
             var all = SampleItems();
             var rest = all.Where(i => !i.DefaultSelected).ToList();
 
-            async Task Shot(string name, double w, double h, Action arrange)
+            async Task Shot(string name, double w, double h, Action arrange, Func<FrameworkElement> popup = null)
             {
                 window.Width = w;
                 window.Height = h;
@@ -64,7 +64,15 @@ namespace YCBox.App.Capture
                 ((FrameworkElement)window.Content).InvalidateMeasure();
                 window.UpdateLayout();
                 await Task.Delay(100);
-                Save(window, Path.Combine(outDir, name + ".png"));
+                var menu = popup?.Invoke();
+                if (menu != null)
+                {
+                    await Task.Delay(400); // 等菜单弹出并排好
+                    menu.UpdateLayout();
+                }
+                Save(window, Path.Combine(outDir, name + ".png"), menu);
+                if (menu is System.Windows.Controls.ContextMenu open)
+                    open.IsOpen = false;
             }
 
             const string found = "发现 18 项，共 7.9 GB。安全的项目已勾选，其余在高级视图里逐项确认。";
@@ -105,6 +113,46 @@ namespace YCBox.App.Capture
             await Shot("space-confirm-min", 860, 540, () => space.ShowPreview(null, local, jianying, false, false, null, confirm: true));
             await Shot("space-blocked", 1000, 680, () => space.ShowPreview(null, tree.Root, Find(tree.Root, "Program Files"), false, false, null));
             await Shot("space-min", 860, 540, () => { space.ShowLargest = false; space.ShowPreview(null, tree.Root, Find(tree.Root, "Windows"), false, false, null); });
+
+            // 按文件类型配色 + 图例
+            await Shot("space-types", 1000, 680, () => { space.ColorByType = true; space.ShowPreview(null, tree.Root, null, false, false, null); });
+            space.ColorByType = false;
+            // 筛选：只看压缩包、镜像和视频
+            await Shot("space-filter", 1000, 680, () => { space.FilterText = "*.iso;*.zip;*.mp4"; space.ShowPreview(null, tree.Root, null, false, false, null); });
+            await Shot("space-filter-empty", 1000, 680, () => { space.FilterText = ">50gb"; space.ShowPreview(null, tree.Root, null, false, false, null); });
+            space.FilterText = "";
+            // 文件树逐级展开到深处的文件；带颜色标记
+            var users = Find(tree.Root, "Users");
+            var downloads = Find(users, "Lewis", "Downloads");
+            var iso = Find(downloads, "Windows11_23H2.iso");
+            iso.Tag = 1;
+            Find(users, "Lewis", "Documents", "WeChat Files").Tag = 3;
+            await Shot("space-tree", 1000, 680, () => space.ShowPreview(null, users, iso, false, false, null));
+            // 右键菜单（文件，带颜色标记）和受保护文件夹的右键菜单
+            await Shot("space-menu", 1000, 680, () => space.ShowPreview(null, downloads, null, false, false, null),
+                () => window.OpenNodeMenuForCapture(iso));
+            await Shot("space-menu-blocked", 1000, 680, () => space.ShowPreview(null, tree.Root, null, false, false, null),
+                () => window.OpenNodeMenuForCapture(Find(tree.Root, "Windows")));
+            // “视图”菜单
+            await Shot("space-viewmenu", 1000, 680, () => space.ShowPreview(null, tree.Root, null, false, false, null),
+                () => window.OpenViewMenuForCapture());
+            // 多个视图
+            await Shot("space-views", 1000, 680, () =>
+            {
+                space.ShowPreview(null, tree.Root, null, false, false, null);
+                space.NewView();
+                space.Enter(appData);
+            });
+            // 扫描日志
+            await Shot("space-log", 1000, 680, () =>
+            {
+                space.ShowPreview(tree, tree.Root, null, false, false, null);
+                space.PreviewLog("无法读取：C:\\System Volume Information（拒绝访问。）");
+                space.PreviewLog("目录链接，未展开：C:\\Users\\Lewis\\Application Data");
+                space.PreviewLog("目录链接，未展开：C:\\Documents and Settings");
+                space.IsLogOpen = true;
+            });
+            space.IsLogOpen = false;
 
             window.Close();
         }
@@ -182,7 +230,7 @@ namespace YCBox.App.Capture
             return new SpaceScanResult { Root = root, Files = 312408, Elapsed = TimeSpan.FromSeconds(41.7) };
         }
 
-        private static void Save(Window window, string path)
+        private static void Save(Window window, string path, FrameworkElement popup = null)
         {
             var root = (FrameworkElement)window.Content;
             var dpi = VisualTreeHelper.GetDpi(root);
@@ -196,6 +244,20 @@ namespace YCBox.App.Capture
                 dc.DrawRectangle(window.Background, null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
             bmp.Render(background);
             bmp.Render(root);
+
+            // 弹出菜单在单独的窗口里，按它在屏幕上的位置叠上去
+            if (popup != null && popup.IsVisible && popup.ActualWidth > 0)
+            {
+                var offset = popup.PointToScreen(new Point(0, 0)) - root.PointToScreen(new Point(0, 0));
+                var layer = new DrawingVisual();
+                using (var dc = layer.RenderOpen())
+                {
+                    dc.PushTransform(new TranslateTransform(offset.X / dpi.DpiScaleX, offset.Y / dpi.DpiScaleY));
+                    dc.DrawRectangle(new VisualBrush(popup), null, new Rect(0, 0, popup.ActualWidth, popup.ActualHeight));
+                    dc.Pop();
+                }
+                bmp.Render(layer);
+            }
 
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bmp));

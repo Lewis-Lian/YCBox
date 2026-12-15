@@ -21,8 +21,9 @@ namespace YCBox.Core.Space
         private const uint CloudOnlyMask = 0x1000 | 0x40000 | 0x400000;
 
         public static SpaceScanResult TryScan(string folder, IProgress<SpaceScanProgress> progress, CancellationToken token,
-            long smallFileThreshold = SpaceScanner.DefaultSmallFileThreshold)
+            SpaceScanOptions options = null)
         {
+            options = options ?? new SpaceScanOptions();
             string root;
             try
             {
@@ -43,7 +44,7 @@ namespace YCBox.Core.Space
             MftTable table;
             try
             {
-                table = ReadTable(root.Substring(0, 2), progress, token);
+                table = ReadTable(root.Substring(0, 2), progress, token, options);
             }
             catch (OperationCanceledException)
             {
@@ -61,13 +62,19 @@ namespace YCBox.Core.Space
             if (start < 0)
                 return null;
 
-            var node = Build(table, start, folder, smallFileThreshold, token);
+            var log = new List<string>();
+            var links = 0;
+            var displayPath = start == RootRecord ? root : folder.TrimEnd('\\');
+            var node = Build(table, start, displayPath, options.SmallFileThreshold, token, log, ref links);
             if (start == RootRecord)
                 node.Name = root.TrimEnd('\\');
             return new SpaceScanResult
             {
                 Root = node,
                 Files = node.FileCount,
+                Folders = node.FolderCount,
+                Skipped = links,
+                Log = log,
                 Elapsed = DateTime.UtcNow - started,
                 UsedMft = true,
             };
@@ -81,6 +88,12 @@ namespace YCBox.Core.Space
             public int Count;
             public int[] Parent;
             public long[] Size;
+            /// <summary>备用数据流的大小（选项打开时才统计）。</summary>
+            public long[] Streams;
+            public long[] Modified;
+            /// <summary>重解析类型（目录联接、符号链接等）；0 表示没有。</summary>
+            public uint[] ReparseTag;
+            public bool CountStreams;
             public uint[] Attributes;
             public string[] Name;
             /// <summary>bit0 使用中的基本记录；bit1 文件夹。</summary>
@@ -92,7 +105,7 @@ namespace YCBox.Core.Space
             public bool IsDir(int r) => (Flags[r] & 2) != 0;
         }
 
-        private static MftTable ReadTable(string driveLetter, IProgress<SpaceScanProgress> progress, CancellationToken token)
+        private static MftTable ReadTable(string driveLetter, IProgress<SpaceScanProgress> progress, CancellationToken token, SpaceScanOptions options)
         {
             using (var volume = Native.CreateFileW(@"\\.\" + driveLetter, Native.GENERIC_READ,
                        Native.FILE_SHARE_READ | Native.FILE_SHARE_WRITE | Native.FILE_SHARE_DELETE, IntPtr.Zero, Native.OPEN_EXISTING, 0, IntPtr.Zero))
@@ -133,6 +146,10 @@ namespace YCBox.Core.Space
                     Count = count,
                     Parent = new int[count],
                     Size = new long[count],
+                    Streams = new long[count],
+                    Modified = new long[count],
+                    ReparseTag = new uint[count],
+                    CountStreams = options.AlternateStreams,
                     Attributes = new uint[count],
                     Name = new string[count],
                     Flags = new byte[count],
@@ -152,6 +169,11 @@ namespace YCBox.Core.Space
                     while (remaining > 0 && record < count)
                     {
                         token.ThrowIfCancellationRequested();
+                        if (options.Pause?.IsPaused == true)
+                        {
+                            progress?.Report(new SpaceScanProgress { Files = record, Current = "已暂停", Fraction = (double)record / Math.Max(1, count) });
+                            options.Pause.Wait(token);
+                        }
                         var take = (int)Math.Min(chunkBytes, remaining);
                         if (run.Sparse)
                             Array.Clear(work, filled, take);
@@ -313,7 +335,11 @@ namespace YCBox.Core.Space
                     // $STANDARD_INFORMATION：文件属性（判断是否只在云端）
                     var v = off + U16(buf, off + 0x14);
                     if (v + 0x24 <= off + len)
+                    {
                         table.Attributes[t] = U32(buf, v + 0x20);
+                        if (table.Modified != null)
+                            table.Modified[t] = I64(buf, v + 0x08);
+                    }
                 }
                 else if (type == 0x30 && resident)
                 {
@@ -330,13 +356,28 @@ namespace YCBox.Core.Space
                         }
                     }
                 }
-                else if (type == 0x80 && nameLength == 0)
+                else if (type == 0xC0 && resident && table.ReparseTag != null)
                 {
-                    // 未命名的 $DATA：文件内容的大小
+                    // $REPARSE_POINT：前 4 字节是类型
+                    var v = off + U16(buf, off + 0x14);
+                    if (v + 4 <= off + len)
+                        table.ReparseTag[t] = U32(buf, v);
+                }
+                else if (type == 0x80)
+                {
+                    long size = -1;
                     if (resident)
-                        table.Size[t] = U32(buf, off + 0x10);
+                        size = U32(buf, off + 0x10);
                     else if (I64(buf, off + 0x10) == 0)
-                        table.Size[t] = I64(buf, off + 0x30);
+                        size = I64(buf, off + 0x30);
+                    if (size >= 0)
+                    {
+                        if (nameLength == 0)
+                            table.Size[t] = size; // 未命名的 $DATA：文件内容
+                        else if (table.CountStreams && table.Streams != null && off + U16(buf, off + 0x0A) + 2 <= off + len
+                                 && !(buf[off + U16(buf, off + 0x0A)] == (byte)'$' && buf[off + U16(buf, off + 0x0A) + 1] == 0))
+                            table.Streams[t] += size; // 备用数据流（跳过 NTFS 自己以 $ 开头的流）
+                    }
                 }
                 off += len;
             }
@@ -388,9 +429,10 @@ namespace YCBox.Core.Space
 
         // ---- 组装成和普通扫描一样的树 ----
 
-        private static SpaceNode Build(MftTable table, int start, string path, long threshold, CancellationToken token)
+        private static SpaceNode Build(MftTable table, int start, string path, long threshold, CancellationToken token,
+            List<string> log, ref int links)
         {
-            var root = new SpaceNode { Name = path, FullPath = path, IsDirectory = true, Children = new List<SpaceNode>() };
+            var root = new SpaceNode { Name = path, FullPath = path, IsDirectory = true, Children = new List<SpaceNode>(), Modified = Date(table, start) };
             var order = new List<KeyValuePair<SpaceNode, long[]>>(); // 文件夹 + 它的小文件合计（大小、个数）
             var stack = new Stack<KeyValuePair<int, SpaceNode>>();
             stack.Push(new KeyValuePair<int, SpaceNode>(start, root));
@@ -408,17 +450,26 @@ namespace YCBox.Core.Space
                 for (var c = table.FirstChild[item.Key]; c >= 0; c = table.NextSibling[c])
                 {
                     var name = table.Name[c];
-                    var childPath = dir.FullPath.EndsWith("\\", StringComparison.Ordinal) ? dir.FullPath + name : dir.FullPath + "\\" + name;
+                    var modified = Date(table, c);
                     if (table.IsDir(c))
                     {
-                        var sub = new SpaceNode { Name = name, FullPath = childPath, IsDirectory = true, Parent = dir, Children = new List<SpaceNode>() };
+                        var sub = new SpaceNode { Name = name, IsDirectory = true, Parent = dir, Children = new List<SpaceNode>(), Modified = modified };
                         dir.Children.Add(sub);
+                        if ((table.Attributes[c] & ReparsePoint) != 0 && SpaceLinks.IsLinkTag(table.ReparseTag?[c] ?? 0))
+                        {
+                            // 目录联接 / 符号链接：在文件总表里没有子项，标出来即可
+                            sub.IsLink = true;
+                            links++;
+                            if (log.Count < SpaceScanner.MaxLog)
+                                log.Add("目录链接，未展开：" + sub.FullPath);
+                            continue;
+                        }
                         stack.Push(new KeyValuePair<int, SpaceNode>(c, sub));
                         continue;
                     }
-                    var size = (table.Attributes[c] & CloudOnlyMask) != 0 ? 0 : table.Size[c];
+                    var size = (table.Attributes[c] & CloudOnlyMask) != 0 ? 0 : table.Size[c] + (table.Streams?[c] ?? 0);
                     if (size >= threshold)
-                        dir.Children.Add(new SpaceNode { Name = name, FullPath = childPath, Size = size, FileCount = 1, Parent = dir });
+                        dir.Children.Add(new SpaceNode { Name = name, Size = size, FileCount = 1, Parent = dir, Modified = modified });
                     else
                     {
                         small[0] += size;
@@ -437,24 +488,30 @@ namespace YCBox.Core.Space
                     dir.Children.Add(new SpaceNode
                     {
                         Name = small[1] + " 个小文件",
-                        FullPath = dir.FullPath,
                         IsSmallFiles = true,
                         Size = small[0],
                         FileCount = small[1],
                         Parent = dir,
                     });
                 }
-                long total = 0, files = 0;
-                foreach (var child in dir.Children)
-                {
-                    total += child.Size;
-                    files += child.FileCount;
-                }
-                dir.Size = total;
-                dir.FileCount = files;
-                dir.Children.Sort((a, b) => b.Size.CompareTo(a.Size));
+                SpaceScanner.Finish(dir, dir.Children);
             }
             return root;
+        }
+
+        private const uint ReparsePoint = 0x400;
+
+        private static DateTime Date(MftTable table, int record)
+        {
+            var ticks = table.Modified?[record] ?? 0;
+            try
+            {
+                return ticks <= 0 ? DateTime.MinValue : DateTime.FromFileTime(ticks);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return DateTime.MinValue;
+            }
         }
 
         // ---- 工具 ----

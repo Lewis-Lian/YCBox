@@ -28,17 +28,35 @@ namespace YCBox.Core.Space
             }
             else
             {
+                // 颜色标记跟着路径走：重新扫描后保留
+                var tags = new System.Collections.Generic.Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (var old in node.Descendants())
+                {
+                    if (old.Tag != 0)
+                        tags[old.FullPath] = old.Tag;
+                }
                 replacement.Name = node.Name;
                 replacement.FullPath = node.FullPath;
                 replacement.Parent = parent;
                 parent.Children[index] = replacement;
+                if (tags.Count > 0)
+                {
+                    foreach (var fresh in replacement.Descendants())
+                    {
+                        if (!fresh.IsSmallFiles && tags.TryGetValue(fresh.FullPath, out var tag))
+                            fresh.Tag = tag;
+                    }
+                }
             }
             node.Parent = null;
 
+            var folderDelta = (replacement == null ? 0 : (replacement.IsDirectory ? 1 + replacement.FolderCount : 0))
+                              - (node.IsDirectory ? 1 + node.FolderCount : 0);
             for (var n = parent; n != null; n = n.Parent)
             {
                 n.Size += sizeDelta;
                 n.FileCount += countDelta;
+                n.FolderCount += folderDelta;
                 n.Children.Sort((a, b) => b.Size.CompareTo(a.Size));
             }
             return replacement;

@@ -47,48 +47,57 @@ namespace YCBox.Core.Space
         /// <summary>
         /// 布局当前文件夹：直接子项占满区域；足够大的文件夹再往里画一层（顶部留出标题条）。
         /// </summary>
-        public static List<MapTile> Layout(SpaceNode folder, MapRect area, int maxDepth = 2, double headerHeight = 18, double minSize = 3)
+        public static List<MapTile> Layout(SpaceNode folder, MapRect area, int maxDepth = 2, double headerHeight = 18, double minSize = 3,
+            Func<SpaceNode, long> size = null)
         {
+            size = size ?? (n => n.Size);
             var tiles = new List<MapTile>();
-            if (folder?.Children == null || folder.Size <= 0)
+            if (folder?.Children == null || size(folder) <= 0)
                 return tiles;
-            var top = Squarify(folder.Children, area);
+            var top = Squarify(folder.Children, area, size);
             for (var i = 0; i < top.Count; i++)
-                Add(tiles, top[i].Key, top[i].Value, 0, i, maxDepth, headerHeight, minSize);
+                Add(tiles, top[i].Key, top[i].Value, 0, i, maxDepth, headerHeight, minSize, size);
             return tiles;
         }
 
-        private static void Add(List<MapTile> tiles, SpaceNode node, MapRect rect, int depth, int branch, int maxDepth, double header, double minSize)
+        private static void Add(List<MapTile> tiles, SpaceNode node, MapRect rect, int depth, int branch, int maxDepth, double header, double minSize,
+            Func<SpaceNode, long> size)
         {
             if (rect.Width < 1 || rect.Height < 1)
                 return;
             tiles.Add(new MapTile(node, rect, depth, branch));
-            if (depth + 1 >= maxDepth || !node.HasChildren || node.Size <= 0)
+            if (depth + 1 >= maxDepth || !node.HasChildren || node.IsLink || size(node) <= 0)
                 return;
             // 太小的不再往里画，否则全是噪点
             if (rect.Width < 60 || rect.Height < header + 30)
                 return;
             var inner = new MapRect(rect.X + 2, rect.Y + header, rect.Width - 4, rect.Height - header - 2);
-            foreach (var pair in Squarify(node.Children, inner))
+            foreach (var pair in Squarify(node.Children, inner, size))
             {
                 if (pair.Value.Width >= minSize && pair.Value.Height >= minSize)
-                    Add(tiles, pair.Key, pair.Value, depth + 1, branch, maxDepth, header, minSize);
+                    Add(tiles, pair.Key, pair.Value, depth + 1, branch, maxDepth, header, minSize, size);
             }
         }
 
         /// <summary>把（按大小降序的）节点排进矩形。大小为 0 的跳过。</summary>
-        public static List<KeyValuePair<SpaceNode, MapRect>> Squarify(IList<SpaceNode> nodes, MapRect area)
+        public static List<KeyValuePair<SpaceNode, MapRect>> Squarify(IList<SpaceNode> nodes, MapRect area, Func<SpaceNode, long> size = null)
         {
+            size = size ?? (n => n.Size);
             var result = new List<KeyValuePair<SpaceNode, MapRect>>();
             var items = new List<SpaceNode>();
+            var sizes = new Dictionary<SpaceNode, double>();
             double total = 0;
             foreach (var n in nodes)
             {
-                if (n.Size <= 0)
+                var s = size(n);
+                if (s <= 0)
                     continue;
                 items.Add(n);
-                total += n.Size;
+                sizes[n] = s;
+                total += s;
             }
+            // 筛选后顺序可能变了：按筛选后的大小重新排
+            items.Sort((x, y) => sizes[y].CompareTo(sizes[x]));
             if (items.Count == 0 || area.Width <= 0 || area.Height <= 0)
                 return result;
 
@@ -100,41 +109,41 @@ namespace YCBox.Core.Space
             while (i < items.Count)
             {
                 var side = Math.Min(rect.Width, rect.Height);
-                var a = items[i].Size * scale;
-                if (row.Count == 0 || Worst(row, rowArea, side, scale) >= WorstWith(row, rowArea, a, side, scale))
+                var a = sizes[items[i]] * scale;
+                if (row.Count == 0 || Worst(row, rowArea, side, scale, sizes) >= WorstWith(row, rowArea, a, side, scale, sizes))
                 {
                     row.Add(items[i]);
                     rowArea += a;
                     i++;
                     continue;
                 }
-                rect = PlaceRow(row, rowArea, rect, scale, result);
+                rect = PlaceRow(row, rowArea, rect, scale, result, sizes);
                 row.Clear();
                 rowArea = 0;
             }
             if (row.Count > 0)
-                PlaceRow(row, rowArea, rect, scale, result);
+                PlaceRow(row, rowArea, rect, scale, result, sizes);
             return result;
         }
 
-        private static double Worst(List<SpaceNode> row, double rowArea, double side, double scale)
+        private static double Worst(List<SpaceNode> row, double rowArea, double side, double scale, Dictionary<SpaceNode, double> sizes)
         {
             double max = 0, min = double.MaxValue;
             foreach (var n in row)
             {
-                var a = n.Size * scale;
+                var a = sizes[n] * scale;
                 max = Math.Max(max, a);
                 min = Math.Min(min, a);
             }
             return Ratio(max, min, rowArea, side);
         }
 
-        private static double WorstWith(List<SpaceNode> row, double rowArea, double extra, double side, double scale)
+        private static double WorstWith(List<SpaceNode> row, double rowArea, double extra, double side, double scale, Dictionary<SpaceNode, double> sizes)
         {
             double max = extra, min = extra;
             foreach (var n in row)
             {
-                var a = n.Size * scale;
+                var a = sizes[n] * scale;
                 max = Math.Max(max, a);
                 min = Math.Min(min, a);
             }
@@ -149,7 +158,8 @@ namespace YCBox.Core.Space
         }
 
         /// <summary>沿较短边摆一行，返回剩余区域。</summary>
-        private static MapRect PlaceRow(List<SpaceNode> row, double rowArea, MapRect rect, double scale, List<KeyValuePair<SpaceNode, MapRect>> result)
+        private static MapRect PlaceRow(List<SpaceNode> row, double rowArea, MapRect rect, double scale, List<KeyValuePair<SpaceNode, MapRect>> result,
+            Dictionary<SpaceNode, double> sizes)
         {
             if (rect.Width >= rect.Height)
             {
@@ -158,7 +168,7 @@ namespace YCBox.Core.Space
                 var y = rect.Y;
                 foreach (var n in row)
                 {
-                    var h = width > 0 ? n.Size * scale / width : 0;
+                    var h = width > 0 ? sizes[n] * scale / width : 0;
                     result.Add(new KeyValuePair<SpaceNode, MapRect>(n, new MapRect(rect.X, y, width, h)));
                     y += h;
                 }
@@ -171,7 +181,7 @@ namespace YCBox.Core.Space
                 var x = rect.X;
                 foreach (var n in row)
                 {
-                    var w = height > 0 ? n.Size * scale / height : 0;
+                    var w = height > 0 ? sizes[n] * scale / height : 0;
                     result.Add(new KeyValuePair<SpaceNode, MapRect>(n, new MapRect(x, rect.Y, w, height)));
                     x += w;
                 }
