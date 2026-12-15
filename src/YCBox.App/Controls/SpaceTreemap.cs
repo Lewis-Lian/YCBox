@@ -46,8 +46,8 @@ namespace YCBox.App.Controls
         {
             ClipToBounds = true;
             ToolTip = string.Empty;
-            ToolTipService.SetInitialShowDelay(this, 300);
-            ToolTipService.SetPlacement(this, System.Windows.Controls.Primitives.PlacementMode.Mouse);
+            System.Windows.Controls.ToolTipService.SetInitialShowDelay(this, 300);
+            System.Windows.Controls.ToolTipService.SetPlacement(this, System.Windows.Controls.Primitives.PlacementMode.Mouse);
         }
 
         public static readonly DependencyProperty FolderProperty = DependencyProperty.Register(
@@ -142,7 +142,7 @@ namespace YCBox.App.Controls
             // 方块够大才写字：文件夹写在顶部标题条，其他写在左上角
             if (r.Width < 56 || r.Height < 20)
                 return;
-            var ink = Brushes.White;
+            Brush ink = Brushes.White;
             if (tile.Node.IsSmallFiles)
                 ink = DarkInk;
             var name = new FormattedText(tile.Node.Name, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
