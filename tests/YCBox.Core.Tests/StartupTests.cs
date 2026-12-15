@@ -197,7 +197,9 @@ namespace YCBox.Core.Tests
                 finally
                 {
                     File.Delete(lnk);
-                    File.Delete(Path.Combine(folder, StartupManager.DisabledStore, file));
+                    var stored = Path.Combine(folder, StartupManager.DisabledStore, file);
+                    if (File.Exists(stored))
+                        File.Delete(stored);
                     using (var key = Registry.CurrentUser.OpenSubKey(StartupManager.ApprovedPath + "\\StartupFolder", true))
                         key?.DeleteValue(file, false);
                 }
