@@ -8,11 +8,23 @@ using Microsoft.Win32;
 namespace YCBox.Core.Startup
 {
     /// <summary>启用、禁用、删除启动项时给用户看的错误。</summary>
-    public sealed class StartupException : Exception
+    public class StartupException : Exception
     {
         public StartupException(string message) : base(message)
         {
         }
+    }
+
+    /// <summary>计划任务登记的运行账户在这台电脑上找不到（多半是已删除或改名的用户账户），系统不允许修改。</summary>
+    public sealed class StartupAccountException : StartupException
+    {
+        public StartupAccountException(string account)
+            : base("这个计划任务登记的运行账户“" + account + "”在这台电脑上找不到了（可能是已删除或改名的用户账户），系统不允许直接修改它。")
+        {
+            Account = account;
+        }
+
+        public string Account { get; }
     }
 
     /// <summary>
@@ -55,7 +67,7 @@ namespace YCBox.Core.Startup
         }
 
         /// <summary>启用或禁用。失败时抛出 <see cref="StartupException"/>，说明原因。</summary>
-        public static void SetEnabled(StartupItem item, bool enabled)
+        public static void SetEnabled(StartupItem item, bool enabled, bool fixTaskAccount = false)
         {
             try
             {
@@ -68,7 +80,7 @@ namespace YCBox.Core.Startup
                         SetFolderEnabled(item, enabled);
                         break;
                     case StartupKind.Task:
-                        StartupTasks.SetEnabled(item, enabled);
+                        StartupTasks.SetEnabled(item, enabled, fixTaskAccount);
                         break;
                     case StartupKind.Service:
                         StartupServices.SetEnabled(item, enabled);

@@ -22,14 +22,22 @@ namespace YCBox.App.ViewModels
         public InstalledAppViewModel(UninstallViewModel owner, InstalledApp app, ImageSource icon)
         {
             App = app;
-            Icon = icon;
+            _icon = icon;
             UninstallCommand = new RelayCommand(_ => owner.Uninstall(this), _ => !owner.IsBusy);
             RevealCommand = new RelayCommand(_ => owner.Reveal(this), _ => app.InstallLocation != null);
             CopyNameCommand = new RelayCommand(_ => owner.CopyName(this));
         }
 
         public InstalledApp App { get; }
-        public ImageSource Icon { get; }
+        private ImageSource _icon;
+
+        /// <summary>先显示通用图标，真正的图标在后台取到后替换。</summary>
+        public ImageSource Icon
+        {
+            get => _icon;
+            set => SetProperty(ref _icon, value);
+        }
+
         public string Name => App.Name;
 
         /// <summary>第二行：厂商 · 版本 · 只给当前用户。</summary>
@@ -132,6 +140,7 @@ namespace YCBox.App.ViewModels
         private string _backupPath;
         private Process _uninstaller;
         private int _waitToken;
+        private int _iconGeneration;
 
         public UninstallViewModel()
         {
@@ -354,10 +363,11 @@ namespace YCBox.App.ViewModels
             NoticeText = null;
             try
             {
-                var items = await Task.Run(() => AppScanner.Scan()
-                    .Select(a => new InstalledAppViewModel(this, a, ShellIcons.ForProgram(a.IconFile)))
-                    .ToList());
-                FillApps(items);
+                var apps = await Task.Run(() => AppScanner.Scan());
+                var generic = ShellIcons.ForProgram(null);
+                var generation = ++_iconGeneration;
+                FillApps(apps.Select(a => new InstalledAppViewModel(this, a, generic)));
+                IconLoader.LoadInBackground(Apps.ToList(), a => a.App.IconFile, (a, icon) => a.Icon = icon, () => generation == _iconGeneration);
             }
             catch (Exception ex)
             {

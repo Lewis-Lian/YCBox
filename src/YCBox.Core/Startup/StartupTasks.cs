@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 
 namespace YCBox.Core.Startup
 {
@@ -32,12 +33,20 @@ namespace YCBox.Core.Startup
             return items;
         }
 
-        public static void SetEnabled(StartupItem item, bool enabled)
+        private const int ErrorNoneMapped = unchecked((int)0x80070534);
+        private const int TaskUpdate = 4;
+        private const int LogonInteractiveToken = 3;
+
+        /// <param name="fixAccount">
+        /// 任务登记的运行账户已经不存在时，系统不让修改它。为 true 时把运行账户改成当前用户再修改
+        /// （原账户不存在，这个任务本来就运行不了）。
+        /// </param>
+        public static void SetEnabled(StartupItem item, bool enabled, bool fixAccount = false)
         {
             var service = Connect() ?? throw new StartupException("这台电脑的任务计划程序不可用。");
+            dynamic task = null;
             try
             {
-                dynamic task;
                 try
                 {
                     task = service.GetFolder("\\").GetTask(item.TaskPath);
@@ -46,12 +55,66 @@ namespace YCBox.Core.Startup
                 {
                     throw new StartupException("找不到计划任务“" + item.TaskPath + "”，可能已经被删除，请刷新列表。");
                 }
-                task.Enabled = enabled;
-                Release(task);
+
+                if (!fixAccount)
+                {
+                    try
+                    {
+                        task.Enabled = enabled;
+                        return;
+                    }
+                    catch (COMException ex) when (ex.HResult == ErrorNoneMapped)
+                    {
+                        throw new StartupAccountException((string)AccountOf(task));
+                    }
+                }
+
+                dynamic definition = task.Definition;
+                definition.Settings.Enabled = enabled;
+                dynamic principal = definition.Principal;
+                string group = principal.GroupId;
+                if (!string.IsNullOrEmpty(group))
+                    principal.GroupId = "";
+                principal.UserId = WindowsIdentity.GetCurrent().Name;
+                principal.LogonType = LogonInteractiveToken;
+                string path = item.TaskPath;
+                var slash = path.LastIndexOf('\\');
+                var folderPath = slash <= 0 ? "\\" : path.Substring(0, slash);
+                var name = path.Substring(slash + 1);
+                dynamic folder = service.GetFolder(folderPath);
+                try
+                {
+                    var registered = folder.RegisterTaskDefinition(name, definition, TaskUpdate, null, null, LogonInteractiveToken);
+                    Release(registered);
+                }
+                finally
+                {
+                    Release(folder);
+                    Release(principal);
+                    Release(definition);
+                }
             }
             finally
             {
+                Release(task);
                 Release(service);
+            }
+        }
+
+        /// <summary>任务登记的运行账户（给用户看）。</summary>
+        private static string AccountOf(dynamic task)
+        {
+            try
+            {
+                dynamic principal = task.Definition.Principal;
+                string user = principal.UserId;
+                string group = principal.GroupId;
+                var account = string.IsNullOrEmpty(user) ? group : user;
+                return string.IsNullOrEmpty(account) ? "（未知）" : account;
+            }
+            catch (Exception)
+            {
+                return "（未知）";
             }
         }
 

@@ -77,7 +77,14 @@ namespace YCBox.App.ViewModels
         }
 
         public StartupItem Item { get; }
-        public ImageSource Icon { get; }
+        private ImageSource _icon;
+
+        /// <summary>先显示通用图标，真正的图标在后台取到后替换。</summary>
+        public ImageSource Icon
+        {
+            get => _icon;
+            set => SetProperty(ref _icon, value);
+        }
 
         public string Name => Item.DisplayName;
 
@@ -138,6 +145,7 @@ namespace YCBox.App.ViewModels
     {
         private bool _isLoading;
         private bool _hasLoaded;
+        private int _iconGeneration;
         private string _noticeText;
         private string _statusText = "改动在下次开机时生效。禁用不会卸载软件，随时可以重新启用。";
         private string _bootText;
@@ -289,10 +297,11 @@ namespace YCBox.App.ViewModels
             try
             {
                 var bootTask = Task.Run(() => BootTime.ReadLatest());
-                var loaded = await Task.Run(() => StartupManager.Scan()
-                    .Select(item => new { item, icon = ShellIcons.ForProgram(item.FilePath) })
-                    .ToList());
-                Fill(loaded.Select(x => new StartupItemViewModel(this, x.item, x.icon)));
+                var loaded = await Task.Run(() => StartupManager.Scan());
+                var generic = ShellIcons.ForProgram(null);
+                var generation = ++_iconGeneration;
+                Fill(loaded.Select(item => new StartupItemViewModel(this, item, generic)));
+                IconLoader.LoadInBackground(Items.ToList(), i => i.Item.FilePath, (i, icon) => i.Icon = icon, () => generation == _iconGeneration);
                 SetBoot(await bootTask);
                 StatusText = DisabledCount > 0
                     ? "已禁用 " + DisabledCount + " 项。改动在下次开机时生效，随时可以重新启用。"
@@ -351,7 +360,23 @@ namespace YCBox.App.ViewModels
             NoticeText = null;
             try
             {
-                StartupManager.SetEnabled(vm.Item, enable);
+                try
+                {
+                    StartupManager.SetEnabled(vm.Item, enable);
+                }
+                catch (StartupAccountException ex)
+                {
+                    var ask = ex.Message + "\n\n" +
+                              "原账户已经不在，这个任务现在其实运行不了。可以把它的运行账户改成你当前的账户，再" + (enable ? "启用" : "禁用") + "它。\n" +
+                              (enable ? "启用后它会以你的账户运行。" : "禁用后它不会运行；以后重新启用，会以你的账户运行。") + "\n\n要这样做吗？";
+                    if (MessageBox.Show(ask, (enable ? "启用" : "禁用") + "计划任务", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                            MessageBoxResult.No) != MessageBoxResult.Yes)
+                    {
+                        StatusText = "“" + vm.Name + "”没有改动。";
+                        return;
+                    }
+                    StartupManager.SetEnabled(vm.Item, enable, fixTaskAccount: true);
+                }
                 StatusText = (enable ? "已启用“" : "已禁用“") + vm.Name + "”，下次开机生效。";
             }
             catch (StartupException ex)
