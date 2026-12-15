@@ -147,7 +147,7 @@ namespace YCBox.Core.Tests
         {
             SpaceProtection.SystemRoot = Path.GetPathRoot(Environment.SystemDirectory);
             var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            Assert.Throws<InvalidOperationException>(() => SpaceDeleter.DeleteAsync(windows, toRecycleBin: false));
+            Assert.Throws<InvalidOperationException>(() => { SpaceDeleter.DeleteAsync(windows, toRecycleBin: false); }); // 调用时立即拒绝，不会开始删除
             Assert.True(Directory.Exists(windows));
         }
     }
