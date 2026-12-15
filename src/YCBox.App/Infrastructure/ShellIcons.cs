@@ -14,6 +14,9 @@ namespace YCBox.App.Infrastructure
     {
         private static readonly Dictionary<string, ImageSource> Cache = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>启动项用的通用程序图标（按扩展名），后台线程也会用到，单独加锁。</summary>
+        private static readonly Dictionary<string, ImageSource> ProgramCache = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
+
         public static ImageSource For(SpaceNode node)
         {
             if (node == null)
@@ -26,13 +29,72 @@ namespace YCBox.App.Infrastructure
             return icon;
         }
 
-        private static ImageSource Load(string name, bool directory)
+        /// <summary>程序文件自己的图标（32px）。文件不存在或读不出时用同类文件的通用图标。可以在后台线程调用。</summary>
+        public static ImageSource ForProgram(string path)
+        {
+            var exists = false;
+            try
+            {
+                exists = !string.IsNullOrEmpty(path) && System.IO.File.Exists(path);
+            }
+            catch (Exception)
+            {
+            }
+            var ext = string.IsNullOrEmpty(path) ? ".exe" : System.IO.Path.GetExtension(path);
+            if (string.IsNullOrEmpty(ext))
+                ext = ".exe";
+            if (!exists)
+            {
+                lock (ProgramCache)
+                {
+                    if (ProgramCache.TryGetValue(ext, out var generic))
+                        return generic;
+                    generic = Load("file" + ext, false, large: true);
+                    ProgramCache[ext] = generic;
+                    return generic;
+                }
+            }
+            var icon = LoadPath(path, large: true);
+            return icon ?? ForProgram(null);
+        }
+
+        private static ImageSource LoadPath(string path, bool large)
+        {
+            try
+            {
+                var info = new SHFILEINFO();
+                var result = SHGetFileInfoW(path, 0, ref info, (uint)Marshal.SizeOf(typeof(SHFILEINFO)), SHGFI_ICON | (large ? 0 : SHGFI_SMALLICON));
+                return result == IntPtr.Zero ? null : ToImage(info.hIcon);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private static ImageSource ToImage(IntPtr hIcon)
+        {
+            if (hIcon == IntPtr.Zero)
+                return null;
+            try
+            {
+                var source = Imaging.CreateBitmapSourceFromHIcon(hIcon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                source.Freeze();
+                return source;
+            }
+            finally
+            {
+                DestroyIcon(hIcon);
+            }
+        }
+
+        private static ImageSource Load(string name, bool directory, bool large = false)
         {
             try
             {
                 var info = new SHFILEINFO();
                 var result = SHGetFileInfoW(name, directory ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL, ref info,
-                    (uint)Marshal.SizeOf(typeof(SHFILEINFO)), SHGFI_ICON | SHGFI_SMALLICON | SHGFI_USEFILEATTRIBUTES);
+                    (uint)Marshal.SizeOf(typeof(SHFILEINFO)), SHGFI_ICON | (large ? 0 : SHGFI_SMALLICON) | SHGFI_USEFILEATTRIBUTES);
                 if (result == IntPtr.Zero || info.hIcon == IntPtr.Zero)
                     return null;
                 try

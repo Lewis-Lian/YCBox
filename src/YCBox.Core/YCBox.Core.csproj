@@ -5,7 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Net.Http" />
-    <Reference Include="System.Runtime.Serialization" />
+    <!-- 启动项：服务列表、计划任务（COM，dynamic 调用） -->
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="Microsoft.CSharp" />
     <InternalsVisibleTo Include="YCBox.Core.Tests" />
     <!-- 界面截图模式（capture 参数）需要用示例数据构造 CleanupItem -->
     <InternalsVisibleTo Include="YCBox" />

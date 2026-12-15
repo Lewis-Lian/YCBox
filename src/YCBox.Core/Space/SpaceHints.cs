@@ -58,7 +58,7 @@ namespace YCBox.Core.Space
             Add(@"ProgramData", HintKind.Keep, "软件的公共数据，不要整个删除。");
             Add(@"Users\*\AppData\Local\Temp", HintKind.Cleanable, "临时文件，可以用“垃圾清理”清理。");
             Add(@"Users\*\AppData\Local\Microsoft\Windows\INetCache", HintKind.Cleanable, "网页缓存，可以用“垃圾清理”清理。");
-            Add(@"Users\*\AppData", HintKind.Info, "软件的设置和缓存。占用大时先试试“垃圾清理”；也可以进去右键具体软件的文件夹，搬到其他盘。");
+            Add(@"Users\*\AppData", HintKind.Info, "软件的设置和缓存。占用大时先试试“垃圾清理”，或者在软件自己的设置里把缓存位置改到其他盘。");
             Add(@"Users\*\Documents\WeChat Files", HintKind.Info, "微信的聊天图片和文件。可以在微信“设置 → 文件管理”里改到其他盘。");
             Add(@"Users\*\Documents\Tencent Files", HintKind.Info, "QQ 的聊天图片和文件。可以在 QQ 设置里改到其他盘。");
             Add(@"Users\*\Downloads", HintKind.Info, "下载的文件。看看有没有用完的安装包和压缩包。");

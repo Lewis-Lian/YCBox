@@ -9,7 +9,6 @@ using System.Windows.Data;
 using FluentCleaner.Models;
 using YCBox.App.Infrastructure;
 using YCBox.Core;
-using YCBox.Core.Moving;
 
 namespace YCBox.App.ViewModels
 {
@@ -50,24 +49,6 @@ namespace YCBox.App.ViewModels
             ItemsView.Filter = o => SelectedCategory?.Filter == null || ((CleanupItemViewModel)o).Category == SelectedCategory.Filter;
             _selectedCategory = _all;
 
-            var settings = LoadSettings();
-            Settings = new SettingsViewModel(settings);
-            Moving = new MovingViewModel(settings);
-            Settings.Changed += (_, __) => Moving.SettingsChanged();
-            Moving.OpenSettingsRequested += (_, __) => Settings.IsOpen = true;
-            Moving.DiskChanged += (_, __) => RefreshDrive();
-            OpenSettingsCommand = new AsyncCommand(() => { Settings.IsOpen = true; return Task.CompletedTask; });
-            ShowSpaceCommand = new AsyncCommand(() => { IsSpaceTab = true; return Task.CompletedTask; });
-            Space.ExtraBlockReason = node => Moving.BlockReasonFor(node.FullPath);
-            try
-            {
-                Moving.Reload(); // 启动时检查搬家记录，被软件更新冲掉的会在页签上提示
-            }
-            catch (Exception)
-            {
-                // 检查失败不影响其他功能
-            }
-
             ScanCommand = new AsyncCommand(ScanAsync, () => !IsBusy);
             CleanCommand = new AsyncCommand(CleanAsync, () => !IsBusy && SelectedCount > 0);
             UpdateRulesCommand = new AsyncCommand(UpdateRulesAsync, () => !IsBusy);
@@ -82,19 +63,14 @@ namespace YCBox.App.ViewModels
             Space.DiskChanged += (_, __) => RefreshDrive();
         }
 
-        private static AppSettings LoadSettings() => AppSettings.Load();
-
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 搬家。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项。</summary>
         private int _tab;
 
         /// <summary>空间分析页。</summary>
         public SpaceViewModel Space { get; } = new SpaceViewModel();
 
-        /// <summary>软件设置。</summary>
-        public SettingsViewModel Settings { get; }
-
-        /// <summary>搬家页。</summary>
-        public MovingViewModel Moving { get; }
+        /// <summary>启动项页。</summary>
+        public StartupViewModel Startup { get; } = new StartupViewModel();
 
         private void SetTab(int tab)
         {
@@ -103,13 +79,13 @@ namespace YCBox.App.ViewModels
             _tab = tab;
             OnPropertyChanged(nameof(IsJunkTab));
             OnPropertyChanged(nameof(IsSpaceTab));
-            OnPropertyChanged(nameof(IsMoveTab));
+            OnPropertyChanged(nameof(IsStartupTab));
             OnPropertyChanged(nameof(ShowAfterClean));
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
             OnPropertyChanged(nameof(BarReclaim));
             if (tab == 2)
-                Moving.OnShown();
+                Startup.OnShown();
         }
 
         /// <summary>页签：RadioButton 取消选中时会写 false，忽略即可。</summary>
@@ -125,14 +101,11 @@ namespace YCBox.App.ViewModels
             set { if (value) SetTab(1); }
         }
 
-        public bool IsMoveTab
+        public bool IsStartupTab
         {
             get => _tab == 2;
             set { if (value) SetTab(2); }
         }
-
-        public AsyncCommand OpenSettingsCommand { get; }
-        public AsyncCommand ShowSpaceCommand { get; }
 
         public ObservableCollection<CleanupItemViewModel> Items { get; } = new ObservableCollection<CleanupItemViewModel>();
         public ObservableCollection<CategoryViewModel> Categories { get; } = new ObservableCollection<CategoryViewModel>();

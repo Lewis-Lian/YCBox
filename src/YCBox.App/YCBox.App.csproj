@@ -12,9 +12,8 @@
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup>
-    <!-- 图标和 Logo（源文件在 docs/brand） -->
+    <!-- 窗口图标（源文件在 docs/brand） -->
     <Resource Include="Assets\ycbox.ico" />
-    <Resource Include="Assets\logo.png" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Rules\*.ini" CopyToOutputDirectory="PreserveNewest" />

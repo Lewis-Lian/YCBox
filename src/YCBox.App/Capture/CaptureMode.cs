@@ -9,7 +9,6 @@ using System.Windows.Media.Imaging;
 using FluentCleaner.Models;
 using YCBox.App.ViewModels;
 using YCBox.Core;
-using YCBox.Core.Moving;
 using YCBox.Core.Space;
 
 namespace YCBox.App.Capture
@@ -163,84 +162,72 @@ namespace YCBox.App.Capture
             });
             space.IsFullscreen = false;
             await Task.Delay(300);
-            // 右键菜单里的“搬到其他盘…”
-            await Shot("space-menu-move", 1000, 680, () => space.ShowPreview(null, local, null, false, false, null),
-                () => window.OpenNodeMenuForCapture(jianying));
 
-            // ---- 搬家 ----
-            var moving = vm.Moving;
-            moving.ShowPreview(SamplePersonal(), SampleMoves());
-            await Shot("move-tab", 1000, 680, () => vm.IsMoveTab = true);
-            await Shot("move-records", 1000, 680, () => { });
-            await Shot("move-records", 1000, 680, () => window.MoveScroll.ScrollToEnd());
-            await Shot("move-tab-min", 860, 540, () => window.MoveScroll.ScrollToHome());
-            await Shot("move-plan", 1000, 680, () => moving.PreviewConfirm("把“JianyingPro”搬到 D 盘？",
-                @"C:\Users\Lewis\AppData\Local\JianyingPro", @"D:\YCBoxMoving\C\Users\Lewis\AppData\Local\JianyingPro",
-                "5.60 GB，4,300 个文件", MoveKind.Data, "更稳的做法：在剪映“全局设置”里修改草稿位置和缓存位置。"));
-            await Shot("move-plan-personal", 1000, 680, () => moving.PreviewConfirm("把“下载”搬到 D 盘？",
-                @"C:\Users\Lewis\Downloads", @"D:\YCBoxMoving\C\Users\Lewis\Downloads", "11.20 GB，312 个文件", MoveKind.Personal, null));
-            await Shot("move-plan-blocked", 1000, 680, () => moving.PreviewConfirm("把“Chrome”搬到 D 盘？",
-                @"C:\Users\Lewis\AppData\Local\Google\Chrome", @"D:\YCBoxMoving\C\Users\Lewis\AppData\Local\Google\Chrome",
-                "4.20 GB", MoveKind.Cache, null, "D 盘空间不够：需要约 4.20 GB，只剩 1.10 GB。"));
-            await Shot("move-working", 1000, 680, () => moving.PreviewWorking("正在搬“JianyingPro”", "正在复制 3.20 GB / 5.60 GB", 0.57));
-            await Shot("move-result", 1000, 680, () => moving.PreviewResult("搬好了",
-                "“JianyingPro”已经搬到 D:\\YCBoxMoving\\C\\Users\\Lewis\\AppData\\Local\\JianyingPro。\n原来的文件改名留在原位置作为备份（5.60 GB）。确认软件用着正常后，到“搬家”页删除备份，C 盘才会腾出空间。", false));
-            await Shot("move-error", 1000, 680, () => moving.PreviewResult("没有完成",
-                "这些程序正在使用这个文件夹：剪映专业版。请先关闭它们（包括右下角托盘里的图标）再搬。文件没有变化。", true));
-            moving.ClosePreviewDialog();
-            // 设置
-            await Shot("settings", 1000, 680, () => vm.Settings.IsOpen = true);
-            vm.Settings.IsOpen = false;
+            // ---- 启动项 ----
+            var startup = vm.Startup;
+            var samples = SampleStartup();
+            // 先摆好数据再切页签，避免切过去时真的去读本机启动项
+            startup.ShowPreview(samples, null, null, loading: true);
+            await Shot("startup-loading", 1000, 680, () => vm.IsStartupTab = true);
+            await Shot("startup", 1000, 680, () => startup.ShowPreview(samples, "38", null, loading: false));
+            await Shot("startup-min", 860, 540, () => { });
+            await Shot("startup-services", 1000, 680, () => startup.SelectedGroup = startup.Groups.Last());
+            await Shot("startup-error", 1000, 680, () =>
+            {
+                startup.SelectedGroup = startup.Groups[1];
+                startup.ShowPreview(samples, null, "“火绒安全”受到保护，不能修改（通常是安全软件的服务，请在它自己的设置里调整）。", loading: false);
+            });
+            await Shot("startup-menu", 1000, 680, () => startup.SelectedGroup = startup.Groups[0],
+                () => window.OpenStartupMenuForCapture(1));
 
             window.Close();
         }
 
-        // ---- 搬家示例数据 ----
+        // ---- 启动项示例数据 ----
 
-        private static List<PersonalFolderItem> SamplePersonal()
+        private static List<YCBox.Core.Startup.StartupItem> SampleStartup()
         {
-            PersonalFolderItem Item(KnownFolder folder, string path, string size, string status = null)
+            YCBox.Core.Startup.StartupItem Item(YCBox.Core.Startup.StartupKind kind, string name, string publisher, string location, bool enabled,
+                string file, string keep = null, bool updater = false, bool missing = false) => new YCBox.Core.Startup.StartupItem
             {
-                return new PersonalFolderItem(folder, path)
-                {
-                    SizeText = size,
-                    StatusText = status,
-                    CanMove = status == null,
-                    ActionText = "搬到 D 盘",
-                };
-            }
-
-            return new List<PersonalFolderItem>
-            {
-                Item(KnownFolders.Desktop, @"C:\Users\Lewis\Desktop", "2.70 GB"),
-                Item(KnownFolders.Documents, @"D:\YCBoxMoving\C\Users\Lewis\Documents", "", "已搬到 D:\\YCBoxMoving\\C\\Users\\Lewis\\Documents，在下方“搬家记录”里管理。"),
-                Item(KnownFolders.Downloads, @"C:\Users\Lewis\Downloads", "11.20 GB"),
-                Item(KnownFolders.Pictures, @"C:\Users\Lewis\Pictures", "5.40 GB"),
-                Item(KnownFolders.Videos, @"E:\视频", "", "已经在 E 盘，不占系统盘。"),
-                Item(KnownFolders.Music, @"C:\Users\Lewis\Music", "820 MB"),
-            };
-        }
-
-        private static List<MoveRecordItem> SampleMoves()
-        {
-            MoveRecord Record(string source, MoveKind kind, long gb, int daysAgo, string known = null) => new MoveRecord
-            {
-                Source = source,
-                Target = @"D:\YCBoxMoving\" + source.Replace(":", ""),
-                Root = @"D:\YCBoxMoving",
-                Backup = source + MoveEngine.BackupSuffix,
                 Kind = kind,
-                KnownFolderId = known,
-                Bytes = gb * 1024L * 1024 * 1024 / 10,
-                MovedAt = new DateTime(2026, 12, 15, 10, 20, 0).AddDays(-daysAgo),
+                Name = name,
+                DisplayName = name,
+                Publisher = publisher,
+                LocationText = location,
+                Enabled = enabled,
+                FilePath = file,
+                Command = "\"" + file + "\" /autorun",
+                KeepAdvice = keep,
+                IsUpdater = updater,
+                FileMissing = missing,
             };
 
-            return new List<MoveRecordItem>
+            const YCBox.Core.Startup.StartupKind run = YCBox.Core.Startup.StartupKind.Run;
+            const YCBox.Core.Startup.StartupKind task = YCBox.Core.Startup.StartupKind.Task;
+            const YCBox.Core.Startup.StartupKind svc = YCBox.Core.Startup.StartupKind.Service;
+            return new List<YCBox.Core.Startup.StartupItem>
             {
-                new MoveRecordItem(Record(@"C:\Users\Lewis\AppData\Local\JianyingPro", MoveKind.Data, 56, 0), MoveHealth.Ok, true),
-                new MoveRecordItem(Record(@"C:\Users\Lewis\.gradle", MoveKind.Cache, 38, 12), MoveHealth.LinkReplaced, false),
-                new MoveRecordItem(Record(@"C:\Users\Lewis\Documents", MoveKind.Personal, 131, 30, KnownFolders.Documents.Id.ToString()), MoveHealth.Ok, false),
-                new MoveRecordItem(Record(@"C:\Users\Lewis\AppData\Roaming\CloudMusic", MoveKind.Cache, 21, 45), MoveHealth.TargetMissing, true),
+                Item(run, "微信", "Tencent", "注册表 · 当前用户", true, @"C:\Program Files\Tencent\WeChat\WeChat.exe"),
+                Item(run, "百度网盘", "北京百度网讯科技有限公司", "注册表 · 当前用户", true, @"C:\Users\Lewis\AppData\Roaming\baidu\BaiduNetdisk\BaiduNetdisk.exe"),
+                Item(run, "Steam", "Valve Corporation", "注册表 · 当前用户", false, @"C:\Program Files (x86)\Steam\steam.exe"),
+                Item(run, "火绒安全", "北京火绒网络科技有限公司", "注册表 · 所有用户", true, @"C:\Program Files\Huorong\Sysdiag\bin\HipsTray.exe",
+                    keep: "安全软件，禁用后电脑会失去实时防护。"),
+                Item(run, "Realtek HD Audio Universal Service", "Realtek Semiconductor", "注册表 · 所有用户", true,
+                    @"C:\Windows\System32\RtkAudUService64.exe", keep: "声卡程序，禁用后插拔耳机可能不会自动切换。"),
+                Item(run, "QQ音乐", "Tencent", "启动文件夹 · 当前用户", true, @"C:\Program Files (x86)\Tencent\QQMusic\QQMusic.exe"),
+                Item(run, "ThunderHelper", null, "注册表 · 当前用户", true, @"D:\Program Files\Thunder\ThunderHelper.exe", missing: true),
+                Item(task, "Google Update", "Google LLC", "计划任务 · \\GoogleUpdateTaskMachineCore", true, @"C:\Program Files (x86)\Google\Update\GoogleUpdate.exe", updater: true),
+                Item(task, "Adobe Acrobat Update Task", "Adobe Inc.", "计划任务 · \\Adobe Acrobat Update Task", true,
+                    @"C:\Program Files (x86)\Common Files\Adobe\ARM\1.0\AdobeARM.exe", updater: true),
+                Item(task, "WPS Office 自动升级", "Zhuhai Kingsoft Office Software Co.,Ltd", "计划任务 · \\WpsUpdateTask_Lewis", false,
+                    @"C:\Users\Lewis\AppData\Local\Kingsoft\WPS Office\wpsupdate.exe", updater: true),
+                Item(svc, "NVIDIA Display Container LS", "NVIDIA Corporation", "服务 · NVDisplay.ContainerLocalSystem", true,
+                    @"C:\Windows\System32\DriverStore\FileRepository\nv_dispi.inf_amd64\Display.NvContainer\NVDisplay.Container.exe",
+                    keep: "显卡驱动的服务，禁用后显卡控制面板可能打不开。"),
+                Item(svc, "VMware Authorization Service", "VMware, Inc.", "服务 · VMAuthdService", true, @"C:\Program Files (x86)\VMware\VMware Workstation\vmware-authd.exe"),
+                Item(svc, "向日葵远程控制服务", "上海贝锐信息科技股份有限公司", "服务 · SunloginService（延迟启动）", false,
+                    @"C:\Program Files\Oray\SunLogin\SunloginClient\SunloginClient.exe"),
             };
         }
 

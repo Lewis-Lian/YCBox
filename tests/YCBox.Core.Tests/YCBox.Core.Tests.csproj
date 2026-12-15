@@ -14,6 +14,11 @@
     <None Include="..\..\src\YCBox.App\Rules\*.ini" Link="Rules\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <!-- 启动项测试：服务、计划任务（COM，dynamic 调用） -->
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\YCBox.Core\YCBox.Core.csproj" />
   </ItemGroup>
 </Project>

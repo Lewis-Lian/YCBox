@@ -76,6 +76,43 @@
             <Setter Property="LineHeight" Value="22" />
             <Setter Property="Margin" Value="0,10,0,0" />
         </Style>
+        <!-- 启动项开关：滑块在右、银行绿 = 开机运行。用按钮而不是勾选框：要先确认、失败时不翻转 -->
+        <Style x:Key="StartupSwitch" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Grid Width="36" Height="20" VerticalAlignment="Center">
+                                <Border x:Name="Track" CornerRadius="10" BorderThickness="1.5" BorderBrush="{StaticResource InkSoftBrush}" Background="White"
+                                        SnapsToDevicePixels="True" />
+                                <Ellipse x:Name="Knob" Width="12" Height="12" Fill="{StaticResource InkSoftBrush}" HorizontalAlignment="Left" Margin="4,0,0,0" />
+                            </Grid>
+                            <TextBlock x:Name="Label" Text="{Binding StateText}" Margin="8,0,0,0" Width="44" VerticalAlignment="Center" FontSize="13"
+                                       Foreground="{StaticResource InkSoftBrush}" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource BankBrush}" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource BankBrush}" />
+                                <Setter TargetName="Knob" Property="Fill" Value="White" />
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0" />
+                                <Setter TargetName="Label" Property="Foreground" Value="{StaticResource BankBrush}" />
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource BankDeepBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -89,38 +126,21 @@
         <Border Grid.Row="0" Background="{StaticResource BankBrush}" Padding="28,18,28,0"
                 Visibility="{Binding Space.IsFullscreen, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}">
             <DockPanel>
-            <!-- 页签：垃圾清理 / 空间分析 -->
-            <Grid DockPanel.Dock="Bottom" Margin="-6,14,0,0">
-                <StackPanel Orientation="Horizontal"
-                            KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle">
-                    <RadioButton Content="垃圾清理" GroupName="Tabs" Style="{StaticResource TabButton}" IsChecked="{Binding IsJunkTab}" />
-                    <RadioButton Content="空间分析" GroupName="Tabs" Style="{StaticResource TabButton}" IsChecked="{Binding IsSpaceTab}" />
-                    <RadioButton Content="{Binding Moving.TabText}" GroupName="Tabs" Style="{StaticResource TabButton}" IsChecked="{Binding IsMoveTab}" />
-                </StackPanel>
-                <Button Content="设置" Command="{Binding OpenSettingsCommand}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Margin="0,0,0,4" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRingOnBank}" ToolTip="软件设置：搬家位置等">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="Transparent" Padding="8,6">
-                                <TextBlock x:Name="Label" Text="{TemplateBinding Content}" Foreground="{StaticResource OnBankSoftBrush}" FontSize="13" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Label" Property="Foreground" Value="{StaticResource OnBankBrush}" />
-                                    <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
-            </Grid>
+            <!-- 页签：垃圾清理 / 空间分析 / 启动项 -->
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="-6,14,0,0"
+                        KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle">
+                <RadioButton Content="垃圾清理" GroupName="Tabs" Style="{StaticResource TabButton}" IsChecked="{Binding IsJunkTab}" />
+                <RadioButton Content="空间分析" GroupName="Tabs" Style="{StaticResource TabButton}" IsChecked="{Binding IsSpaceTab}" />
+                <RadioButton Content="启动项" GroupName="Tabs" Style="{StaticResource TabButton}" IsChecked="{Binding IsStartupTab}" />
+            </StackPanel>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0" Margin="0,0,32,0">
+                <StackPanel Grid.Column="0" Margin="0,0,32,0"
+                            Visibility="{Binding IsStartupTab, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}">
                     <WrapPanel>
                         <TextBlock Foreground="{StaticResource OnBankBrush}" FontSize="15" FontWeight="Bold" Margin="0,0,12,7" VerticalAlignment="Bottom"
                                    Text="{Binding DriveName}" />
@@ -170,6 +190,44 @@
                         <TextBlock FontSize="12" Foreground="{StaticResource OnBankSoftBrush}">
                             <Run Text="共 " /><Run Text="{Binding TotalText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" />
                         </TextBlock>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 启动项页的账户头：开机自动运行几项，比例条分已启用 / 已禁用 -->
+                <StackPanel Grid.Column="0" Margin="0,0,32,0" DataContext="{Binding Startup}"
+                            Visibility="{Binding DataContext.IsStartupTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+                    <WrapPanel>
+                        <TextBlock Foreground="{StaticResource OnBankBrush}" FontSize="15" FontWeight="Bold" Margin="0,0,12,7" VerticalAlignment="Bottom"
+                                   Text="开机自动运行" />
+                        <TextBlock Foreground="{StaticResource OnBankBrush}" FontFamily="{StaticResource NumberFont}" FontSize="34" FontWeight="Bold"
+                                   Text="{Binding EnabledText}" />
+                        <TextBlock Foreground="{StaticResource OnBankBrush}" FontSize="15" Margin="8,0,0,7" VerticalAlignment="Bottom" Text="项" />
+                        <TextBlock Foreground="{StaticResource OnBankBrush}" FontSize="15" Margin="16,0,0,7" VerticalAlignment="Bottom"
+                                   ToolTip="{Binding BootWhenText}" Visibility="{Binding HasBootText, Converter={StaticResource BoolToVisibility}}">
+                            <Run Text="· 上次开机用时 " /><Run Text="{Binding BootText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" FontWeight="Bold" /><Run Text=" 秒" />
+                        </TextBlock>
+                    </WrapPanel>
+                    <Border Margin="0,10,0,0" Height="12" CornerRadius="2" Background="{StaticResource BarTrackBrush}" ClipToBounds="True"
+                            ToolTip="浅灰绿：开机会自动运行；白色：已禁用">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="{Binding OnRatio, Converter={x:Static local:StarLengthConverter.Instance}}" />
+                                <ColumnDefinition Width="{Binding OffRatio, Converter={x:Static local:StarLengthConverter.Instance}}" />
+                            </Grid.ColumnDefinitions>
+                            <Rectangle Grid.Column="0" Fill="{StaticResource BarUsedBrush}" Margin="0,0,1,0" />
+                            <Rectangle Grid.Column="1" Fill="{StaticResource OnBankBrush}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+                        <Rectangle Width="9" Height="9" Fill="{StaticResource BarUsedBrush}" VerticalAlignment="Center" />
+                        <TextBlock Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource OnBankSoftBrush}">
+                            <Run Text="已启用 " /><Run Text="{Binding EnabledCount, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" />
+                        </TextBlock>
+                        <Rectangle Width="9" Height="9" Fill="{StaticResource OnBankBrush}" VerticalAlignment="Center" />
+                        <TextBlock Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource OnBankSoftBrush}">
+                            <Run Text="已禁用 " /><Run Text="{Binding DisabledCount, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" />
+                        </TextBlock>
+                        <TextBlock FontSize="12" Foreground="{StaticResource OnBankSoftBrush}" Text="改动在下次开机时生效" />
                     </StackPanel>
                 </StackPanel>
 
@@ -910,154 +968,211 @@
             </Grid>
         </Border>
 
-        <!-- ============ 主体（搬家） ============ -->
-        <ScrollViewer x:Name="MoveScroll" Grid.Row="1" Grid.RowSpan="2" DataContext="{Binding Moving}" Background="{StaticResource PaperBrush}"
-                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
-                      Visibility="{Binding DataContext.IsMoveTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
-            <StackPanel MaxWidth="920" Margin="28,18,28,28">
-                <!-- 需要处理的问题 -->
-                <Border Background="{StaticResource WarnBackBrush}" BorderBrush="{StaticResource WarnLineBrush}" BorderThickness="1" CornerRadius="4"
-                        Padding="14,9" Margin="0,0,0,16" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="{Binding ProblemText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" />
-                </Border>
+        <!-- ============ 主体（启动项）：分类 + 清单 ============ -->
+        <Grid Grid.Row="1" DataContext="{Binding Startup}"
+              Visibility="{Binding DataContext.IsStartupTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-                <!-- 搬到哪里 -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock FontSize="13" Foreground="{StaticResource InkSoftBrush}" Text="搬到" />
-                        <TextBlock Text="{Binding RootText}" FontSize="16" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding RootError}" Foreground="{StaticResource WarnBrush}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
-                                   Visibility="{Binding HasRootError, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-                    <Button Grid.Column="1" Content="更改位置…" Command="{Binding ChangeRootCommand}" Style="{StaticResource SecondaryButton}"
-                            VerticalAlignment="Center" ToolTip="在设置里修改搬家的目标文件夹" />
-                </Grid>
-
-                <!-- 个人文件夹 -->
-                <TextBlock Text="个人文件夹" FontSize="17" FontWeight="Bold" Margin="0,26,0,0" />
-                <TextBlock Margin="0,4,0,8" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="21">
-                    <Run Text="推荐" Foreground="{StaticResource BankBrush}" FontWeight="SemiBold" /><Run
-                         Text=" · 用 Windows 自带的“更改位置”功能搬，和在文件夹属性的“位置”页里修改一样，最稳妥。" />
-                </TextBlock>
-                <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0">
-                    <ItemsControl ItemsSource="{Binding Personal}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
+            <!-- 分类：已启用 / 共几项 -->
+            <Border Grid.Column="0" Width="230" BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Margin="20,12,16,14" FontSize="12" LineHeight="18" TextWrapping="Wrap"
+                               Foreground="{StaticResource InkSoftBrush}"
+                               Text="禁用不会卸载软件、不删除文件，随时可以重新启用。Windows 自带的服务和计划任务没有列出。" />
+                    <ListBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}"
+                             ItemContainerStyle="{StaticResource CategoryItem}"
+                             Background="Transparent" BorderThickness="0" Padding="0,10,0,0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="启动项分类">
+                        <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{StaticResource RuleSoftBrush}" BorderThickness="0,0,0,1" Padding="4,10,0,10">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="72" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
-                                            <TextBlock Text="{Binding Path}" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding Path}" />
-                                            <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{StaticResource BankBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
-                                                       Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="2" Text="{Binding SizeText}" Style="{StaticResource Amount}" Margin="0,0,18,0" MinWidth="70" />
-                                        <Button Grid.Column="3" Content="{Binding ActionText}" Style="{StaticResource SecondaryButton}"
-                                                Command="{Binding DataContext.MovePersonalCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}"
-                                                Visibility="{Binding CanMove, Converter={StaticResource BoolToVisibility}}" />
-                                    </Grid>
-                                </Border>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" />
+                                    <TextBlock Grid.Column="1" Margin="10,0,0,0" FontWeight="Normal" Foreground="{StaticResource InkSoftBrush}"
+                                               ToolTip="已启用 / 共几项">
+                                        <Run Text="{Binding EnabledCount, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" /><Run
+                                             Text=" / " /><Run Text="{Binding Count, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" />
+                                    </TextBlock>
+                                </Grid>
                             </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+
+            <DockPanel Grid.Column="1" Background="{StaticResource PaperBrush}">
+                <!-- 问题提示：没改成功、读取失败 -->
+                <Border DockPanel.Dock="Top" Background="{StaticResource WarnBackBrush}" BorderBrush="{StaticResource WarnLineBrush}"
+                        BorderThickness="0,0,0,1" Padding="24,10"
+                        Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
                 </Border>
 
-                <!-- 软件数据 -->
-                <TextBlock Text="软件的数据和缓存" FontSize="17" FontWeight="Bold" Margin="0,26,0,0" />
-                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="21"
-                           Text="在“空间分析”里找到占地方的软件文件夹，右键选“搬到其他盘…”。原位置会留一个链接，软件照常使用，不需要同步。只能搬你自己用户文件夹里的内容；系统文件、已安装的软件、网盘和安全软件的文件夹不能搬。" />
-                <Button Content="去空间分析" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="-6,4,0,0"
-                        Command="{Binding DataContext.ShowSpaceCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                <Grid>
+                    <!-- 第一次读取中 -->
+                    <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Visibility="{Binding ShowLoading, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{StaticResource StateTitle}" Text="正在读取启动项" />
+                        <ProgressBar IsIndeterminate="{Binding ShowLoading, Mode=OneWay}" Margin="0,18,0,0" />
+                        <TextBlock Style="{StaticResource StateBody}" Text="注册表、启动文件夹、计划任务和服务，几秒钟就好。只读取，不做任何改动。" />
+                    </StackPanel>
 
-                <!-- 搬家记录 -->
-                <TextBlock Text="搬家记录" FontSize="17" FontWeight="Bold" Margin="0,22,0,0" />
-                <TextBlock Margin="0,4,0,8" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
-                           Text="YCBox 每次启动都会检查一遍。软件更新时偶尔会把链接换回普通文件夹，发现了会在这里提示修复。" />
-                <TextBlock Text="还没有搬过东西。" Foreground="{StaticResource InkSoftBrush}" Margin="0,6,0,0"
-                           Visibility="{Binding HasRecords, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}" />
-                <Border BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0"
-                        Visibility="{Binding HasRecords, Converter={StaticResource BoolToVisibility}}">
-                    <ItemsControl ItemsSource="{Binding Records}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border BorderBrush="{StaticResource RuleSoftBrush}" BorderThickness="0,0,0,1" Padding="4,12,0,12">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Margin="0,0,16,0">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" />
-                                                <Border Background="{StaticResource BankTintBrush}" CornerRadius="3" Padding="6,1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding KindLabel}" FontSize="11" Foreground="{StaticResource BankBrush}" />
-                                                </Border>
-                                                <TextBlock Text="{Binding SizeText}" FontFamily="{StaticResource NumberFont}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding DateText}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                                            </StackPanel>
-                                            <TextBlock FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding FromText}">
-                                                <Run Text="原位置　" /><Run Text="{Binding FromText, Mode=OneWay}" />
-                                            </TextBlock>
-                                            <TextBlock FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding ToText}">
-                                                <Run Text="现在在　" /><Run Text="{Binding ToText, Mode=OneWay}" />
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding StatusText}" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource BankBrush}" />
+                    <DockPanel Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel DockPanel.Dock="Top" Margin="24,14,24,0">
+                            <TextBlock>
+                                <Run Text="{Binding GroupTitle, Mode=OneWay}" FontSize="16" FontWeight="Bold" />
+                                <Run Text="{Binding VisibleCount, Mode=OneWay, StringFormat='　{0} 项'}" Foreground="{StaticResource InkSoftBrush}" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding GroupExplain}" Margin="0,4,0,0" FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                                       Foreground="{StaticResource InkSoftBrush}" />
+                        </StackPanel>
+
+                        <!-- 栏目标题 -->
+                        <Border DockPanel.Dock="Top" Margin="0,12,0,0" BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,0,0,1" Padding="64,0,36,6">
+                            <Grid>
+                                <TextBlock Text="程序" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                <TextBlock Text="开机运行" FontSize="12" Foreground="{StaticResource InkSoftBrush}" HorizontalAlignment="Right" Width="94" />
+                            </Grid>
+                        </Border>
+
+                        <Grid>
+                            <TextBlock Text="这一类没有启动项。" Foreground="{StaticResource InkSoftBrush}" Margin="24,20,24,0"
+                                       Visibility="{Binding ShowGroupEmpty, Converter={StaticResource BoolToVisibility}}" />
+                            <ListBox x:Name="StartupList" ItemsSource="{Binding ItemsView}" ItemContainerStyle="{StaticResource StatementRow}"
+                                     Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Visible"
+                                     KeyboardNavigation.TabNavigation="Continue"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                                     VirtualizingPanel.ScrollUnit="Pixel" AutomationProperties.Name="启动项清单">
+                                <ListBox.GroupStyle>
+                                    <GroupStyle>
+                                        <GroupStyle.HeaderTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Margin="16,16,24,6" FontSize="13" FontWeight="Bold" Foreground="{StaticResource BankBrush}">
+                                                    <Run Text="{Binding Name, Mode=OneWay}" />
+                                                    <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat='（{0} 项）'}" FontWeight="Normal" Foreground="{StaticResource InkSoftBrush}" />
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </GroupStyle.HeaderTemplate>
+                                    </GroupStyle>
+                                </ListBox.GroupStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Background="Transparent">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="48" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="110" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="{Binding ToggleVerb}" Command="{Binding ToggleCommand}" FontWeight="Bold" />
+                                                    <Separator />
+                                                    <MenuItem Header="打开文件位置" Command="{Binding RevealCommand}" />
+                                                    <MenuItem Header="复制命令行" Command="{Binding CopyCommand}" />
+                                                    <MenuItem Header="{Binding ManageText}" Command="{Binding ManageCommand}"
+                                                              Visibility="{Binding HasManage, Converter={StaticResource BoolToVisibility}}" />
+                                                    <Separator Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
+                                                    <MenuItem Header="删除失效的启动项…" Command="{Binding DeleteCommand}"
+                                                              Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
+                                                </ContextMenu>
+                                            </Grid.ContextMenu>
+
+                                            <Image Source="{Binding Icon}" Width="32" Height="32" VerticalAlignment="Top" HorizontalAlignment="Left"
+                                                   Margin="0,2,0,0" RenderOptions.BitmapScalingMode="HighQuality">
+                                                <Image.Style>
+                                                    <Style TargetType="Image">
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsProblem}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                                            <DataTrigger Binding="{Binding IsOn}" Value="False">
+                                                                <Setter Property="Opacity" Value="0.45" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding BackupText}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,3,0,0" TextWrapping="Wrap"
-                                                       Visibility="{Binding HasBackupText, Converter={StaticResource BoolToVisibility}}" />
-                                        </StackPanel>
-                                        <WrapPanel Grid.Column="1" VerticalAlignment="Center" MaxWidth="260" HorizontalAlignment="Right">
-                                            <Button Content="修复" Style="{StaticResource PrimaryButton}" Margin="6,3,0,3" Height="32" Padding="16,0"
-                                                    Command="{Binding DataContext.RepairCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                    Visibility="{Binding CanRepair, Converter={StaticResource BoolToVisibility}}" />
-                                            <Button Content="用备份恢复" Style="{StaticResource SecondaryButton}" Margin="6,3,0,3"
-                                                    Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                    Visibility="{Binding CanRestore, Converter={StaticResource BoolToVisibility}}" />
-                                            <Button Content="删除备份" Style="{StaticResource SecondaryButton}" Margin="6,3,0,3"
-                                                    Command="{Binding DataContext.DeleteBackupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                    Visibility="{Binding CanDeleteBackup, Converter={StaticResource BoolToVisibility}}" />
-                                            <Button Content="打开" Style="{StaticResource SecondaryButton}" Margin="6,3,0,3"
-                                                    Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                    Visibility="{Binding CanOpen, Converter={StaticResource BoolToVisibility}}" ToolTip="在资源管理器里打开搬过去的位置" />
-                                            <Button Content="搬回来" Style="{StaticResource SecondaryButton}" Margin="6,3,0,3"
-                                                    Command="{Binding DataContext.MoveBackCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                    Visibility="{Binding CanMoveBack, Converter={StaticResource BoolToVisibility}}" />
-                                            <Button Content="移除记录" Style="{StaticResource LinkButton}" Margin="6,3,0,3"
-                                                    Command="{Binding DataContext.ForgetCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                    Visibility="{Binding CanForget, Converter={StaticResource BoolToVisibility}}" />
-                                        </WrapPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                                                </Image.Style>
+                                            </Image>
+
+                                            <StackPanel Grid.Column="1" Margin="0,0,16,0" ToolTip="{Binding ToolTipText}" ToolTipService.ShowDuration="20000">
+                                                <DockPanel HorizontalAlignment="Left" LastChildFill="True">
+                                                    <Border DockPanel.Dock="Right" Margin="8,1,0,0" Padding="5,0" CornerRadius="2" VerticalAlignment="Center"
+                                                            Background="{StaticResource WarnBackBrush}" BorderBrush="{StaticResource WarnLineBrush}" BorderThickness="1"
+                                                            Visibility="{Binding HasKeep, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Text="建议保留" FontSize="12" Foreground="{StaticResource WarnBrush}" />
+                                                    </Border>
+                                                    <Border DockPanel.Dock="Right" Margin="8,1,0,0" Padding="5,0" CornerRadius="2" VerticalAlignment="Center"
+                                                            Background="{StaticResource RuleSoftBrush}" BorderBrush="{StaticResource RuleBrush}" BorderThickness="1"
+                                                            Visibility="{Binding IsMissing, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Text="程序已不存在" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                                    </Border>
+                                                    <Border DockPanel.Dock="Right" Margin="8,1,0,0" Padding="5,0" CornerRadius="2" VerticalAlignment="Center"
+                                                            Background="{StaticResource BankTintBrush}"
+                                                            Visibility="{Binding IsUpdater, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Text="自动更新" FontSize="12" Foreground="{StaticResource BankBrush}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsOn}" Value="False">
+                                                                        <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding KeepAdvice}" FontSize="14" Margin="0,3,0,0" TextWrapping="Wrap" LineHeight="20"
+                                                           Foreground="{StaticResource WarnBrush}"
+                                                           Visibility="{Binding HasKeep, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+
+                                            <Button Grid.Column="2" Content="删除" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
+                                                    VerticalAlignment="Top" Margin="0,2,12,0" ToolTip="程序已经不存在，这条启动项没有用了"
+                                                    Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
+
+                                            <Button Grid.Column="3" Style="{StaticResource StartupSwitch}" Command="{Binding ToggleCommand}"
+                                                    VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,4,0,0"
+                                                    AutomationProperties.Name="{Binding ToggleName}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </DockPanel>
+                </Grid>
+            </DockPanel>
+        </Grid>
+
+        <!-- ============ 结算栏（启动项） ============ -->
+        <Border Grid.Row="2" DataContext="{Binding Startup}" Background="White" BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0" Padding="28,10,24,10"
+                Visibility="{Binding DataContext.IsStartupTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock>
+                        <Run Text="开机自动运行 " /><Run Text="{Binding EnabledCount, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" FontSize="18"
+                             FontWeight="Bold" Foreground="{StaticResource BankBrush}" /><Run Text=" 项，已禁用 " /><Run
+                             Text="{Binding DisabledCount, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" /><Run Text=" 项" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding StatusText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="{Binding RefreshText}" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}"
+                        Margin="32,0,0,0" VerticalAlignment="Center" ToolTip="重新读取全部启动项（软件刚安装或卸载后）" />
+            </Grid>
+        </Border>
 
         <!-- ============ 删除确认（空间分析） ============ -->
         <Grid Grid.Row="0" Grid.RowSpan="3" DataContext="{Binding Space}" Background="#991C2622"
@@ -1119,156 +1234,5 @@
             </Border>
         </Grid>
 
-        <!-- ============ 搬家对话框：确认 → 进行中 → 结果 ============ -->
-        <Grid Grid.Row="0" Grid.RowSpan="3" DataContext="{Binding Moving}" Background="#991C2622"
-              Visibility="{Binding IsDialogOpen, Converter={StaticResource BoolToVisibility}}"
-              IsVisibleChanged="MoveLayer_IsVisibleChanged" KeyDown="MoveLayer_KeyDown" KeyboardNavigation.TabNavigation="Cycle">
-            <Border Background="{StaticResource PaperBrush}" BorderBrush="{StaticResource RuleBrush}" BorderThickness="1" CornerRadius="6"
-                    MaxWidth="600" Margin="32" Padding="28,24,28,22" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <StackPanel>
-                    <TextBlock Text="{Binding DialogHeading}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
-
-                    <!-- 确认 -->
-                    <StackPanel Visibility="{Binding IsConfirm, Converter={StaticResource BoolToVisibility}}">
-                        <Border Background="{StaticResource BankTintBrush}" CornerRadius="3" Padding="7,2" Margin="0,10,0,0" HorizontalAlignment="Left"
-                                Visibility="{Binding HasDialogKind, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="{Binding DialogKind}" FontSize="12" Foreground="{StaticResource BankBrush}" FontWeight="SemiBold" />
-                        </Border>
-                        <Grid Margin="0,12,0,0" Visibility="{Binding HasRoute, Converter={StaticResource BoolToVisibility}}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="从" Foreground="{StaticResource InkSoftBrush}" FontSize="13" Margin="0,0,12,0" />
-                            <TextBlock Grid.Column="1" Text="{Binding DialogFrom}" FontSize="13" TextWrapping="Wrap" />
-                            <TextBlock Grid.Row="1" Text="到" Foreground="{StaticResource InkSoftBrush}" FontSize="13" Margin="0,4,12,0"
-                                       Visibility="{Binding HasDialogTo, Converter={StaticResource BoolToVisibility}}" />
-                            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,4,0,0" Visibility="{Binding HasDialogTo, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding DialogTo}" FontSize="13" TextWrapping="Wrap" FontWeight="SemiBold" />
-                                <Button Content="更改位置…" Command="{Binding ChangeRootCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left"
-                                        Margin="-6,0,0,0" FontSize="12" Visibility="{Binding ShowChangeRoot, Converter={StaticResource BoolToVisibility}}" />
-                            </StackPanel>
-                        </Grid>
-                        <TextBlock Text="{Binding DialogSize}" Margin="0,8,0,0" Style="{StaticResource Amount}" FontSize="16" HorizontalAlignment="Left"
-                                   Visibility="{Binding HasDialogSize, Converter={StaticResource BoolToVisibility}}" />
-                        <TextBlock Text="{Binding DialogExplain}" Margin="0,12,0,0" TextWrapping="Wrap" LineHeight="21" />
-                        <Border Background="{StaticResource WarnBackBrush}" BorderBrush="{StaticResource WarnLineBrush}" BorderThickness="1" CornerRadius="4"
-                                Padding="10,7" Margin="0,12,0,0" Visibility="{Binding HasDialogAdvice, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="{Binding DialogAdvice}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" />
-                        </Border>
-                        <StackPanel Margin="0,14,0,0" Visibility="{Binding ShowBackupOption, Converter={StaticResource BoolToVisibility}}">
-                            <CheckBox Content="搬完后立即删除原位置的备份" IsChecked="{Binding DeleteBackupChoice}" />
-                            <TextBlock Margin="26,3,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
-                                       Text="不勾选时，原来的文件改名留在原位置作为备份，C 盘空间要等删除备份后才会腾出来。确认软件用着正常后，在“搬家”页删除。" />
-                        </StackPanel>
-                        <Border Background="{StaticResource WarnBackBrush}" BorderBrush="{StaticResource WarnLineBrush}" BorderThickness="1" CornerRadius="4"
-                                Padding="10,7" Margin="0,14,0,0" Visibility="{Binding HasDialogError, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="{Binding DialogError}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" />
-                        </Border>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-                            <Button Content="取消" Command="{Binding CancelCommand}" Style="{StaticResource LinkButton}" Margin="0,0,16,0" />
-                            <Button x:Name="MoveConfirmButton" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" Height="36" FontSize="14" Padding="22,0">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding ConfirmIsWarning}" Value="True">
-                                                <Setter Property="Background" Value="{StaticResource WarnBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <!-- 进行中 -->
-                    <StackPanel Visibility="{Binding IsWorking, Converter={StaticResource BoolToVisibility}}" MinWidth="440">
-                        <ProgressBar IsIndeterminate="{Binding WorkUnknown, Mode=OneWay}" Value="{Binding WorkValue, Mode=OneWay}" Maximum="100" Margin="0,18,0,0" />
-                        <TextBlock Text="{Binding WorkText}" Margin="0,10,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="请不要关闭 YCBox。中途停止或出错都会自动还原，文件不会丢。" Margin="0,6,0,0" FontSize="12"
-                                   Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
-                        <Button Content="{Binding CancelText}" Command="{Binding CancelCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Right"
-                                Margin="0,14,0,0" Visibility="{Binding CanStop, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-
-                    <!-- 结果 -->
-                    <StackPanel Visibility="{Binding IsResult, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{Binding ResultText}" Margin="0,12,0,0" TextWrapping="Wrap" LineHeight="21">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ResultIsError}" Value="True">
-                                            <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                        <Button x:Name="MoveCloseButton" Content="好" Command="{Binding CloseCommand}" Style="{StaticResource PrimaryButton}"
-                                Height="36" FontSize="14" Padding="28,0" HorizontalAlignment="Right" Margin="0,20,0,0" />
-                    </StackPanel>
-                </StackPanel>
-            </Border>
-        </Grid>
-
-        <!-- ============ 设置 ============ -->
-        <Grid Grid.Row="0" Grid.RowSpan="3" DataContext="{Binding Settings}" Background="#991C2622"
-              Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}"
-              IsVisibleChanged="SettingsLayer_IsVisibleChanged" KeyDown="SettingsLayer_KeyDown" KeyboardNavigation.TabNavigation="Cycle">
-            <Border Background="{StaticResource PaperBrush}" BorderBrush="{StaticResource RuleBrush}" BorderThickness="1" CornerRadius="6"
-                    Width="600" Margin="32" Padding="28,24,28,22" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <StackPanel>
-                    <TextBlock Text="设置" FontSize="18" FontWeight="Bold" />
-
-                    <TextBlock Text="搬家" FontWeight="Bold" Margin="0,20,0,0" />
-                    <TextBlock Text="目标文件夹" Margin="0,10,0,4" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid>
-                            <TextBox x:Name="MoveRootBox" Text="{Binding MoveRoot, UpdateSourceTrigger=LostFocus}" Height="34" VerticalContentAlignment="Center"
-                                     Padding="6,0" AutomationProperties.Name="搬家的目标文件夹" KeyDown="MoveRootBox_KeyDown" />
-                            <TextBlock Text="{Binding MoveRootPlaceholder}" Foreground="{StaticResource InkSoftBrush}" Margin="9,0,0,0" VerticalAlignment="Center"
-                                       IsHitTestVisible="False">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Text, ElementName=MoveRootBox}" Value="">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </Grid>
-                        <Button Grid.Column="1" Content="浏览…" Command="{Binding BrowseCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
-                    </Grid>
-                    <TextBlock Text="{Binding MoveRootHint}" Margin="0,6,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18" />
-                    <TextBlock Text="{Binding MoveRootError}" Margin="0,4,0,0" FontSize="12" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"
-                               Visibility="{Binding HasMoveRootError, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="恢复默认位置" Command="{Binding UseDefaultCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left"
-                            Margin="-6,2,0,0" FontSize="12" />
-                    <CheckBox Content="搬完后立即删除原位置的备份" IsChecked="{Binding DeleteBackupAfterMove}" Margin="0,12,0,0" />
-                    <TextBlock Margin="26,3,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
-                               Text="默认不勾选：先保留备份，确认软件用着正常后再到“搬家”页删除。每次搬家时也可以单独选择。" />
-
-                    <Border BorderBrush="{StaticResource RuleSoftBrush}" BorderThickness="0,1,0,0" Margin="0,20,0,0" Padding="0,12,0,0">
-                        <StackPanel Orientation="Horizontal">
-                            <Image Source="Assets/logo.png" Width="28" Height="28" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
-                            <TextBlock Text="{Binding VersionText}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
-                    <Button x:Name="SettingsCloseButton" Content="完成" Command="{Binding CloseCommand}" Style="{StaticResource PrimaryButton}"
-                            Height="36" FontSize="14" Padding="28,0" HorizontalAlignment="Right" Margin="0,16,0,0" />
-                </StackPanel>
-            </Border>
-        </Grid>
     </Grid>
 </Window>
