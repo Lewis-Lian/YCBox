@@ -86,8 +86,8 @@ namespace YCBox.App.ViewModels
                         continue;
                     var root = drive.RootDirectory.FullName;
                     var system = string.Equals(root, SpaceHints.SystemRoot, StringComparison.OrdinalIgnoreCase);
-                    var label = root.TrimEnd('\\') + (system ? "（系统盘）" : "") + "　已用 " + ScanResult.FormatBytes(drive.TotalSize - drive.AvailableFreeSpace)
-                                + " / " + ScanResult.FormatBytes(drive.TotalSize);
+                    var label = root.TrimEnd('\\') + (system ? " 系统盘" : "") + "　已用 " + ScanResult.FormatBytes(drive.TotalSize - drive.AvailableFreeSpace)
+                                + "，共 " + ScanResult.FormatBytes(drive.TotalSize);
                     Locations.Add(new SpaceLocation(label, root));
                 }
                 catch (Exception)
@@ -338,10 +338,9 @@ namespace YCBox.App.ViewModels
                 return;
             if (ShowLargest)
             {
-                var largest = SpaceScanner.LargestFiles(_root, 100);
-                var max = largest.Count == 0 ? 0 : largest[0].Size;
-                foreach (var f in largest)
-                    Rows.Add(new SpaceRowViewModel(f, max, -1, showPath: true));
+                // 百分比按整个分析范围算，和方块图一致
+                foreach (var f in SpaceScanner.LargestFiles(_root, 100))
+                    Rows.Add(new SpaceRowViewModel(f, _root.Size, -1, showPath: true));
             }
             else if (Folder.Children != null)
             {

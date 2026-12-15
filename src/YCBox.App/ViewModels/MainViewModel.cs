@@ -76,6 +76,10 @@ namespace YCBox.App.ViewModels
                 if (!SetProperty(ref _isSpaceTab, value))
                     return;
                 OnPropertyChanged(nameof(IsJunkTab));
+                OnPropertyChanged(nameof(ShowAfterClean));
+                OnPropertyChanged(nameof(ShowGain));
+                OnPropertyChanged(nameof(BarUsed));
+                OnPropertyChanged(nameof(BarReclaim));
             }
         }
 
@@ -193,17 +197,19 @@ namespace YCBox.App.ViewModels
         public string TotalText => ScanResult.FormatBytes(_driveTotal);
         public string UsedText => ScanResult.FormatBytes(Math.Max(0, _driveTotal - _driveFree));
         public string AfterCleanText => ScanResult.FormatBytes(_driveFree + SelectedBytes);
-        public bool ShowAfterClean => SelectedBytes > 0 && !IsDone;
+        public bool ShowAfterClean => SelectedBytes > 0 && !IsDone && !IsSpaceTab;
 
         /// <summary>容量条三段：已用（不含本次可释放）、本次可释放、可用。</summary>
-        public double BarUsed => _driveTotal <= 0 ? 1 : Math.Max(0, _driveTotal - _driveFree - SelectedBytes) / (double)_driveTotal;
-        public double BarReclaim => _driveTotal <= 0 ? 0 : Math.Min(SelectedBytes, Math.Max(0, _driveTotal - _driveFree)) / (double)_driveTotal;
+        // 空间分析页不显示“本次可释放”，容量条只分已用 / 可用
+        private long ReclaimBytes => IsSpaceTab ? 0 : SelectedBytes;
+        public double BarUsed => _driveTotal <= 0 ? 1 : Math.Max(0, _driveTotal - _driveFree - ReclaimBytes) / (double)_driveTotal;
+        public double BarReclaim => _driveTotal <= 0 ? 0 : Math.Min(ReclaimBytes, Math.Max(0, _driveTotal - _driveFree)) / (double)_driveTotal;
         public double BarFree => _driveTotal <= 0 ? 0 : _driveFree / (double)_driveTotal;
 
         public string FreedText => ScanResult.FormatBytes(_freedBytes);
         public string FreeBeforeText => ScanResult.FormatBytes(_freeBeforeClean);
         /// <summary>清理完成后，账户头显示“清理前 → 现在”。</summary>
-        public bool ShowGain => IsDone;
+        public bool ShowGain => IsDone && !IsSpaceTab;
         public string StampDate => DateTime.Now.ToString("yyyy.MM.dd");
 
         // ---- 选择 ----

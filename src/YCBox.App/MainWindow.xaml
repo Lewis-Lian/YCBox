@@ -137,10 +137,12 @@
                         <TextBlock Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource OnBankSoftBrush}">
                             <Run Text="已用 " /><Run Text="{Binding UsedText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" />
                         </TextBlock>
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsJunkTab, Converter={StaticResource BoolToVisibility}}">
                         <Rectangle Width="9" Height="9" Fill="{StaticResource BarReclaimBrush}" VerticalAlignment="Center" />
                         <TextBlock Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource OnBankSoftBrush}">
                             <Run Text="本次可释放 " /><Run Text="{Binding SelectedSizeText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" />
                         </TextBlock>
+                        </StackPanel>
                         <Rectangle Width="9" Height="9" Fill="{StaticResource OnBankBrush}" VerticalAlignment="Center" />
                         <TextBlock Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource OnBankSoftBrush}">
                             <Run Text="可用 " /><Run Text="{Binding FreeText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" />
@@ -504,7 +506,7 @@
             <Grid Grid.Row="0" Margin="24,14,24,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" MaxWidth="380" />
+                    <ColumnDefinition Width="*" MinWidth="300" MaxWidth="380" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -676,7 +678,7 @@
         <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,0" Padding="28,10,24,10"
                 DataContext="{Binding Space}"
                 Visibility="{Binding DataContext.IsSpaceTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
-            <Grid>
+            <Grid Visibility="{Binding ShowResult, Converter={StaticResource BoolToVisibility}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
