@@ -177,9 +177,7 @@ namespace YCBox.App.Capture
                 return;
             foreach (var child in node.Children)
                 Finish(child, node, node.FullPath);
-            node.Children.Sort((a, b) => b.Size.CompareTo(a.Size));
-            node.Size = node.Children.Sum(c => c.Size);
-            node.FileCount = node.Children.Sum(c => c.FileCount);
+            SpaceScanner.Finish(node, node.Children); // 排序并汇总大小、文件数、文件夹数
         }
 
         private static SpaceNode Find(SpaceNode from, params string[] names)

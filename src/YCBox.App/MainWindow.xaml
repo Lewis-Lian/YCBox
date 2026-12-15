@@ -708,6 +708,7 @@
                                 <Style TargetType="TreeViewItem">
                                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                                     <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                                    <EventSetter Event="Selected" Handler="SpaceTreeItem_Selected" />
                                     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                     <Setter Property="Template">

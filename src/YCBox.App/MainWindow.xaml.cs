@@ -110,6 +110,15 @@ namespace YCBox.App
             }
         }
 
+        // 方块图里选中深处的文件时，文件树展开后滚动到那一行
+        private void SpaceTreeItem_Selected(object sender, RoutedEventArgs e)
+        {
+            if (!ReferenceEquals(e.OriginalSource, sender))
+                return;
+            var container = (TreeViewItem)sender;
+            Dispatcher.BeginInvoke(new Action(() => container.BringIntoView()), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
         // 右键先选中那一行，菜单才对得上
         private void SpaceTree_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
         {
