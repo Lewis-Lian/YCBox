@@ -1328,8 +1328,8 @@
                     <Border DockPanel.Dock="Bottom" Background="{StaticResource MicaBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
                             CornerRadius="0,0,8,8" Padding="24,20">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="复制全部" Command="{Binding CopyLogCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" MinWidth="96" />
-                            <Button x:Name="LogCloseButton" Content="关闭" Command="{Binding CloseLogCommand}" Style="{StaticResource PrimaryButton}" />
+                            <Button x:Name="LogCloseButton" Content="关闭" Command="{Binding CloseLogCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" />
+                            <Button Content="复制全部" Command="{Binding CopyLogCommand}" Style="{StaticResource SecondaryButton}" MinWidth="96" />
                         </StackPanel>
                     </Border>
                     <DockPanel Margin="24,22,24,16">

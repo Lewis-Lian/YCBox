@@ -1,416 +1,423 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-14T00:00:00Z",
+  "generatedAt": "2026-12-15T00:00:00Z",
   "title": "Design System: YCBox 电脑管家",
   "extensions": {
     "colorMeta": {
-      "bank-green": {
+      "accent": {
         "role": "primary",
-        "displayName": "银行绿 Bank Green",
-        "canonical": "#1F5A44",
-        "purpose": "账户头、主按钮、勾选选中、比例条、分组标题、焦点环。",
+        "displayName": "系统蓝 System Blue",
+        "canonical": "#0067C0",
         "tonalRamp": [
-          "#1B3129",
-          "#2A5645",
-          "#367D62",
-          "#3EA780",
-          "#60C29E",
-          "#96CFBA",
-          "#C7E0D7",
-          "#EFF5F3"
+          "#002A50",
+          "#003E73",
+          "#005A9E",
+          "#0067C0",
+          "#1975C5",
+          "#3183CA",
+          "#99C3E6",
+          "#E5F0FA"
         ]
       },
-      "bank-green-deep": {
+      "accent-hover": {
         "role": "primary",
-        "displayName": "深银行绿",
-        "canonical": "#174636",
-        "purpose": "主按钮悬停。"
+        "displayName": "蓝悬停",
+        "canonical": "#1975C5"
       },
-      "bank-green-pressed": {
+      "accent-pressed": {
         "role": "primary",
-        "displayName": "按下绿",
-        "canonical": "#103427",
-        "purpose": "主按钮按下。"
+        "displayName": "蓝按下",
+        "canonical": "#3183CA"
       },
-      "bank-tint": {
+      "accent-tint": {
         "role": "primary",
-        "displayName": "银行绿浅染",
-        "canonical": "#DCE9E2",
-        "purpose": "文字按钮悬停底。"
+        "displayName": "蓝浅底",
+        "canonical": "#E5F0FA"
       },
-      "on-bank": {
-        "role": "secondary",
-        "displayName": "账户头浅色",
-        "canonical": "#F2F7F4",
-        "purpose": "深绿底上的正文、容量条可用段、头部实底按钮。"
+      "accent-text": {
+        "role": "primary",
+        "displayName": "链接蓝",
+        "canonical": "#005A9E"
       },
-      "on-bank-soft": {
+      "warn": {
         "role": "secondary",
-        "displayName": "账户头次要浅色",
-        "canonical": "#C6DACF",
-        "purpose": "深绿底上的次要文字与描边按钮边框。"
-      },
-      "bar-track": {
-        "role": "secondary",
-        "displayName": "容量条轨道",
-        "canonical": "#2C6D55",
-        "purpose": "容量条底、描边头部按钮悬停底。"
-      },
-      "bar-used": {
-        "role": "secondary",
-        "displayName": "已用灰绿",
-        "canonical": "#9FB8AC",
-        "purpose": "容量条已用段、滚动条悬停。"
-      },
-      "bar-reclaim": {
-        "role": "secondary",
-        "displayName": "可释放黄",
-        "canonical": "#F2C14E",
-        "purpose": "仅容量条“本次可释放”段及其图例。",
+        "displayName": "琥珀 Amber",
+        "canonical": "#8A5300",
         "tonalRamp": [
-          "#392E13",
-          "#664F19",
-          "#98731A",
-          "#D09816",
-          "#E8B43B",
-          "#E5C780",
-          "#EADDBD",
-          "#F7F4ED"
-        ]
-      },
-      "seal-red": {
-        "role": "tertiary",
-        "displayName": "印章红 Seal Red",
-        "canonical": "#C8322B",
-        "purpose": "仅清理完成的印章。",
-        "tonalRamp": [
-          "#351918",
-          "#5D2523",
-          "#892E2A",
-          "#B8332D",
-          "#D25650",
-          "#D8908D",
-          "#E5C4C3",
-          "#F6EFEE"
-        ]
-      },
-      "warn-amber": {
-        "role": "tertiary",
-        "displayName": "琥珀 Warn Amber",
-        "canonical": "#8A5A12",
-        "purpose": "“注意”标签、风险说明、问题提示条文字。",
-        "tonalRamp": [
-          "#372A15",
-          "#62471D",
-          "#926521",
-          "#C68320",
-          "#DFA144",
-          "#DFBB86",
-          "#E8D8C0",
-          "#F7F3EE"
+          "#3A2300",
+          "#5C3800",
+          "#8A5300",
+          "#B06E10",
+          "#D4963A",
+          "#F2DCA0",
+          "#FFF4CE",
+          "#FFFBEB"
         ]
       },
       "warn-back": {
-        "role": "tertiary",
+        "role": "secondary",
         "displayName": "琥珀浅底",
-        "canonical": "#FFF4E0",
-        "purpose": "注意标签与提示条底色。"
+        "canonical": "#FFF4CE"
       },
       "warn-line": {
-        "role": "tertiary",
-        "displayName": "琥珀细线",
-        "canonical": "#E2BE84",
-        "purpose": "注意标签边框、提示条底线。"
+        "role": "secondary",
+        "displayName": "琥珀描边",
+        "canonical": "#F2DCA0"
       },
-      "passbook-ground": {
-        "role": "neutral",
-        "displayName": "存折底 Passbook Ground",
-        "canonical": "#E8EFEA",
-        "purpose": "窗口底、分类栏。",
+      "success": {
+        "role": "secondary",
+        "displayName": "成功绿",
+        "canonical": "#0F7B0F",
         "tonalRamp": [
-          "#222A25",
-          "#38483C",
-          "#4C6654",
-          "#5F866A",
-          "#7FA38A",
-          "#A8BDAE",
-          "#CFD8D2",
-          "#F1F3F2"
+          "#063306",
+          "#0A520A",
+          "#0F7B0F",
+          "#2E9A2E",
+          "#6CC06C",
+          "#ABDDA9",
+          "#DFF6DD",
+          "#F3FCF2"
         ]
       },
-      "statement-paper": {
+      "success-back": {
+        "role": "secondary",
+        "displayName": "成功浅底",
+        "canonical": "#DFF6DD"
+      },
+      "info-back": {
         "role": "neutral",
-        "displayName": "对账单纸 Statement Paper",
-        "canonical": "#F7FAF8",
-        "purpose": "清单区、分类选中行。",
+        "displayName": "说明底",
+        "canonical": "#F3F6FA"
+      },
+      "info-line": {
+        "role": "neutral",
+        "displayName": "说明描边",
+        "canonical": "#DCE4EE"
+      },
+      "mica": {
+        "role": "neutral",
+        "displayName": "Mica 灰",
+        "canonical": "#F3F3F3",
         "tonalRamp": [
-          "#212B25",
-          "#354A3C",
-          "#486A54",
-          "#5A8C6A",
-          "#7AA98A",
-          "#A5C0AE",
-          "#CEDAD2",
-          "#F1F4F2"
+          "#1B1B1B",
+          "#3A3A3A",
+          "#5C5C5C",
+          "#8A8A8A",
+          "#D1D1D1",
+          "#E5E5E5",
+          "#F3F3F3",
+          "#FFFFFF"
         ]
       },
-      "settlement-white": {
+      "layer": {
         "role": "neutral",
-        "displayName": "结算白",
-        "canonical": "#FFFFFF",
-        "purpose": "结算栏、勾选框未选底。"
+        "displayName": "内容层",
+        "canonical": "#F9F9F9"
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "卡片白",
+        "canonical": "#FFFFFF"
+      },
+      "card-stroke": {
+        "role": "neutral",
+        "displayName": "卡片描边",
+        "canonical": "#E5E5E5"
+      },
+      "divider": {
+        "role": "neutral",
+        "displayName": "分隔线",
+        "canonical": "#EBEBEB"
+      },
+      "control-stroke": {
+        "role": "neutral",
+        "displayName": "控件描边",
+        "canonical": "#D1D1D1"
+      },
+      "control-strong": {
+        "role": "neutral",
+        "displayName": "强描边",
+        "canonical": "#8A8A8A"
+      },
+      "control-fill": {
+        "role": "neutral",
+        "displayName": "控件底",
+        "canonical": "#FBFBFB"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "墨色",
+        "canonical": "#1B1B1B"
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "次要墨色",
+        "canonical": "#5C5C5C"
+      },
+      "subtle-hover": {
+        "role": "neutral",
+        "displayName": "悬停叠加 (4% 黑)",
+        "canonical": "#0A000000"
+      },
+      "subtle-selected": {
+        "role": "neutral",
+        "displayName": "选中叠加 (6% 黑)",
+        "canonical": "#0F000000"
       },
       "row-hover": {
         "role": "neutral",
         "displayName": "行悬停",
-        "canonical": "#EEF4F0",
-        "purpose": "清单行与分类行悬停。"
+        "canonical": "#F6F6F6"
       },
-      "ink": {
+      "neutral-tag": {
         "role": "neutral",
-        "displayName": "墨色 Ink",
-        "canonical": "#1C2622",
-        "purpose": "正文。",
-        "tonalRamp": [
-          "#232A27",
-          "#394741",
-          "#4E645B",
-          "#628376",
-          "#82A194",
-          "#AABBB4",
-          "#D0D8D4",
-          "#F1F3F2"
-        ]
+        "displayName": "中性标签底",
+        "canonical": "#F0F0F0"
       },
-      "ink-soft": {
+      "bar-track": {
         "role": "neutral",
-        "displayName": "次墨 Ink Soft",
-        "canonical": "#4F5F57",
-        "purpose": "说明、计数、栏目标题、辅助标签。",
-        "tonalRamp": [
-          "#242826",
-          "#3C4440",
-          "#536059",
-          "#697D73",
-          "#889B91",
-          "#ADB8B2",
-          "#D1D6D4",
-          "#F2F3F2"
-        ]
+        "displayName": "容量条轨道",
+        "canonical": "#E3E3E3"
       },
-      "rule": {
+      "bar-used": {
         "role": "neutral",
-        "displayName": "分隔线 Rule",
-        "canonical": "#C9D8CF",
-        "purpose": "面板分隔、栏目标题底线、比例条与进度条轨道、滚动条滑块。",
-        "tonalRamp": [
-          "#232A26",
-          "#39473E",
-          "#4D6557",
-          "#61846F",
-          "#81A28E",
-          "#A9BCB1",
-          "#CFD8D3",
-          "#F1F3F2"
-        ]
+        "displayName": "容量条已用",
+        "canonical": "#8A97A6"
       },
-      "rule-soft": {
+      "disabled-fill": {
         "role": "neutral",
-        "displayName": "淡分隔线",
-        "canonical": "#E1EAE4",
-        "purpose": "清单行之间。"
+        "displayName": "禁用底 / 进度轨道",
+        "canonical": "#E0E0E0"
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "对话框遮罩 (30% 黑)",
+        "canonical": "#4D000000"
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "余额",
-        "purpose": "账户头的可用余额，一屏一个。"
+      "page-title": {
+        "displayName": "页面标题",
+        "purpose": "每页左上角一个。"
       },
-      "headline": {
-        "displayName": "状态标题",
-        "purpose": "空 / 进行中 / 完成状态的居中标题。"
+      "number-hero": {
+        "displayName": "大数字",
+        "purpose": "磁盘卡片的可用空间。"
       },
-      "title": {
-        "displayName": "清单标题",
-        "purpose": "当前分类名；主按钮文字同级（15px）。"
+      "state-title": {
+        "displayName": "状态 / 对话框标题",
+        "purpose": "空状态、扫描中、完成页、对话框标题、底部已选大小。"
+      },
+      "section-title": {
+        "displayName": "分组标题",
+        "purpose": "卡片内标题、选中分类名。"
       },
       "body": {
         "displayName": "正文",
-        "purpose": "正文、分类名、清单项名；不低于 14px。"
+        "purpose": "全局默认。"
       },
-      "amount": {
-        "displayName": "金额",
-        "purpose": "清单金额列，右对齐；合计用 18px 粗体银行绿。"
+      "body-small": {
+        "displayName": "小正文",
+        "purpose": "提示框、开关状态、列表建议说明。"
       },
-      "group-label": {
-        "displayName": "分组标题",
-        "purpose": "清单分组名与小计，银行绿。"
+      "caption": {
+        "displayName": "说明文字",
+        "purpose": "列头、路径、标签、图例、状态栏。"
       },
-      "label": {
-        "displayName": "辅助标签",
-        "purpose": "栏目标题、文件数、图例、状态行、署名。"
+      "number": {
+        "displayName": "数字",
+        "purpose": "所有大小、数量、百分比，右对齐。"
       }
     },
-    "shadows": [],
+    "treemapPalette": {
+      "source": "src/YCBox.App/Controls/SpacePalette.cs",
+      "branch": [
+        "#005A9E",
+        "#5B3FC4",
+        "#0B6A0B",
+        "#025F63",
+        "#93278A",
+        "#9C420B",
+        "#4A5866"
+      ],
+      "folder": "#3B4652",
+      "other": "#555A60",
+      "tags": {
+        "red": "#A4262C",
+        "orange": "#7A4A00",
+        "green": "#2C6428",
+        "blue": "#2C5A92"
+      },
+      "purpose": "仅用于 treemap 色块与文件树分支色条；白字对比度 ≥ 4.5。"
+    },
+    "shadows": [
+      {
+        "name": "flyout",
+        "value": "0 6px 16px rgba(0,0,0,0.16)",
+        "purpose": "下拉弹出层、右键菜单、提示框、对话框。WPF: DropShadowEffect BlurRadius=16 ShadowDepth=6 Opacity=0.16。"
+      }
+    ],
+    "focus": [
+      {
+        "name": "focus-ring",
+        "value": "外 2px #1B1B1B（圆角 6）+ 内 1px #FFFFFF（圆角 4），外扩 3px",
+        "purpose": "所有可聚焦控件的键盘焦点。"
+      }
+    ],
     "motion": [
       {
-        "name": "seal-stamp",
-        "value": "opacity 0→0.94 in 120ms; scale 1.5→1 in 300ms, ExponentialEase EaseOut Exponent=6; rotate −11°",
-        "purpose": "清理完成落章，唯一的表现性动画。"
+        "name": "progress-indeterminate",
+        "value": "96px 蓝段，1.4s，SineEase EaseInOut，循环",
+        "purpose": "不确定进度。"
       },
       {
-        "name": "progress-sweep",
-        "value": "96px runner, translateX −96→420 over 1.4s, SineEase EaseInOut, repeat forever",
-        "purpose": "不确定进度（扫描中 / 清理中）。"
+        "name": "popup",
+        "value": "下拉 Slide，子菜单 Fade",
+        "purpose": "浮层出现。"
       }
     ],
     "breakpoints": [
+      {
+        "name": "nav-compact",
+        "value": "1000px",
+        "purpose": "窗口宽度小于此值时导航从 208px 收为 56px 仅图标。"
+      },
       {
         "name": "window-min",
         "value": "860x540"
       },
       {
         "name": "window-default",
-        "value": "1000x680"
+        "value": "1100x720"
       }
-    ],
-    "focus": {
-      "value": "2px solid {colors.bank-green}, inset −3px, radius 5px; on bank header use {colors.on-bank}",
-      "purpose": "所有可聚焦控件的键盘焦点环。"
-    },
-    "platform": "WPF / .NET Framework 4.8, Win7 SP1–Win11; 所有控件自绘模板，不依赖系统主题；TextFormattingMode=Display，UseLayoutRounding=True。"
+    ]
   },
   "components": [
     {
-      "name": "主按钮（一键清理）",
+      "name": "主按钮 Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "银行绿实底；全界面只给“一键清理”和空状态“开始扫描”。",
+      "description": "系统蓝实底，每页最多一个。",
       "html": "<button class=\"ds-btn-primary\">一键清理</button>",
-      "css": ".ds-btn-primary{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;background:#1F5A44;color:#fff;font-size:15px;font-weight:700;height:40px;padding:0 30px;border:0;border-radius:4px;cursor:pointer}.ds-btn-primary:hover{background:#174636}.ds-btn-primary:active{background:#103427}.ds-btn-primary:focus-visible{outline:2px solid #1F5A44;outline-offset:3px;}"
+      "css": ".ds-btn-primary{font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:14px;color:#fff;background:#0067C0;border:0;border-bottom:1px solid rgba(0,0,0,.08);border-radius:4px;height:32px;min-width:96px;padding:0 20px;cursor:pointer}.ds-btn-primary:hover{background:#1975C5}.ds-btn-primary:active{background:#3183CA;color:#E6F0F9}.ds-btn-primary:focus-visible{outline:2px solid #1B1B1B;outline-offset:3px;box-shadow:0 0 0 1px #fff}.ds-btn-primary:disabled{background:#E0E0E0;color:#5C5C5C;border:0;cursor:default}"
     },
     {
-      "name": "账户头按钮",
+      "name": "标准按钮 Secondary Button",
       "kind": "button",
-      "refersTo": "button-header",
-      "description": "深绿账户头上的实底与描边按钮（重新扫描 / 更新规则库）。",
-      "html": "<div class=\"ds-onbank\"><button class=\"ds-btn-header\">重新扫描</button><button class=\"ds-btn-header ds-btn-header-outline\">更新规则库</button></div>",
-      "css": ".ds-onbank{background:#1F5A44;padding:16px;display:flex;flex-direction:column;gap:8px;width:240px}.ds-btn-header{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;background:#F2F7F4;color:#1F5A44;border:1px solid #F2F7F4;font-size:14px;font-weight:700;height:34px;min-width:120px;padding:0 20px;border-radius:4px;cursor:pointer}.ds-btn-header:hover{background:#fff}.ds-btn-header:focus-visible{outline:2px solid #F2F7F4;outline-offset:3px}.ds-btn-header-outline{background:transparent;color:#F2F7F4;border-color:#C6DACF;font-weight:400}.ds-btn-header-outline:hover{background:#2C6D55}"
+      "refersTo": "button-secondary",
+      "description": "近白底浅描边，可带 16px 矢量图标。",
+      "html": "<button class=\"ds-btn-secondary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 8A5 5 0 1 1 11.5 4.5M13 2.5V5H10.5\"/></svg>重新扫描</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;gap:8px;font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:14px;color:#1B1B1B;background:#FBFBFB;border:1px solid #D1D1D1;border-radius:4px;height:32px;padding:0 14px;cursor:pointer}.ds-btn-secondary:hover{background:#F4F4F4}.ds-btn-secondary:active{background:#EFEFEF;color:#5C5C5C}.ds-btn-secondary:focus-visible{outline:2px solid #1B1B1B;outline-offset:3px}"
     },
     {
-      "name": "文字按钮",
+      "name": "危险操作按钮 Destructive (Secondary + Amber)",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "危险操作不用彩色实底：标准按钮配琥珀文字。",
+      "html": "<button class=\"ds-btn-danger\">直接删除</button>",
+      "css": ".ds-btn-danger{font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:14px;color:#8A5300;background:#FBFBFB;border:1px solid #D1D1D1;border-radius:4px;height:32px;padding:0 14px;cursor:pointer}.ds-btn-danger:hover{background:#F4F4F4}.ds-btn-danger:active{background:#EFEFEF}.ds-btn-danger:focus-visible{outline:2px solid #1B1B1B;outline-offset:3px}"
+    },
+    {
+      "name": "文字按钮 Link Button",
       "kind": "button",
       "refersTo": "button-link",
-      "description": "列表工具操作（勾选安全项 / 全不选）。",
-      "html": "<button class=\"ds-btn-link\">勾选安全项</button><button class=\"ds-btn-link\">全不选</button>",
-      "css": ".ds-btn-link{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;background:transparent;color:#1F5A44;font-size:13px;padding:4px 8px;border:0;border-radius:3px;cursor:pointer}.ds-btn-link:hover{background:#DCE9E2}.ds-btn-link:focus-visible{outline:2px solid #1F5A44;outline-offset:3px;}"
+      "description": "Win11 超链接按钮，蓝字，悬停浅灰叠加底。",
+      "html": "<button class=\"ds-btn-link\">看看最大的文件</button>",
+      "css": ".ds-btn-link{font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:14px;color:#005A9E;background:transparent;border:0;border-radius:4px;padding:5px 10px;cursor:pointer}.ds-btn-link:hover{background:rgba(0,0,0,.04)}.ds-btn-link:active{background:rgba(0,0,0,.024)}.ds-btn-link:focus-visible{outline:2px solid #1B1B1B;outline-offset:3px}"
     },
     {
-      "name": "账户头（余额 + 容量条）",
-      "kind": "custom",
-      "refersTo": "account-header",
-      "description": "一屏唯一的大数字：可用余额，下方三段容量条与图例。",
-      "html": "<header class=\"ds-account\"><div class=\"ds-account-line\"><b class=\"ds-drive\">C 盘</b><span class=\"ds-balance\">6.80 GB</span><span>可用</span><span>→ 清理后约 <b class=\"ds-num\">11.73 GB</b></span></div><div class=\"ds-cap\"><i style=\"flex:112.2;background:#9FB8AC\"></i><i style=\"flex:4.93;background:#F2C14E\"></i><i style=\"flex:6.8;background:#F2F7F4;margin:0\"></i></div><div class=\"ds-legend\"><span><i style=\"background:#9FB8AC\"></i>已用 112.20 GB</span><span><i style=\"background:#F2C14E\"></i>本次可释放 4.93 GB</span><span><i style=\"background:#F2F7F4\"></i>可用 6.80 GB</span></div></header>",
-      "css": ".ds-account{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;background:#1F5A44;color:#F2F7F4;padding:18px 28px 16px}.ds-account-line{display:flex;align-items:baseline;gap:10px;font-size:15px}.ds-drive{font-size:15px}.ds-balance{font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;font-size:34px;font-weight:700}.ds-num{font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;}.ds-cap{display:flex;height:12px;margin-top:10px;background:#2C6D55;border-radius:2px;overflow:hidden}.ds-cap i{margin-right:1px}.ds-legend{display:flex;gap:18px;margin-top:7px;font-size:12px;color:#C6DACF}.ds-legend i{display:inline-block;width:9px;height:9px;margin-right:6px}"
-    },
-    {
-      "name": "分类账目行",
+      "name": "左侧导航 Navigation",
       "kind": "nav",
-      "refersTo": "category-item",
-      "description": "左栏分类：名称、金额、按占比的 4px 细条；选中行接到清单纸面。",
-      "html": "<ul class=\"ds-ledger\"><li class=\"ds-ledger-item is-selected\"><div><span>全部</span><span class=\"ds-amt\">5.32 GB</span></div><div class=\"ds-ratio\"><i style=\"width:100%\"></i></div></li><li class=\"ds-ledger-item\"><div><span>Chrome 浏览器</span><span class=\"ds-amt\">1.18 GB</span></div><div class=\"ds-ratio\"><i style=\"width:22%\"></i></div></li></ul>",
-      "css": ".ds-ledger{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;list-style:none;margin:0;padding:10px 0 0;background:#E8EFEA;width:230px;font-size:14px;color:#1C2622}.ds-ledger-item{padding:10px 18px 10px 20px;cursor:pointer}.ds-ledger-item>div:first-child{display:flex;justify-content:space-between}.ds-ledger-item:hover{background:#EEF4F0}.ds-ledger-item.is-selected{background:#F7FAF8;font-weight:700}.ds-amt{font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;color:#4F5F57;font-weight:400}.ds-ratio{height:4px;margin-top:6px;background:#C9D8CF}.ds-ratio i{display:block;height:4px;background:#1F5A44}"
+      "refersTo": "nav-item",
+      "description": "选中项：叠加底 + 3×16 蓝竖条 + SemiBold；图标为矢量路径。",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-on\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 6H16M8 6V4H12V6M5.5 6L6.3 16H13.7L14.5 6M8.5 9V13.5M11.5 9V13.5\"/></svg>垃圾清理</a><a class=\"ds-nav-item\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 3H15A2 2 0 0 1 17 5V15A2 2 0 0 1 15 17H5A2 2 0 0 1 3 15V5A2 2 0 0 1 5 3ZM10 3V17M10 10H17M13.5 10V17\"/></svg>空间分析</a></nav>",
+      "css": ".ds-nav{width:196px;background:#F3F3F3;padding:6px;font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:14px;color:#1B1B1B}.ds-nav-item{position:relative;display:flex;align-items:center;gap:14px;height:38px;margin:2px 0;padding:0 12px 0 14px;border-radius:4px;cursor:pointer}.ds-nav-item:hover{background:rgba(0,0,0,.04)}.ds-nav-item.ds-on{background:rgba(0,0,0,.06);font-weight:600}.ds-nav-item.ds-on::before{content:'';position:absolute;left:0;top:11px;width:3px;height:16px;border-radius:1.5px;background:#0067C0}"
     },
     {
-      "name": "对账清单行",
-      "kind": "custom",
-      "refersTo": "statement-row",
-      "description": "勾选 + 名称/说明 + 右对齐金额列；风险项带“注意”标签和琥珀说明。",
-      "html": "<div class=\"ds-stmt\"><div class=\"ds-group\"><span>多媒体 <em>（1 项）</em></span><span class=\"ds-num\">310.0 MB</span></div><label class=\"ds-row\"><input type=\"checkbox\" class=\"ds-check\"><span class=\"ds-row-main\"><b>网站 Cookie</b><span class=\"ds-tag-warn\">注意</span><small>4 个文件</small><span class=\"ds-warn-text\">会退出大部分网站的登录。请先关闭浏览器。</span></span><span class=\"ds-row-amt\">18.0 MB</span></label><label class=\"ds-row\"><input type=\"checkbox\" class=\"ds-check\" checked><span class=\"ds-row-main\"><b>回收站</b><small>146 个文件</small></span><span class=\"ds-row-amt\">612.0 MB</span></label></div>",
-      "css": ".ds-stmt{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;background:#F7FAF8;color:#1C2622;font-size:14px}.ds-group{display:flex;justify-content:space-between;padding:16px 24px 6px 16px;font-size:13px;font-weight:700;color:#1F5A44}.ds-group em{font-style:normal;font-weight:400;color:#4F5F57}.ds-num{font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;}.ds-row{display:grid;grid-template-columns:40px 1fr 110px;align-items:start;padding:9px 24px 9px 16px;border-bottom:1px solid #E1EAE4;cursor:pointer}.ds-row:hover{background:#EEF4F0}.ds-row-main b{font-weight:600}.ds-row-main small{display:block;font-size:12px;color:#4F5F57;margin-top:2px}.ds-row-amt{font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;font-size:15px;text-align:right}.ds-tag-warn{margin-left:8px;padding:0 5px;font-size:12px;color:#8A5A12;background:#FFF4E0;border:1px solid #E2BE84;border-radius:2px}.ds-warn-text{display:block;margin-top:3px;color:#8A5A12;line-height:20px}.ds-check{appearance:none;width:18px;height:18px;margin:2px 0 0 5px;border:1.5px solid #4F5F57;border-radius:3px;background:#fff;cursor:pointer}.ds-check:hover{border-color:#1F5A44}.ds-check:checked{background:#1F5A44 url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'><path d='M4.5 9.5 8 13l6-7.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>\") center/18px no-repeat;border-color:#1F5A44}.ds-check:focus-visible{outline:2px solid #1F5A44;outline-offset:3px;}"
+      "name": "卡片 Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "白底、1px 描边、8px 圆角、无阴影，放在 #F9F9F9 内容层上。",
+      "html": "<div class=\"ds-layer\"><div class=\"ds-card\"><div class=\"ds-card-num\">11.90 GB <span>C 盘 可用</span></div><div class=\"ds-bar\"><i style=\"width:80%\"></i><b style=\"width:8%\"></b></div></div></div>",
+      "css": ".ds-layer{background:#F9F9F9;padding:16px;font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;color:#1B1B1B}.ds-card{background:#fff;border:1px solid #E5E5E5;border-radius:8px;padding:16px 24px 16px 20px}.ds-card-num{font-family:'Segoe UI',sans-serif;font-size:28px;font-weight:600}.ds-card-num span{font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:14px;font-weight:400;color:#5C5C5C}.ds-bar{display:flex;height:6px;border-radius:3px;background:#E3E3E3;overflow:hidden;margin-top:10px}.ds-bar i{background:#8A97A6}.ds-bar b{background:#0067C0}"
     },
     {
-      "name": "问题提示条",
-      "kind": "custom",
-      "refersTo": "notice-bar",
-      "description": "清单区顶部整宽琥珀提示，用于扫描失败、规则库更新失败。",
-      "html": "<div class=\"ds-notice\">规则库没有更新，继续使用当前版本（无法连接到远程服务器）。请检查网络后再试。</div>",
-      "css": ".ds-notice{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;background:#FFF4E0;border-bottom:1px solid #E2BE84;color:#8A5A12;padding:10px 24px;font-size:14px;line-height:20px}"
+      "name": "输入框 Text Field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "底部 1px 强描边线，获得焦点变 2px 系统蓝。",
+      "html": "<input class=\"ds-input\" placeholder=\"筛选：*.zip 或 >500mb\">",
+      "css": ".ds-input{font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:14px;color:#1B1B1B;background:#fff;border:1px solid #E5E5E5;border-bottom:1px solid #8A8A8A;border-radius:4px;height:32px;padding:0 10px;outline:none}.ds-input:hover{background:#FAFAFA}.ds-input:focus{background:#fff;border-bottom:2px solid #0067C0}"
     },
     {
-      "name": "结算栏",
+      "name": "开关 Switch",
       "kind": "custom",
-      "refersTo": "settlement-bar",
-      "description": "已选合计 + 隔开 48px 的唯一清理按钮。",
-      "html": "<footer class=\"ds-settle\"><div><div>已选 <span class=\"ds-num\">9</span> 项，共 <span class=\"ds-total\">4.93 GB</span></div><small>发现 14 项，共 5.4 GB。</small></div><button class=\"ds-btn-primary\">一键清理</button></footer>",
-      "css": ".ds-settle{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;display:flex;align-items:center;justify-content:space-between;gap:48px;background:#fff;border-top:1px solid #C9D8CF;padding:10px 24px 10px 28px;font-size:14px;color:#1C2622}.ds-settle small{display:block;font-size:12px;color:#4F5F57;margin-top:2px}.ds-num{font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;}.ds-total{font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;font-size:18px;font-weight:700;color:#1F5A44}.ds-btn-primary{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;background:#1F5A44;color:#fff;font-size:15px;font-weight:700;height:40px;padding:0 30px;border:0;border-radius:4px;cursor:pointer}.ds-btn-primary:hover{background:#174636}.ds-btn-primary:focus-visible{outline:2px solid #1F5A44;outline-offset:3px;}"
+      "refersTo": "switch-on",
+      "description": "Win11 开关 40×20，开为蓝轨道白点。",
+      "html": "<button class=\"ds-switch\" aria-pressed=\"true\"><span>已启用</span><i></i></button><button class=\"ds-switch\" aria-pressed=\"false\"><span>已禁用</span><i></i></button>",
+      "css": ".ds-switch{display:inline-flex;align-items:center;gap:12px;background:none;border:0;font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:13px;color:#5C5C5C;cursor:pointer}.ds-switch i{position:relative;width:40px;height:20px;box-sizing:border-box;border:1px solid #8A8A8A;border-radius:10px;background:#FDFDFD}.ds-switch i::after{content:'';position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:#5C5C5C}.ds-switch:hover i{background:#F3F3F3}.ds-switch[aria-pressed=true]{color:#1B1B1B}.ds-switch[aria-pressed=true] i{background:#0067C0;border-color:#0067C0}.ds-switch[aria-pressed=true]:hover i{background:#1975C5;border-color:#1975C5}.ds-switch[aria-pressed=true] i::after{left:auto;right:3px;background:#fff}.ds-switch:focus-visible{outline:2px solid #1B1B1B;outline-offset:3px}"
     },
     {
-      "name": "印章",
-      "kind": "custom",
-      "refersTo": "seal-stamp",
-      "description": "清理完成时落章确认入账；一屏只出现一次。",
-      "html": "<div class=\"ds-seal\"><div class=\"ds-seal-in\"><b>已清理</b><b class=\"ds-seal-amt\">5.10 GB</b><small>2026.12.14</small></div></div>",
-      "css": "@keyframes ds-stamp{from{opacity:0;transform:rotate(-11deg) scale(1.5)}to{opacity:.94;transform:rotate(-11deg) scale(1)}}.ds-seal{font-family:'Microsoft YaHei UI','Microsoft YaHei','Segoe UI',sans-serif;width:112px;height:112px;box-sizing:border-box;border:3px solid #C8322B;border-radius:50%;color:#C8322B;opacity:.94;transform:rotate(-11deg);animation:ds-stamp .3s cubic-bezier(.16,1,.3,1);padding:4px}.ds-seal-in{height:100%;box-sizing:border-box;border:1px solid #C8322B;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px}.ds-seal-amt{font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;font-size:18px}.ds-seal small{font-family:'Segoe UI','Microsoft YaHei UI',sans-serif;font-size:12px}"
+      "name": "标签与警示条 Tag / WarnBar",
+      "kind": "chip",
+      "refersTo": "tag-warn",
+      "description": "琥珀只表达警示；蓝浅底与中性灰标签表达信息。",
+      "html": "<div class=\"ds-warn\">这些项目需要你确认后才会清理。</div><span class=\"ds-tag ds-tag-warn\">建议保留</span><span class=\"ds-tag ds-tag-info\">自动更新</span><span class=\"ds-tag ds-tag-neutral\">程序已不存在</span>",
+      "css": ".ds-warn{font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:14px;color:#1B1B1B;background:#FFF4CE;border:1px solid #F2DCA0;border-radius:6px;padding:10px 14px;margin-bottom:8px}.ds-tag{display:inline-block;font-family:\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"Segoe UI\",sans-serif;font-size:12px;border-radius:10px;padding:1px 8px 2px;margin-right:8px}.ds-tag-warn{background:#FFF4CE;color:#8A5300}.ds-tag-info{background:#E5F0FA;color:#005A9E}.ds-tag-neutral{background:#F0F0F0;color:#5C5C5C}"
     }
   ],
   "narrative": {
-    "northStar": "存折对账单",
-    "overview": "C 盘是一个账户，可用空间是余额，每一项可清理的垃圾是一笔待入账的金额。界面照着银行存折和对账单来组织：顶部深银行绿的账户头报余额，左栏是按分类汇总的账目，右侧是逐笔列出的对账清单，金额在右侧对齐成一列；底部白色结算栏给出合计，最右端是唯一的清理操作。清理完成时，对账单右下角盖一枚红色印章确认入账。\n\n整体是平的、安静的、偏纸面的：浅绿灰底、1px 细线分隔、没有卡片和阴影，层级只靠字重、字号和颜色。它刻意不像常见电脑管家：没有蓝色渐变、没有大圆圈评分、没有满屏大绿按钮。信息密度中等，面向小白和懂行的人同一套界面：一个数字（余额）和一个按钮（一键清理）给小白，逐行金额和说明给懂行的人。\n\n所有控件模板都是自绘的，不依赖系统主题，Win7 与 Win11 上看起来一致。",
+    "northStar": "Windows 11 设置页",
+    "overview": "**Creative North Star: \"Windows 11 设置页\"**\n\nYCBox 看起来就是 Windows 自带的一个设置页：浅灰窗口底，左侧导航，右侧一层浅色内容区，上面放白色圆角卡片。用户选的就是这个品类标准，所以不追求品牌个性，追求\"像系统的一部分、一眼就会用\"。\n\n密度中等：页边距 32px，卡片之间 12px，列表行 10px 上下内边距。颜色几乎全是中性灰，系统蓝只在需要用户注意的那一处出现。所有控件都是自绘模板，不跟随系统主题，所以 Win7、Win10、Win11 上像素级一致。",
     "keyCharacteristics": [
-      "深银行绿账户头 + 浅绿灰纸面，1px 细线分隔，零阴影",
-      "所有金额用 Segoe UI 数字，右对齐成一列",
-      "唯一的危险操作（一键清理）在右下角，与其他按钮隔开",
-      "印章红只出现一次：清理完成的印章",
-      "琥珀色只表示“注意”，从不当装饰"
+      "三层底色：窗口 Mica 灰、内容层、白色卡片",
+      "一处蓝：主按钮、勾选/开、当前选中、进度与占比",
+      "警示只用琥珀色，危险操作从不用彩色实底",
+      "中文用微软雅黑 UI，数字用 Segoe UI",
+      "图标全部是矢量路径，不用图标字体"
     ],
     "rules": [
       {
-        "name": "The One Seal Rule",
-        "body": "印章红一个界面只出现一次，且只为“已经完成”盖章。不用于错误、警告、删除按钮或强调。",
+        "name": "The One Blue Rule",
+        "body": "蓝色只用于主按钮、勾选/开、当前选中、进度与占比。不用蓝色做装饰、标题、图标或背景块。",
         "section": "colors"
       },
       {
-        "name": "The Amber Means Caution Rule",
-        "body": "琥珀只表示“这一项有风险，请先读说明”。出错和网络失败也走琥珀提示条，不用红色。",
+        "name": "The One Primary Rule",
+        "body": "每页（及每个对话框）最多一个蓝色实底主按钮：一键清理 / 开始扫描 / 重新分析 / 移到回收站 / 关闭。其余操作用标准按钮或文字按钮。",
         "section": "colors"
       },
       {
-        "name": "The Flat Ledger Rule",
-        "body": "分区只靠底色切换（存折底 / 对账单纸 / 结算白）和 1px 细线，不加卡片和阴影。",
+        "name": "The Amber Warning Rule",
+        "body": "警示一律用琥珀色（文字 warn，底 warn-back）。危险操作（直接删除、删除启动项）从不使用彩色实底按钮，最多是标准按钮配琥珀文字，并且一定经过确认。",
         "section": "colors"
       },
       {
-        "name": "The Numbers In Segoe Rule",
-        "body": "任何大小、数量、日期都用 NumberFont 渲染；中文与数字混排时用 Run 切换字体，而不是整行换字体。",
+        "name": "The Number Font Rule",
+        "body": "所有大小、数量、百分比的数字都用数字字体（NumberFont），列表中的金额式数字右对齐。",
         "section": "typography"
       },
       {
-        "name": "The Weight Before Size Rule",
-        "body": "层级先用字重和颜色拉开，字号阶梯保持克制（12 / 13 / 14 / 15 / 16 / 22 / 34）。",
-        "section": "typography"
-      },
-      {
-        "name": "The No Shadow Rule",
-        "body": "不使用 DropShadowEffect；需要区分层级时换底色或加 1px 线。",
+        "name": "The Flat Card Rule",
+        "body": "卡片和底部操作栏不加阴影，只用描边；阴影留给浮层。",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do 新界面（启动项管理、AppData 分析）沿用三行骨架：深绿头部报“一个关键数字”，主体左栏汇总 + 右栏逐项明细，底部白色结算栏放唯一的执行按钮。",
-      "Do 把每个可量化的对象当作“一笔账”：名称在左、Segoe UI 数字右对齐成一列，分组有小计。",
-      "Do 用 4px 比例条表达占比（rule 轨道 + 银行绿填充），不用饼图或圆环。",
-      "Do 有风险的项目默认不勾选，并用琥珀“注意”标签 + 14px 说明文字讲清楚后果。",
-      "Do 所有控件自绘模板，并在 Win7 与 Win11 截图中保持一致；所有可聚焦控件挂 FocusRing。",
-      "Do 主按钮的禁用态保持可读：文字与底色的对比要让长辈也能看清这是“一键清理”。"
+      "Do 每个新控件都写自绘模板，颜色引用 App.xaml 里的画刷，不使用系统默认样式。",
+      "Do 图标用 `Path` 矢量路径（16 或 20px 线条，描边 1.3–1.4，圆头），描边绑定控件前景色。",
+      "Do 新页面沿用\"标题行 + 卡片 + 底部操作栏\"的骨架和 32px 页边距。",
+      "Do 数字用 NumberFont，列内右对齐。",
+      "Do 危险操作先弹确认对话框，并在文字里说明能否找回。"
     ],
     "donts": [
-      "Don't 使用蓝色渐变、大圆圈评分、满屏大绿按钮或“体检分数”式视觉。",
-      "Don't 加卡片阴影或 DropShadowEffect，分层只用底色和 1px 线。",
-      "Don't 把印章红用于错误、删除按钮或任何强调；把琥珀用于装饰。",
-      "Don't 在同一屏放第二个实底主按钮去执行删除类操作，也不要把危险操作和普通按钮挨在一起。",
-      "Don't 让正文低于 14px；12px 只给辅助标签。",
-      "Don't 只用图标表达关键操作，按钮必须有中文文字标签。"
+      "Don't 在主按钮、勾选/开、选中、进度与占比之外使用系统蓝。",
+      "Don't 在一个页面或对话框里放第二个蓝色主按钮。",
+      "Don't 给危险操作用红色或任何彩色实底按钮；警示只用琥珀色。",
+      "Don't 使用 Segoe MDL2 Assets 或 Segoe Fluent Icons 图标字体（Win7 没有），也不用字符或 emoji 充当图标。",
+      "Don't 跟随系统主题或依赖 Win10/11 专有效果（真 Mica、亚克力），否则 Win7 上外观会不同。",
+      "Don't 给卡片加阴影；阴影只给浮层和对话框。",
+      "Don't 把 treemap 配色用到界面控件上。"
     ]
   }
 }

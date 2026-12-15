@@ -1,150 +1,169 @@
 ---
 name: YCBox 电脑管家
-description: 把 C 盘当成一个账户来对账的 Windows 清理工具（WPF / .NET 4.8，Win7–Win11）
+description: 标准 Windows 11 设置风格的电脑管家，Win7 到 Win11 外观一致
 colors:
-  bank-green: "#1F5A44"
-  bank-green-deep: "#174636"
-  bank-green-pressed: "#103427"
-  bank-tint: "#DCE9E2"
-  passbook-ground: "#E8EFEA"
-  statement-paper: "#F7FAF8"
-  settlement-white: "#FFFFFF"
-  row-hover: "#EEF4F0"
-  ink: "#1C2622"
-  ink-soft: "#4F5F57"
-  rule: "#C9D8CF"
-  rule-soft: "#E1EAE4"
-  on-bank: "#F2F7F4"
-  on-bank-soft: "#C6DACF"
-  bar-track: "#2C6D55"
-  bar-used: "#9FB8AC"
-  bar-reclaim: "#F2C14E"
-  seal-red: "#C8322B"
-  warn-amber: "#8A5A12"
-  warn-back: "#FFF4E0"
-  warn-line: "#E2BE84"
+  mica: "#F3F3F3"
+  layer: "#F9F9F9"
+  card: "#FFFFFF"
+  card-stroke: "#E5E5E5"
+  divider: "#EBEBEB"
+  control-stroke: "#D1D1D1"
+  control-strong: "#8A8A8A"
+  control-fill: "#FBFBFB"
+  ink: "#1B1B1B"
+  ink-soft: "#5C5C5C"
+  accent: "#0067C0"
+  accent-hover: "#1975C5"
+  accent-pressed: "#3183CA"
+  accent-tint: "#E5F0FA"
+  accent-text: "#005A9E"
+  subtle-hover: "#0A000000"
+  subtle-selected: "#0F000000"
+  row-hover: "#F6F6F6"
+  warn: "#8A5300"
+  warn-back: "#FFF4CE"
+  warn-line: "#F2DCA0"
+  success: "#0F7B0F"
+  success-back: "#DFF6DD"
+  info-back: "#F3F6FA"
+  info-line: "#DCE4EE"
+  neutral-tag: "#F0F0F0"
+  bar-track: "#E3E3E3"
+  bar-used: "#8A97A6"
+  disabled-fill: "#E0E0E0"
+  scrim: "#4D000000"
 typography:
-  display:
-    fontFamily: "Segoe UI, Microsoft YaHei UI"
-    fontSize: "34px"
-    fontWeight: 700
-  headline:
+  page-title:
     fontFamily: "Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
-    fontSize: "22px"
-    fontWeight: 700
-  title:
+    fontSize: "26px"
+    fontWeight: 600
+  number-hero:
+    fontFamily: "Segoe UI, Microsoft YaHei UI"
+    fontSize: "28px"
+    fontWeight: 600
+  state-title:
+    fontFamily: "Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
+    fontSize: "20px"
+    fontWeight: 600
+  section-title:
     fontFamily: "Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
     fontSize: "16px"
-    fontWeight: 700
+    fontWeight: 600
   body:
     fontFamily: "Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: "22px"
-  amount:
-    fontFamily: "Segoe UI, Microsoft YaHei UI"
-    fontSize: "15px"
-    fontWeight: 400
-  group-label:
+  body-small:
     fontFamily: "Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
     fontSize: "13px"
-    fontWeight: 700
-  label:
+    fontWeight: 400
+    lineHeight: "20px"
+  caption:
     fontFamily: "Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
     fontSize: "12px"
     fontWeight: 400
+  number:
+    fontFamily: "Segoe UI, Microsoft YaHei UI"
+    fontSize: "14px"
+    fontWeight: 400
 rounded:
+  pill: "1.5px"
   bar: "2px"
-  box: "3px"
-  button: "4px"
-  seal: "56px"
+  control: "4px"
+  tooltip: "6px"
+  card: "8px"
+  tag: "10px"
 spacing:
-  hair: "4px"
+  xs: "4px"
   sm: "8px"
-  md: "16px"
-  lg: "24px"
-  gutter: "28px"
-  isolate: "48px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+  page: "32px"
 components:
   button-primary:
-    backgroundColor: "{colors.bank-green}"
-    textColor: "{colors.settlement-white}"
-    typography: "{typography.title}"
-    rounded: "{rounded.button}"
-    padding: "0 30px"
-    height: "40px"
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.card}"
+    typography: "{typography.body}"
+    rounded: "{rounded.control}"
+    padding: "0 20px"
+    height: "32px"
   button-primary-hover:
-    backgroundColor: "{colors.bank-green-deep}"
+    backgroundColor: "{colors.accent-hover}"
   button-primary-pressed:
-    backgroundColor: "{colors.bank-green-pressed}"
-  button-header:
-    backgroundColor: "{colors.on-bank}"
-    textColor: "{colors.bank-green}"
-    rounded: "{rounded.button}"
-    padding: "0 20px"
-    height: "34px"
-    width: "120px"
-  button-header-hover:
-    backgroundColor: "{colors.settlement-white}"
-  button-header-outline:
-    backgroundColor: "{colors.bank-green}"
-    textColor: "{colors.on-bank}"
-    rounded: "{rounded.button}"
-    padding: "0 20px"
-    height: "34px"
-  button-header-outline-hover:
-    backgroundColor: "{colors.bar-track}"
+    backgroundColor: "{colors.accent-pressed}"
+  button-primary-disabled:
+    backgroundColor: "{colors.disabled-fill}"
+    textColor: "{colors.ink-soft}"
+  button-primary-large:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.card}"
+    rounded: "{rounded.control}"
+    padding: "0 28px"
+    height: "36px"
+  button-secondary:
+    backgroundColor: "{colors.control-fill}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0 14px"
+    height: "32px"
   button-link:
-    textColor: "{colors.bank-green}"
-    rounded: "{rounded.box}"
-    padding: "4px 8px"
-  button-link-hover:
-    backgroundColor: "{colors.bank-tint}"
-  checkbox:
-    backgroundColor: "{colors.settlement-white}"
-    rounded: "{rounded.box}"
-    size: "18px"
+    textColor: "{colors.accent-text}"
+    rounded: "{rounded.control}"
+    padding: "5px 10px"
+  button-subtle:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "5px 10px"
+  nav-item:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0 12px 0 14px"
+    height: "38px"
+  nav-item-selected:
+    backgroundColor: "{colors.subtle-selected}"
+  card:
+    backgroundColor: "{colors.card}"
+    rounded: "{rounded.card}"
+  text-field:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
   checkbox-checked:
-    backgroundColor: "{colors.bank-green}"
-    textColor: "{colors.settlement-white}"
-  account-header:
-    backgroundColor: "{colors.bank-green}"
-    textColor: "{colors.on-bank}"
-    padding: "18px 28px 16px 28px"
-  capacity-bar:
-    backgroundColor: "{colors.bar-track}"
-    rounded: "{rounded.bar}"
-    height: "12px"
-  category-item:
-    textColor: "{colors.ink}"
-    padding: "10px 18px 10px 20px"
-  category-item-selected:
-    backgroundColor: "{colors.statement-paper}"
-  statement-row:
-    textColor: "{colors.ink}"
-    padding: "9px 24px 9px 16px"
-  statement-row-hover:
-    backgroundColor: "{colors.row-hover}"
+    backgroundColor: "{colors.accent}"
+    rounded: "{rounded.control}"
+    size: "20px"
+  switch-on:
+    backgroundColor: "{colors.accent}"
+    width: "40px"
+    height: "20px"
   tag-warn:
     backgroundColor: "{colors.warn-back}"
-    textColor: "{colors.warn-amber}"
-    typography: "{typography.label}"
-    rounded: "{rounded.bar}"
-    padding: "0 5px"
-  notice-bar:
+    textColor: "{colors.warn}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.tag}"
+    padding: "1px 8px 2px"
+  tag-info:
+    backgroundColor: "{colors.accent-tint}"
+    textColor: "{colors.accent-text}"
+    rounded: "{rounded.tag}"
+    padding: "1px 8px 2px"
+  tag-neutral:
+    backgroundColor: "{colors.neutral-tag}"
+    textColor: "{colors.ink-soft}"
+    rounded: "{rounded.tag}"
+    padding: "1px 8px 2px"
+  warn-bar:
     backgroundColor: "{colors.warn-back}"
-    textColor: "{colors.warn-amber}"
-    padding: "10px 24px"
-  settlement-bar:
-    backgroundColor: "{colors.settlement-white}"
-    textColor: "{colors.ink}"
-    padding: "10px 24px 10px 28px"
-  seal-stamp:
-    textColor: "{colors.seal-red}"
-    rounded: "{rounded.seal}"
-    size: "112px"
+    rounded: "{rounded.tooltip}"
+    padding: "10px 14px"
+  info-bar:
+    backgroundColor: "{colors.info-back}"
+    rounded: "{rounded.tooltip}"
+    padding: "10px 14px"
   progress-bar:
-    backgroundColor: "{colors.rule}"
+    backgroundColor: "{colors.disabled-fill}"
     rounded: "{rounded.bar}"
     height: "4px"
 ---
@@ -153,142 +172,154 @@ components:
 
 ## Overview
 
-**Creative North Star: "存折对账单"**
+**Creative North Star: "Windows 11 设置页"**
 
-C 盘是一个账户，可用空间是余额，每一项可清理的垃圾是一笔待入账的金额。界面照着银行存折和对账单来组织：顶部深银行绿的账户头报余额，左栏是按分类汇总的账目，右侧是逐笔列出的对账清单，金额在右侧对齐成一列；底部白色结算栏给出合计，最右端是唯一的清理操作。清理完成时，对账单右下角盖一枚红色印章确认入账。
+YCBox 看起来就是 Windows 自带的一个设置页：浅灰窗口底，左侧导航，右侧一层浅色内容区，上面放白色圆角卡片。用户选的就是这个品类标准，所以不追求品牌个性，追求"像系统的一部分、一眼就会用"。
 
-整体是平的、安静的、偏纸面的：浅绿灰底、1px 细线分隔、没有卡片和阴影，层级只靠字重、字号和颜色。它刻意不像常见电脑管家：没有蓝色渐变、没有大圆圈评分、没有满屏大绿按钮。信息密度中等，面向小白和懂行的人同一套界面：一个数字（余额）和一个按钮（一键清理）给小白，逐行金额和说明给懂行的人。
-
-所有控件模板都是自绘的，不依赖系统主题，Win7 与 Win11 上看起来一致。
+密度中等：页边距 32px，卡片之间 12px，列表行 10px 上下内边距。颜色几乎全是中性灰，系统蓝只在需要用户注意的那一处出现。所有控件都是自绘模板，不跟随系统主题，所以 Win7、Win10、Win11 上像素级一致。
 
 **Key Characteristics:**
-- 深银行绿账户头 + 浅绿灰纸面，1px 细线分隔，零阴影
-- 所有金额用 Segoe UI 数字，右对齐成一列
-- 唯一的危险操作（一键清理）在右下角，与其他按钮隔开
-- 印章红只出现一次：清理完成的印章
-- 琥珀色只表示“注意”，从不当装饰
+- 三层底色：窗口 Mica 灰、内容层、白色卡片
+- 一处蓝：主按钮、勾选/开、当前选中、进度与占比
+- 警示只用琥珀色，危险操作从不用彩色实底
+- 中文用微软雅黑 UI，数字用 Segoe UI
+- 图标全部是矢量路径，不用图标字体
 
 ## Colors
 
-银行绿与墨色主导、浅绿灰作纸面，红和琥珀各自只承担一个含义。
+中性灰为主体，单一系统蓝做强调，琥珀与绿色只承担状态语义。
 
 ### Primary
-- **银行绿 Bank Green**（bank-green）：账户头底色、主按钮、勾选框选中态、分类比例条、分组标题、结算栏合计金额、焦点环。是界面的“账户色”。
-- **深银行绿 / 按下绿**（bank-green-deep、bank-green-pressed）：仅用于主按钮的悬停与按下。
-- **银行绿浅染**（bank-tint）：文字按钮的悬停底。
+- **系统蓝 System Blue**（accent）：主按钮实底、勾选框与开关的"开"、导航和分类的 3px 选中竖条、页签下方选中线、进度条、容量条"本次可释放"段、文件树占比条、文本选中底。
+- **蓝悬停 / 蓝按下**（accent-hover / accent-pressed）：上述蓝色元素的悬停与按下态，越按越浅，与 Win11 一致。
+- **蓝浅底**（accent-tint）与 **链接蓝**（accent-text）：文字按钮、"自动更新"一类信息标签；蓝浅底上的文字必须用链接蓝而不是 accent。
 
-### Secondary
-- **账户头上的浅色**（on-bank、on-bank-soft）：深绿底上的正文与次要文字；on-bank 同时是容量条“可用”段和头部实底按钮的底色。
-- **容量条三色**（bar-track、bar-used、bar-reclaim）：轨道、已用、本次可释放。黄色 bar-reclaim 只在容量条和它的图例里出现，表示“这次能收回的部分”。
-
-### Tertiary
-- **印章红 Seal Red**（seal-red）：只用于清理完成的印章。
-- **琥珀 Warn Amber**（warn-amber，配 warn-back 底、warn-line 线）：风险项的“注意”标签与说明文字、顶部问题提示条。
+### Secondary（状态色）
+- **琥珀 Amber**（warn，配 warn-back / warn-line）：警示条、"建议保留"标签、"不能找回"等风险文字、"直接删除"按钮的文字色。
+- **成功绿**（success，配 success-back）：完成态的勾号圆、"多出 X GB"一类正向数字。只表达结果，不做按钮。
+- **说明底**（info-back / info-line）：中性说明条（InfoBar）。
 
 ### Neutral
-- **存折底 Passbook Ground**（passbook-ground）：窗口底色、左侧分类栏。
-- **对账单纸 Statement Paper**（statement-paper）：右侧清单区；也是分类栏选中行的底，让选中行“接”到清单上。
-- **结算白**（settlement-white）：底部结算栏、勾选框未选底。
-- **墨色 / 次墨**（ink、ink-soft）：正文 / 说明、计数、栏目标题、分类金额。
-- **分隔线**（rule、rule-soft）：面板之间、栏目标题下的线用 rule；清单行之间用更淡的 rule-soft。
-- **行悬停**（row-hover）：清单行和分类行的悬停底。
+- **Mica 灰**（mica）：窗口底、左侧导航底、对话框底部按钮带。
+- **内容层**（layer）：右侧内容区，左上 8px 圆角，盖在窗口底上。
+- **卡片白**（card）与 **卡片描边**（card-stroke）：卡片、浮层、底部操作栏。
+- **分隔线**（divider）：列表行之间、菜单分隔。
+- **控件描边 / 强描边**（control-stroke / control-strong）：标准按钮、下拉框边框；勾选框、开关、输入框底线。
+- **墨色 / 次要墨色**（ink / ink-soft）：正文与次要说明、列头、单位。
+- **透明叠加**（subtle-hover / subtle-selected）：导航、文字按钮、菜单项的悬停与选中底，用黑色低透明度叠加，任何底色上都成立。
+- **容量条**（bar-track / bar-used）：磁盘容量条轨道与已用段。
+
+### 空间分析配色（treemap，定义在 `Controls/SpacePalette.cs`）
+低饱和、白字对比度 ≥ 4.5 的七色循环：系统蓝 #005A9E、紫 #5B3FC4、绿 #0B6A0B、青 #025F63、洋红 #93278A、橙 #9C420B、石板灰 #4A5866；按类型着色时文件夹 #3B4652、其他 #555A60。颜色标记：红 #A4262C、橙 #7A4A00、绿 #2C6428、蓝 #2C5A92，标记色优先并向下级继承。这套色只用于 treemap 色块和文件树的分支色条，不进入界面控件。
 
 ### Named Rules
-**The One Seal Rule.** 印章红一个界面只出现一次，且只为“已经完成”盖章。不用于错误、警告、删除按钮或强调。
-**The Amber Means Caution Rule.** 琥珀只表示“这一项有风险，请先读说明”。出错和网络失败也走琥珀提示条，不用红色。
-**The Flat Ledger Rule.** 分区只靠底色切换（存折底 / 对账单纸 / 结算白）和 1px 细线，不加卡片和阴影。
+**The One Blue Rule.** 蓝色只用于主按钮、勾选/开、当前选中、进度与占比。不用蓝色做装饰、标题、图标或背景块。
+
+**The One Primary Rule.** 每页（及每个对话框）最多一个蓝色实底主按钮：一键清理 / 开始扫描 / 重新分析 / 移到回收站 / 关闭。其余操作用标准按钮或文字按钮。
+
+**The Amber Warning Rule.** 警示一律用琥珀色（文字 warn，底 warn-back）。危险操作（直接删除、删除启动项）从不使用彩色实底按钮，最多是标准按钮配琥珀文字，并且一定经过确认。
 
 ## Typography
 
-**正文字体：** Microsoft YaHei UI（回退 Microsoft YaHei、Segoe UI）
-**数字字体：** Segoe UI（回退 Microsoft YaHei UI）
+**界面字体：** Microsoft YaHei UI（回退 Microsoft YaHei、Segoe UI）
+**数字字体：** Segoe UI（回退 Microsoft YaHei UI），其数字等宽，一列大小能右对齐
+**等宽：** Consolas，仅用于扫描日志
 
-**Character:** 雅黑负责所有中文，Segoe UI 只负责数字与单位，它的数字本身等宽，一列金额天然对齐。两者都是 Win7 自带字体，不打包字体文件。窗口启用 Display 文字渲染与布局取整，保证老机器低分屏上的清晰度。
+**Character:** 系统字体，不加装饰；层级只靠字号和 SemiBold，不用颜色或大写区分。
 
 ### Hierarchy
-- **Display**（Segoe UI 粗体，34px）：账户头里的可用余额，一屏只有一个。
-- **Headline**（雅黑粗体，22px，居中）：空状态 / 进行中 / 完成状态的标题。
-- **Title**（雅黑粗体，16px）：清单区当前分类名；主按钮文字为 15px 粗体，头部按钮 14px 粗体。
-- **Body**（雅黑常规，14px，说明段行高 22px）：正文、分类名、清单项名（SemiBold）。正文不低于 14px。
-- **Amount**（Segoe UI 常规，15px，右对齐）：清单金额列。合计金额用 18px 粗体银行绿。
-- **Group label**（雅黑粗体，13px，银行绿）：清单里的分组标题及其小计。
-- **Label**（雅黑常规，12px，次墨）：栏目标题、文件数、图例、规则库版本、状态行、许可证署名。只用于辅助信息，不承载需要用户读懂才能操作的内容（风险说明是 14px）。
+- **页面标题**（SemiBold，26px）：每页左上角一个。
+- **大数字**（Segoe UI SemiBold，28px）：磁盘卡片的可用空间。
+- **状态标题 / 对话框标题**（SemiBold，20px）：空状态、扫描中、完成页、对话框标题；底部操作栏的已选大小也用 20px 数字。
+- **分组标题**（SemiBold，16px）：卡片内标题、选中分类名、确认框里的大小。
+- **正文**（Regular，14px，说明段行高 22px）：全局默认字号，按钮、导航、列表名称。
+- **小正文**（Regular，13px，行高 20–21px）：提示框、开关状态文字、列表里的建议说明、分组头。
+- **说明文字**（Regular，12px）：列头、路径、规则库信息、标签、图例、状态栏。
 
 ### Named Rules
-**The Numbers In Segoe Rule.** 任何大小、数量、日期都用 NumberFont 渲染；中文与数字混排时用 Run 切换字体，而不是整行换字体。
-**The Weight Before Size Rule.** 层级先用字重和颜色拉开，字号阶梯保持克制（12 / 13 / 14 / 15 / 16 / 22 / 34）。
+**The Number Font Rule.** 所有大小、数量、百分比的数字都用数字字体（NumberFont），列表中的金额式数字右对齐。
 
 ## Layout
 
-三行结构：账户头（自适应高）/ 主体（填满）/ 结算栏（自适应高）。主体左右两栏：分类账目固定 230px，对账清单占余下宽度。窗口默认 1000×680，最小 860×540（保证 1366×768 屏可用）；变窄时只有清单列收缩，金额列固定 110px 宽不动。
-
-间距节奏：外侧页边 28px（账户头、结算栏左侧），清单区内边 24px，分类栏内边 20px，行内纵向 9–10px，相关元素之间 8px，状态块与按钮之间 24px。危险操作与其左侧内容至少隔开 48px。
-
-清单行网格：勾选框列 40px | 名称与说明自适应 | 金额列 110px 右对齐。栏目标题“项目 / 可释放”与这三列对齐。
-
-状态面板（未扫描、扫描中、无可清理、全部清理完）在清单区内居中，宽度上限 460px（进度态固定 420px），标题 + 说明 + 至多一个按钮。
+- **窗口：** 默认 1100×720，最小 860×540。
+- **左侧导航：** 宽 208px；窗口宽度 < 1000px 时收成 56px 只显示图标（标签隐藏，改用提示框显示名称）。导航外边距 6px，顶部为应用图标 + "YCBox"，底部为 12px 许可说明。
+- **内容层：** 右侧，距窗口顶 8px，左上 8px 圆角、左上 1px 描边；空间分析全屏时取消圆角和边距，导航隐藏。
+- **页面骨架：** 标题行外边距 32/20/32/14，标题左、操作按钮右；内容区左右 32px；卡片之间 12px；页底若有主操作，放在通栏白色底部操作栏（上描边，内边距 32/12），左侧是汇总、右侧是唯一主按钮。
+- **间距节奏：** 4 / 8 / 12 / 16 / 24 / 32。按钮之间 8px；卡片内边距 16–24px；对话框内容 24px。
+- **空状态：** 居中，最大宽 420–460px，状态标题 + 说明 + 一个大号主按钮。
 
 ## Elevation & Depth
 
-完全平面，没有任何阴影。深度只靠三层底色表达：深绿账户头（最“重”）> 浅绿灰存折底（分类栏）> 对账单纸（清单区）/ 结算白（结算栏）。面板之间用 1px rule 线，行之间用 1px rule-soft 线。唯一“浮起”的元素是印章，它靠旋转 −11° 和压在清单之上（不响应点击）表现出盖上去的感觉，而不是靠投影。
+以色层表达层次（Mica 灰 → 内容层 → 白卡片），卡片本身不投影，只靠 1px 描边。阴影只出现在浮于界面之上的东西：下拉框弹出层、右键菜单、子菜单、提示框、对话框。
+
+### Shadow Vocabulary
+- **浮层阴影**（模糊 16、向下偏移 6、不透明度 0.16）：下拉弹出层、菜单、提示框、对话框。
+- **对话框遮罩**（scrim，30% 黑）：模态对话框背后整窗覆盖。
 
 ### Named Rules
-**The No Shadow Rule.** 不使用 DropShadowEffect；需要区分层级时换底色或加 1px 线。
+**The Flat Card Rule.** 卡片和底部操作栏不加阴影，只用描边；阴影留给浮层。
 
 ## Shapes
 
-小圆角、直边为主：按钮 4px，勾选框和文字按钮 3px，容量条、比例条、进度条和“注意”标签 2px。焦点环为外扩 3px、圆角 5px 的 2px 描边。唯一的圆形是印章（112px 正圆，3px 外圈 + 1px 内圈，内缩 4px）。比例条和图例方块是纯矩形色块，不加描边。
+- **控件 4px：** 按钮、输入框、下拉框、勾选框、导航项、菜单项、分类项。
+- **卡片 8px：** 卡片、浮层、对话框、内容层左上角；对话框底部按钮带只圆下两角。
+- **6px：** 信息条、提示框。
+- **10px 胶囊：** 标签；开关轨道为 10px 全圆。
+- **细条 1.5–3px：** 选中竖条（3×16）、页签下划线（16×3）、进度条（4px 高）、容量条（6px 高）、占比条（3–4px 高）。
+- **图标：** 20×20（导航）或 16×16（按钮内）矢量线条，描边 1.3–1.4，圆头圆角，颜色跟随所在控件的前景色。
 
 ## Components
 
 ### Buttons
-- **主按钮**（button-primary）：银行绿实底白字，40px 高，左右 30px，15px 粗体。全界面只用于“一键清理”和空状态的“开始扫描”。悬停变深、按下更深。禁用态目前为浅灰绿底配近白字（见 Do's and Don'ts）。
-- **账户头按钮**（button-header）：深绿底上的浅色实底按钮，34px 高、最小宽 120px，银行绿粗体字，悬停变纯白。用于“重新扫描”。
-- **账户头描边按钮**（button-header-outline）：透明底、on-bank-soft 1px 描边、常规字重，悬停底变 bar-track。用于“更新规则库”这类次要操作。
-- **文字按钮**（button-link）：13px 银行绿文字，无底，悬停出现 bank-tint 浅底。用于“勾选安全项 / 全不选”这类列表工具操作。
-- **焦点：** 所有可聚焦控件用 2px 银行绿外框（深绿底上换成 on-bank 色）。
+- **主按钮：** 系统蓝实底白字，高 32、左右 20、最小宽 96，底边 1px 暗线；悬停/按下变浅；禁用为 #E0E0E0 底、次要墨色字。**大号主按钮** 高 36、左右 28、SemiBold，用于页面级主操作和空状态。
+- **标准按钮：** 近白底 + 控件描边，高 32、左右 14；悬停 #F4F4F4，按下 #EFEFEF。可在文字前放 16px 矢量图标，间距 8。
+- **文字按钮：** 链接蓝文字，无底，悬停出现透明叠加底。**透明按钮** 同形但用墨色文字，用于工具栏次要操作（上一级、根目录）。
+- **焦点：** 键盘焦点为 Win11 双层框（外 2px 墨色、内 1px 白色，外扩 3px）。
 
-### Checkbox
-18px 方框、3px 圆角、1.5px 次墨描边、白底；选中为银行绿实底 + 白色圆头对勾（矢量 Path）；悬停描边变银行绿。点击区域是 28px 方格加整段标签文字，整行内容都可点。
+### Navigation
+- **导航项：** 高 38，圆角 4，图标 20 + 标签间距 14；悬停透明叠加底，选中加深叠加底 + 左侧 3×16 蓝色竖条 + SemiBold。
+- **分类项**（垃圾清理分类栏）、**下拉选项**：与导航项同一种选中样式。
+- **页签**（启动项分类）：次要墨色文字，选中变墨色 SemiBold，下方居中 16×3 蓝线。
 
-### Account Header（账户头）
-深银行绿整宽条带。左侧一行：盘符（15px 粗体）+ 余额（Display）+ “可用”，以及“→ 清理后约 X”或“清理前 X，入账 +Y”；下方 12px 高容量条（已用 / 本次可释放 / 可用三段，段间 1px 缝），再下一行 9px 方块图例。右侧竖排头部按钮与规则库版本。
+### Cards / Containers
+- **卡片：** 白底、1px 卡片描边、8px 圆角、无阴影；内边距按内容 16–24px，列表卡片内边距 0。
+- **底部操作栏：** 通栏白底，仅上描边。
 
-### Category Ledger（分类账目）
-左栏 ListBox。每行：名称（超长省略）+ 右侧次墨金额，下方 4px 高的比例条（rule 轨道上叠银行绿，长度按该类大小占比）。悬停为 row-hover，选中为对账单纸底 + 粗体，视觉上与右侧清单连成一体。栏底固定放规则库和引擎的许可证署名（12px）。
+### Lists
+- **清单行：** 不做选中高亮（勾选框或开关才是操作），行间 1px 分隔线，内边距 16/10/20/10，悬停 #F6F6F6。名称 SemiBold，下面 12px 次要说明，大小数字右对齐。
+- **占比条：** 浅灰 #EDEDED 轨道 + 系统蓝填充。
 
-### Statement List（对账清单）
-顶部：分类名（16px 粗体）+ “N 项” + 右侧文字按钮；其下 12px 栏目标题“项目 / 可释放”，底边 1px rule。分组标题为 13px 粗体银行绿，右侧是该组小计。每行：勾选框 + 名称（SemiBold）+ 可选“注意”标签 + 12px 文件数；风险项再加一段 14px 琥珀说明；金额列右对齐。行间 1px rule-soft，悬停 row-hover，没有选中高亮，勾选框才是操作。
+### Inputs / Fields
+- **输入框：** 白底、卡片描边、4px 圆角，底部 1px 强描边线；获得焦点时底线变 2px 系统蓝。
+- **下拉框：** 外观同标准按钮，右侧 9px 折线箭头；弹出层为白色 8px 圆角浮层。
+- **勾选框：** 20px、4px 圆角、强描边；选中为蓝实底白勾。
+- **开关：** Win11 开关 40×20，关为描边轨道 + 灰色圆点，开为蓝轨道 + 白点；左侧 13px 状态文字。用按钮实现：先确认，失败不翻转。
 
-### Warn Tag & Notice Bar（注意标签与提示条）
-“注意”标签：warn-back 底、warn-line 1px 边、2px 圆角、12px 琥珀字。提示条：清单区最上方整宽，warn-back 底、底边 1px warn-line、14px 琥珀字，任何阶段都可出现（扫描失败、规则库更新失败）。
+### Feedback
+- **信息条：** 警示条琥珀底 + 琥珀线，说明条浅蓝灰底；6px 圆角，内边距 14/10。
+- **标签：** 10px 胶囊，12px 字。琥珀（需确认 / 建议保留）、蓝浅底（自动更新）、中性灰（程序已不存在）。
+- **进度条：** 4px 高，#E0E0E0 轨道；确定进度从左填满，不确定时一段 96px 蓝色来回滑动（1.4s，正弦缓动）。
+- **右键菜单：** 白色 8px 圆角浮层，最小宽 200；菜单项高 32、左侧 32px 勾选列、右侧快捷键与下级箭头；悬停透明叠加底。
+- **提示框：** #F9F9F9 底、6px 圆角、13px 字、最大宽 460。
+- **滚动条：** 12px 宽轨道内 6px 宽灰色滑块，无箭头；不显示横向滚动条。
 
-### Settlement Bar（结算栏）
-白底，顶部 1px rule。左侧“已选 N 项，共 X”（X 为 18px 粗体银行绿数字）+ 12px 状态行；右端隔开 48px 的主按钮“一键清理”。
-
-### Seal Stamp（印章）
-清理完成后盖在清单区右下角、紧挨“一键清理”上方：112px 双圈红色圆章，旋转 −11°，内容为“已清理 / 金额 / 日期”。出现动画：0.12s 淡入到 0.94 不透明度，同时 0.3s 从 1.5 倍缩到 1 倍（指数缓出，Exponent 6），像一次落章。不可点击，离开完成态时立即消失。
-
-### Progress Bar
-4px 高 rule 轨道，一段 96px 银行绿滑块以 1.4s 正弦缓动来回扫过。只用于不确定进度（扫描中 / 清理中），配合 Headline 标题和一行省略的状态文字。
-
-### Scrollbar
-12px 宽，只有滑块、无箭头与轨道：rule 色 4px 圆角，悬停 bar-used 色，拖动时次墨。横向滚动条一律隐藏。
+### Dialogs
+模态对话框：整窗 30% 黑遮罩，白色 8px 圆角卡片、浮层阴影，最大宽 540（日志 720）。内容区内边距 24/22/24/20，20px 标题；底部按钮带为 Mica 灰底 + 上描边，内边距 24，按钮间距 8。删除确认框三个按钮等宽：主操作（移到回收站）最左，危险操作是标准按钮配琥珀文字，取消最右；只读对话框（扫描日志）按钮右对齐，主按钮"关闭"同样放在最前（左），"复制全部"在后。
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** 新界面（启动项管理、AppData 分析）沿用三行骨架：深绿头部报“一个关键数字”，主体左栏汇总 + 右栏逐项明细，底部白色结算栏放唯一的执行按钮。
-- **Do** 把每个可量化的对象当作“一笔账”：名称在左、Segoe UI 数字右对齐成一列，分组有小计。
-- **Do** 用 4px 比例条表达占比（rule 轨道 + 银行绿填充），不用饼图或圆环。
-- **Do** 有风险的项目默认不勾选，并用琥珀“注意”标签 + 14px 说明文字讲清楚后果。
-- **Do** 所有控件自绘模板，并在 Win7 与 Win11 截图中保持一致；所有可聚焦控件挂 FocusRing。
-- **Do** 主按钮的禁用态保持可读：文字与底色的对比要让长辈也能看清这是“一键清理”。
+- **Do** 每个新控件都写自绘模板，颜色引用 App.xaml 里的画刷，不使用系统默认样式。
+- **Do** 图标用 `Path` 矢量路径（16 或 20px 线条，描边 1.3–1.4，圆头），描边绑定控件前景色。
+- **Do** 新页面沿用"标题行 + 卡片 + 底部操作栏"的骨架和 32px 页边距。
+- **Do** 数字用 NumberFont，列内右对齐。
+- **Do** 危险操作先弹确认对话框，并在文字里说明能否找回。
 
 ### Don't:
-- **Don't** 使用蓝色渐变、大圆圈评分、满屏大绿按钮或“体检分数”式视觉。
-- **Don't** 加卡片阴影或 DropShadowEffect，分层只用底色和 1px 线。
-- **Don't** 把印章红用于错误、删除按钮或任何强调；把琥珀用于装饰。
-- **Don't** 在同一屏放第二个实底主按钮去执行删除类操作，也不要把危险操作和普通按钮挨在一起。
-- **Don't** 让正文低于 14px；12px 只给辅助标签。
-- **Don't** 只用图标表达关键操作，按钮必须有中文文字标签。
+- **Don't** 在主按钮、勾选/开、选中、进度与占比之外使用系统蓝。
+- **Don't** 在一个页面或对话框里放第二个蓝色主按钮。
+- **Don't** 给危险操作用红色或任何彩色实底按钮；警示只用琥珀色。
+- **Don't** 使用 Segoe MDL2 Assets 或 Segoe Fluent Icons 图标字体（Win7 没有），也不用字符或 emoji 充当图标。
+- **Don't** 跟随系统主题或依赖 Win10/11 专有效果（真 Mica、亚克力），否则 Win7 上外观会不同。
+- **Don't** 给卡片加阴影；阴影只给浮层和对话框。
+- **Don't** 把 treemap 配色用到界面控件上。

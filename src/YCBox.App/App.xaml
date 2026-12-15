@@ -53,7 +53,6 @@
         <FontFamily x:Key="NumberFont">Segoe UI, Microsoft YaHei UI</FontFamily>
         <!-- 图标：Win10/11 自带的 Segoe MDL2 Assets 不在 Win7 上，所以图标都用矢量路径画 -->
 
-        <DropShadowEffect x:Key="CardShadow" BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.05" />
         <DropShadowEffect x:Key="FlyoutShadow" BlurRadius="16" ShadowDepth="6" Direction="270" Opacity="0.16" />
 
         <!-- 键盘焦点：Win11 的双层焦点框（外黑内白） -->
