@@ -205,6 +205,56 @@ namespace YCBox.Core.Tests
             }
         }
 
+        /// <summary>
+        /// 真的搬一次个人文件夹“音乐”。会改当前用户的设置，所以只在云端的临时测试机上跑（CI=true）。
+        /// </summary>
+        [Fact]
+        public async Task KnownFolder_Music_MoveRepairAndBack()
+        {
+            if (Environment.GetEnvironmentVariable("CI") != "true")
+                return;
+            var source = KnownFolders.Music.CurrentPath;
+            Assert.NotNull(source);
+            Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, "song.txt"), "la");
+            using (var temp = new TempDirectory())
+            {
+                var root = Path.Combine(temp.Path, "YCBoxMoving");
+                var target = MoveRules.TargetFor(source, root);
+                var record = await MoveEngine.MoveAsync(source, target, root, MoveKind.Personal, KnownFolders.Music, false, null, CancellationToken.None);
+                try
+                {
+                    Assert.Equal(target, KnownFolders.Music.CurrentPath, StringComparer.OrdinalIgnoreCase);
+                    // 旧路径留着链接，快速访问等地方不会“位置不可用”
+                    Assert.Equal(target, Junction.GetTarget(source), StringComparer.OrdinalIgnoreCase);
+                    Assert.Equal("la", File.ReadAllText(Path.Combine(source, "song.txt")));
+                    // 新位置显示中文名：desktop.ini + 文件夹只读属性
+                    Assert.Contains("LocalizedResourceName", File.ReadAllText(Path.Combine(target, "desktop.ini")));
+                    Assert.True((File.GetAttributes(target) & FileAttributes.ReadOnly) != 0);
+                    // 备份不再冒充“音乐”
+                    Assert.True(record.HasBackup);
+                    Assert.True((File.GetAttributes(record.Backup) & (FileAttributes.ReadOnly | FileAttributes.System)) == 0);
+                    Assert.Equal(MoveHealth.Ok, MoveEngine.Inspect(record));
+
+                    // 旧版本搬出来的样子：旧路径没有链接 → 提示修复 → 修好
+                    Junction.Remove(source);
+                    Assert.Equal(MoveHealth.LinkMissing, MoveEngine.Inspect(record));
+                    await MoveEngine.RepairAsync(record, null, CancellationToken.None);
+                    Assert.Equal(MoveHealth.Ok, MoveEngine.Inspect(record));
+                }
+                finally
+                {
+                    await MoveEngine.MoveBackAsync(record, null, CancellationToken.None);
+                }
+                Assert.Equal(source, KnownFolders.Music.CurrentPath, StringComparer.OrdinalIgnoreCase);
+                Assert.Null(Junction.GetTarget(source));
+                Assert.Equal("la", File.ReadAllText(Path.Combine(source, "song.txt")));
+                Assert.True((File.GetAttributes(source) & FileAttributes.ReadOnly) != 0);
+                Assert.False(Directory.Exists(target));
+                Assert.False(Directory.Exists(record.Backup));
+            }
+        }
+
         [Fact]
         public void Store_And_Settings_RoundTrip()
         {

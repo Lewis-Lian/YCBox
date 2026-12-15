@@ -76,6 +76,8 @@ namespace YCBox.App.ViewModels
                 {
                     case MoveHealth.Ok: return "正常";
                     case MoveHealth.LinkReplaced: return "软件更新时重建了原来的文件夹，新文件写回了 " + MovingViewModel.DriveOf(Record.Source) + " 盘。点“修复”把新文件并过去。";
+                    case MoveHealth.LinkMissing when Record.IsKnownFolder:
+                        return "旧位置 " + Record.Source + " 打不开了（快速访问等地方会提示“位置不可用”）。点“修复”在旧位置建一个通往新位置的链接。";
                     case MoveHealth.LinkMissing: return "原位置的链接不见了，文件还在 " + drive + " 盘。点“修复”重新建立链接。";
                     case MoveHealth.LinkWrong: return "原位置的链接指到了别的地方。点“修复”改回来。";
                     case MoveHealth.TargetMissing:

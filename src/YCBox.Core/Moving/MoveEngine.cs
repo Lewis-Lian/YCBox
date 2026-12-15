@@ -172,16 +172,24 @@ namespace YCBox.Core.Moving
                 throw Wrap(ex, null);
             }
 
+            KnownFolders.EnsureShellLook(known, target);
+
             // 旧文件夹改名成备份；改不了（资源管理器正开着）就原样留着，作为备份
             progress?.Report(new MoveProgress("正在整理原来的文件夹…"));
             var backup = Unique(source + BackupSuffix);
             try
             {
                 Directory.Move(source, backup);
+                KnownFolders.PlainLook(backup);
+                // 旧路径留一个链接：快速访问、库和记着旧路径的软件照样能打开，不会提示“位置不可用”
+                LinkOldPath(source, target);
             }
             catch (Exception)
             {
-                backup = source;
+                if (!Directory.Exists(source) && Directory.Exists(backup))
+                    LinkOldPath(source, target);
+                else
+                    backup = source;
             }
 
             WriteReadme(root);
@@ -202,6 +210,20 @@ namespace YCBox.Core.Moving
             return record;
         }
 
+        private static void LinkOldPath(string source, string target)
+        {
+            try
+            {
+                if (!Directory.Exists(source) && !File.Exists(source))
+                    Junction.Create(source, target);
+                KnownFolders.Refresh(source);
+            }
+            catch (Exception)
+            {
+                // 建不了链接不影响个人文件夹本身（新位置已经生效）
+            }
+        }
+
         // ---------------- 检查 ----------------
 
         public static MoveHealth Inspect(MoveRecord record)
@@ -213,7 +235,15 @@ namespace YCBox.Core.Moving
                     var current = KnownFolders.GetPath(record.KnownId);
                     if (!Same(current, record.Target))
                         return MoveHealth.Changed;
-                    return Directory.Exists(record.Target) ? MoveHealth.Ok : MoveHealth.TargetMissing;
+                    if (!Directory.Exists(record.Target))
+                        return MoveHealth.TargetMissing;
+                    // 旧路径要么还是原来的文件夹（当时没能改名），要么是指向新位置的链接
+                    if (Same(record.Backup, record.Source))
+                        return MoveHealth.Ok;
+                    var old = Junction.GetTarget(record.Source);
+                    if (old == null)
+                        return Directory.Exists(record.Source) ? MoveHealth.Ok : MoveHealth.LinkMissing;
+                    return Same(old, record.Target) ? MoveHealth.Ok : MoveHealth.LinkWrong;
                 }
 
                 var link = Junction.GetTarget(record.Source);
@@ -269,6 +299,8 @@ namespace YCBox.Core.Moving
             progress?.Report(new MoveProgress("正在恢复原来的位置…"));
             if (record.IsKnownFolder)
             {
+                if (Junction.IsJunction(source))
+                    Junction.Remove(source);
                 // 原位置可能还留着旧文件夹（当时没能改名）：它是过时的备份
                 if (Directory.Exists(source))
                 {
@@ -282,6 +314,9 @@ namespace YCBox.Core.Moving
                 }
                 Directory.Move(temp, source);
                 KnownFolders.SetPath(record.KnownId, source);
+                var known = KnownFolders.ById(record.KnownId);
+                if (known != null)
+                    KnownFolders.EnsureShellLook(known, source);
             }
             else
             {
@@ -317,6 +352,16 @@ namespace YCBox.Core.Moving
                 case MoveHealth.LinkMissing:
                     Directory.CreateDirectory(Path.GetDirectoryName(record.Source));
                     Junction.Create(record.Source, record.Target);
+                    if (record.IsKnownFolder)
+                    {
+                        // 早期版本搬的个人文件夹：补上中文名，备份不再冒充原文件夹
+                        var folder = KnownFolders.ById(record.KnownId);
+                        if (folder != null)
+                            KnownFolders.EnsureShellLook(folder, record.Target);
+                        if (record.HasBackup)
+                            KnownFolders.PlainLook(record.Backup);
+                        KnownFolders.Refresh(record.Source);
+                    }
                     break;
                 case MoveHealth.LinkWrong:
                     Junction.Remove(record.Source);
@@ -385,7 +430,12 @@ namespace YCBox.Core.Moving
                 throw Locked(record.Backup, "恢复");
             }
             if (record.IsKnownFolder)
+            {
                 KnownFolders.SetPath(record.KnownId, record.Source);
+                var known = KnownFolders.ById(record.KnownId);
+                if (known != null)
+                    KnownFolders.EnsureShellLook(known, record.Source);
+            }
         });
 
         /// <summary>删除原位置的备份，腾出空间。</summary>

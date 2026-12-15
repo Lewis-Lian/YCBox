@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:YCBox.App.Infrastructure"
         xmlns:controls="clr-namespace:YCBox.App.Controls"
-        Title="YCBox" Width="1000" Height="680" MinWidth="860" MinHeight="540"
+        Title="YCBox" Icon="Assets/ycbox.ico" Width="1000" Height="680" MinWidth="860" MinHeight="540"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource GroundBrush}" Foreground="{StaticResource InkBrush}"
         FontFamily="{StaticResource UiFont}" FontSize="14"
@@ -1260,7 +1260,10 @@
                                Text="默认不勾选：先保留备份，确认软件用着正常后再到“搬家”页删除。每次搬家时也可以单独选择。" />
 
                     <Border BorderBrush="{StaticResource RuleSoftBrush}" BorderThickness="0,1,0,0" Margin="0,20,0,0" Padding="0,12,0,0">
-                        <TextBlock Text="{Binding VersionText}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="Assets/logo.png" Width="28" Height="28" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock Text="{Binding VersionText}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Border>
                     <Button x:Name="SettingsCloseButton" Content="完成" Command="{Binding CloseCommand}" Style="{StaticResource PrimaryButton}"
                             Height="36" FontSize="14" Padding="28,0" HorizontalAlignment="Right" Margin="0,16,0,0" />
