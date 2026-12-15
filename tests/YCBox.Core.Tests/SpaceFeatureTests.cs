@@ -133,7 +133,7 @@ namespace YCBox.Core.Tests
 
             writer = new StringWriter();
             SpaceReport.WriteCsv(writer, root, SpaceFilter.Empty);
-            Assert.Contains(writer.ToString(), "\"X:\\root\\downloads\\Big Report.pdf\"".Replace("\"", "") );
+            Assert.Contains(@"X:\root\downloads\Big Report.pdf,200,1,文件,2026-03-01", writer.ToString());
             Assert.Contains(",红色", writer.ToString());
         }
 
