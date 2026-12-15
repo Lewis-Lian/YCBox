@@ -380,7 +380,9 @@
                                 <Rectangle Grid.Column="1" Fill="{StaticResource AccentBrush}" />
                             </Grid>
                         </Border>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <!-- 高级视图里清单要多占地方，图例收起 -->
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                                    Visibility="{Binding ShowList, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}">
                             <Rectangle Width="8" Height="8" RadiusX="2" RadiusY="2" Fill="{StaticResource BarUsedBrush}" VerticalAlignment="Center" />
                             <TextBlock Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}">
                                 <Run Text="已用 " /><Run Text="{Binding UsedText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" />
@@ -668,7 +670,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Style="{StaticResource PageTitle}" Text="空间分析" Margin="0,0,24,0" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                    <ComboBox ItemsSource="{Binding Locations}" SelectedItem="{Binding Location}" Height="32" Width="260"
+                    <ComboBox ItemsSource="{Binding Locations}" SelectedItem="{Binding Location}" Height="32" Width="310"
                               AutomationProperties.Name="分析位置"
                               IsEnabled="{Binding IsScanning, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
                     <Button Content="选择文件夹…" Command="{Binding ChooseFolderCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
@@ -718,7 +720,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="M 0,0 L 4,4 L 0,8" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.2" Margin="2,0,2,0"
                                       VerticalAlignment="Center" Width="5" Height="8" />
-                                <Button Content="{Binding Name}" Style="{StaticResource SubtleButton}" Padding="6,4" FontSize="16" FontWeight="SemiBold"
+                                <Button Content="{Binding Name}" Style="{StaticResource SubtleButton}" Padding="6,4" FontWeight="SemiBold"
                                         Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         CommandParameter="{Binding}" />
                             </StackPanel>
@@ -1087,8 +1089,7 @@
                     </Grid>
                     <StackPanel Grid.Column="1">
                         <TextBlock TextWrapping="Wrap">
-                            <Run Text="开机自动运行 " /><Run Text="{Binding EnabledText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" FontWeight="SemiBold" /><Run
-                                 Text=" 项，已禁用 " /><Run Text="{Binding DisabledCount, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" FontWeight="SemiBold" /><Run Text=" 项" />
+                            <Run Text="开机自动运行 " /><Run Text="{Binding EnabledText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" FontWeight="SemiBold" /><Run Text=" 项" />
                             <Run Text="{Binding BootText, Mode=OneWay, StringFormat='· 上次开机用时 {0} 秒', TargetNullValue=''}" ToolTip="{Binding BootWhenText}" />
                         </TextBlock>
                         <TextBlock Text="{Binding StatusText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
