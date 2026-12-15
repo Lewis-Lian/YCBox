@@ -51,5 +51,14 @@ namespace YCBox.App.ViewModels
         }
 
         public double RestRatio => 1 - Ratio;
+
+        private bool _isSelected;
+
+        /// <summary>分类栏里是否选中（由 MainViewModel 维护，保证列表重建后选中项仍然显示）。</summary>
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set => SetProperty(ref _isSelected, value);
+        }
     }
 }

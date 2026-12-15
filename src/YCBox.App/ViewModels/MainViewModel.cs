@@ -237,13 +237,19 @@ namespace YCBox.App.ViewModels
             get => _selectedCategory;
             set
             {
-                if (SetProperty(ref _selectedCategory, value ?? _all))
-                    ItemsView.Refresh();
-                // 列表清空时控件会把选中项设成 null；改回“全部”后要另外通知一次，否则分类栏没有选中项
+                // 列表清空时控件会把选中项设成 null，这时保持原来的选中项
                 if (value == null)
-                    System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(
-                        new Action(() => OnPropertyChanged(nameof(SelectedCategory))));
+                    return;
+                if (SetProperty(ref _selectedCategory, value))
+                    ItemsView.Refresh();
+                MarkSelectedCategory();
             }
+        }
+
+        private void MarkSelectedCategory()
+        {
+            foreach (var c in Categories)
+                c.IsSelected = ReferenceEquals(c, _selectedCategory);
         }
 
         public int SelectedCount => Items.Count(i => i.IsSelected);
@@ -342,6 +348,7 @@ namespace YCBox.App.ViewModels
 
             _selectedCategory = Categories.FirstOrDefault(c => c.Filter == previous) ?? _all;
             OnPropertyChanged(nameof(SelectedCategory));
+            MarkSelectedCategory();
             ItemsView.Refresh();
             OnPropertyChanged(nameof(HasItems));
             RaiseViewChanged();

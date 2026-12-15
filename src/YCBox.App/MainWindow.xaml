@@ -553,12 +553,16 @@
                     </Grid.ColumnDefinitions>
 
                     <ListBox Grid.Column="0" Width="200" Margin="-4,0,12,0" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
-                             ItemContainerStyle="{StaticResource CategoryItem}"
                              Background="Transparent" BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              Visibility="{Binding ShowRail, Converter={StaticResource BoolToVisibility}}"
                              IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}"
                              AutomationProperties.Name="垃圾分类">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource CategoryItem}">
+                                <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=OneWay}" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Grid>
