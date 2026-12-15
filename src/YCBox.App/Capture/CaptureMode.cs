@@ -98,6 +98,12 @@ namespace YCBox.App.Capture
             var local = Find(appData, "Local");
             await Shot("space-drill", 1000, 680, () => space.ShowPreview(null, appData, local, false, false, null));
             await Shot("space-largest", 1000, 680, () => space.ShowPreview(null, tree.Root, null, true, false, null));
+            await Shot("space-fast-scanning", 1000, 680, () => space.ShowPreview(null, null, null, false, true,
+                "快速模式：正在读取文件总表 62%\n已读到 1,204,551 条记录", fraction: 0.62));
+            var jianying = Find(local, "JianyingPro");
+            await Shot("space-confirm", 1000, 680, () => space.ShowPreview(null, local, jianying, false, false, null, confirm: true));
+            await Shot("space-confirm-min", 860, 540, () => space.ShowPreview(null, local, jianying, false, false, null, confirm: true));
+            await Shot("space-blocked", 1000, 680, () => space.ShowPreview(null, tree.Root, Find(tree.Root, "Program Files"), false, false, null));
             await Shot("space-min", 860, 540, () => { space.ShowLargest = false; space.ShowPreview(null, tree.Root, Find(tree.Root, "Windows"), false, false, null); });
 
             window.Close();

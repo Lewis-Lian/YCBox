@@ -60,6 +60,7 @@ namespace YCBox.App.ViewModels
             DriveName = SystemDriveRoot().TrimEnd('\\', ':') + " 盘";
             RefreshDrive();
             RefreshRuleInfo();
+            Space.DiskChanged += (_, __) => RefreshDrive();
         }
 
         private bool _isSpaceTab;

@@ -38,6 +38,8 @@ namespace YCBox.Core.Space
         public long Files { get; internal set; }
         public long Bytes { get; internal set; }
         public string Current { get; internal set; }
+        /// <summary>快速扫描时的进度（0~1）；普通扫描不知道总量，为 null。</summary>
+        public double? Fraction { get; internal set; }
     }
 
     public sealed class SpaceScanResult
@@ -46,6 +48,8 @@ namespace YCBox.Core.Space
         public long Files { get; internal set; }
         public int DeniedFolders { get; internal set; }
         public TimeSpan Elapsed { get; internal set; }
+        /// <summary>用快速方式（直接读 NTFS 文件总表）扫描的。</summary>
+        public bool UsedMft { get; internal set; }
     }
 
     /// <summary>
@@ -58,10 +62,20 @@ namespace YCBox.Core.Space
         /// <summary>小于这个大小的文件只合计，不单独保存。</summary>
         public const long DefaultSmallFileThreshold = 1024 * 1024;
 
+        /// <summary>先试快速扫描（NTFS 文件总表），不行再逐个文件夹扫描。</summary>
         public static Task<SpaceScanResult> ScanAsync(string root, IProgress<SpaceScanProgress> progress, CancellationToken token,
-            long smallFileThreshold = DefaultSmallFileThreshold)
+            long smallFileThreshold = DefaultSmallFileThreshold, bool allowFast = true)
         {
-            return Task.Run(() => Scan(root, progress, token, smallFileThreshold), token);
+            return Task.Run(() =>
+            {
+                if (allowFast)
+                {
+                    var fast = NtfsMftScanner.TryScan(root, progress, token, smallFileThreshold);
+                    if (fast != null)
+                        return fast;
+                }
+                return Scan(root, progress, token, smallFileThreshold);
+            }, token);
         }
 
         public static SpaceScanResult Scan(string root, IProgress<SpaceScanProgress> progress, CancellationToken token,

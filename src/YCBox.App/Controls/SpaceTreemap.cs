@@ -40,6 +40,7 @@ namespace YCBox.App.Controls
         private List<MapTile> _tiles = new List<MapTile>();
         private Size _laidOutFor;
         private SpaceNode _laidOutFolder;
+        private int _laidOutRevision;
         private MapTile _hover;
 
         public SpaceTreemap()
@@ -59,6 +60,17 @@ namespace YCBox.App.Controls
         {
             get => (SpaceNode)GetValue(FolderProperty);
             set => SetValue(FolderProperty, value);
+        }
+
+        public static readonly DependencyProperty RevisionProperty = DependencyProperty.Register(
+            nameof(Revision), typeof(int), typeof(SpaceTreemap),
+            new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        /// <summary>树内容变了（例如删除后）时加一，强制重新布局。</summary>
+        public int Revision
+        {
+            get => (int)GetValue(RevisionProperty);
+            set => SetValue(RevisionProperty, value);
         }
 
         public static readonly DependencyProperty SelectedProperty = DependencyProperty.Register(
@@ -85,9 +97,10 @@ namespace YCBox.App.Controls
 
         private void EnsureLayout()
         {
-            if (_laidOutFolder == Folder && _laidOutFor == RenderSize)
+            if (_laidOutFolder == Folder && _laidOutFor == RenderSize && _laidOutRevision == Revision)
                 return;
             _laidOutFolder = Folder;
+            _laidOutRevision = Revision;
             _laidOutFor = RenderSize;
             _hover = null;
             _tiles = Folder == null

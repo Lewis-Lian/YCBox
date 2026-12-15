@@ -36,6 +36,29 @@ namespace YCBox.App
                 Space.UpCommand.Execute(null);
                 e.Handled = true;
             }
+            else if (e.Key == Key.Delete && Space.RequestDeleteCommand.CanExecute(null))
+            {
+                Space.RequestDeleteCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
+
+        // 删除确认面板：出现时焦点放到“移到回收站”，Esc 取消；关闭后焦点回到列表
+        private void ConfirmLayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if ((bool)e.NewValue)
+                Dispatcher.BeginInvoke(new System.Action(() => RecycleButton.Focus()), System.Windows.Threading.DispatcherPriority.Input);
+            else
+                SpaceList.Focus();
+        }
+
+        private void ConfirmLayer_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape && !Space.IsDeleting)
+            {
+                Space.CancelDeleteCommand.Execute(null);
+                e.Handled = true;
+            }
         }
 
         /// <summary>老电脑常见 1366×768 + 125% 缩放，工作区只有约 574 高，窗口要缩到放得下。</summary>

@@ -75,6 +75,11 @@ namespace YCBox.App.ViewModels
         private SpaceNode _selected;
         private SpaceLocation _location;
         private bool _showLargest;
+        private bool _isDeleting;
+        private SpaceNode _confirmTarget;
+        private string _lastAction;
+        private double? _progressFraction;
+        private int _revision;
 
         public SpaceViewModel()
         {
@@ -105,7 +110,14 @@ namespace YCBox.App.ViewModels
             RevealCommand = new AsyncCommand(() => { Reveal(Selected); return Task.CompletedTask; }, () => Selected != null);
             OpenCommand = new RelayCommand(p => Open(p as SpaceNode ?? (p as SpaceRowViewModel)?.Node));
             ToggleLargestCommand = new AsyncCommand(() => { ShowLargest = !ShowLargest; return Task.CompletedTask; }, () => HasResult);
+            RequestDeleteCommand = new AsyncCommand(() => { ConfirmTarget = Selected; return Task.CompletedTask; }, () => CanDelete);
+            CancelDeleteCommand = new AsyncCommand(() => { ConfirmTarget = null; return Task.CompletedTask; });
+            RecycleCommand = new AsyncCommand(() => DeleteAsync(toRecycleBin: true), () => ConfirmTarget != null && !IsDeleting);
+            DeletePermanentlyCommand = new AsyncCommand(() => DeleteAsync(toRecycleBin: false), () => ConfirmTarget != null && !IsDeleting);
         }
+
+        /// <summary>删除后磁盘空间变了（让账户头刷新余额）。</summary>
+        public event EventHandler DiskChanged;
 
         public ObservableCollection<SpaceLocation> Locations { get; } = new ObservableCollection<SpaceLocation>();
         public ObservableCollection<SpaceNode> Breadcrumbs { get; } = new ObservableCollection<SpaceNode>();
@@ -118,6 +130,10 @@ namespace YCBox.App.ViewModels
         public AsyncCommand RevealCommand { get; }
         public ICommand OpenCommand { get; }
         public AsyncCommand ToggleLargestCommand { get; }
+        public AsyncCommand RequestDeleteCommand { get; }
+        public AsyncCommand CancelDeleteCommand { get; }
+        public AsyncCommand RecycleCommand { get; }
+        public AsyncCommand DeletePermanentlyCommand { get; }
 
         public SpaceLocation Location
         {
@@ -134,6 +150,8 @@ namespace YCBox.App.ViewModels
                     return;
                 OnPropertyChanged(nameof(IsIdle));
                 OnPropertyChanged(nameof(ShowResult));
+                OnPropertyChanged(nameof(ProgressUnknown));
+                RaiseDeleteState();
                 CommandManager.InvalidateRequerySuggested();
             }
         }
@@ -141,6 +159,17 @@ namespace YCBox.App.ViewModels
         public bool HasResult => _root != null;
         public bool IsIdle => !IsScanning && !HasResult;
         public bool ShowResult => !IsScanning && HasResult;
+
+        /// <summary>快速扫描时的进度（0~1）；不知道总量时为 null，进度条来回移动。</summary>
+        public double ProgressValue => (_progressFraction ?? 0) * 100;
+        public bool ProgressUnknown => IsScanning && _progressFraction == null;
+
+        private void SetFraction(double? value)
+        {
+            _progressFraction = value;
+            OnPropertyChanged(nameof(ProgressValue));
+            OnPropertyChanged(nameof(ProgressUnknown));
+        }
 
         public string ProgressText
         {
@@ -194,6 +223,8 @@ namespace YCBox.App.ViewModels
                 OnPropertyChanged(nameof(SelectedTitle));
                 OnPropertyChanged(nameof(SelectedDetail));
                 OnPropertyChanged(nameof(HasSelection));
+                _lastAction = null;
+                RaiseDeleteState();
                 CommandManager.InvalidateRequerySuggested();
             }
         }
@@ -216,12 +247,162 @@ namespace YCBox.App.ViewModels
             get
             {
                 if (Selected == null)
-                    return "单击方块或列表查看详情，双击文件夹进入下一层。";
+                    return _lastAction ?? "单击方块或列表查看详情，双击文件夹进入下一层。";
                 var text = ScanResult.FormatBytes(Selected.Size);
                 if (Selected.IsDirectory)
                     text += " · " + Selected.FileCount.ToString("N0") + " 个文件";
-                var hint = Selected.IsSmallFiles ? null : SpaceHints.For(Selected.FullPath);
-                return hint == null ? text : text + " · " + hint.Text;
+                var extra = DeleteBlockReason ?? (Selected.IsSmallFiles ? null : SpaceHints.For(Selected.FullPath)?.Text);
+                return extra == null ? text : text + " · " + extra;
+            }
+        }
+
+        /// <summary>选中项不能删除时，详情用琥珀色。</summary>
+        public bool SelectedDetailIsWarning => DeleteBlockReason != null;
+
+        // ---- 删除 ----
+
+        /// <summary>选中项不能删除的原因；可以删除为 null。</summary>
+        public string DeleteBlockReason
+        {
+            get
+            {
+                if (Selected == null)
+                    return null;
+                if (Selected.IsSmallFiles)
+                    return "这是多个小文件的合计，请在资源管理器里打开后删除具体文件。";
+                if (Selected.Parent == null)
+                    return "不能删除正在分析的整个位置。";
+                return SpaceProtection.BlockReason(Selected.FullPath);
+            }
+        }
+
+        public bool CanDelete => Selected != null && !IsScanning && !IsDeleting && DeleteBlockReason == null;
+
+        public bool IsDeleting
+        {
+            get => _isDeleting;
+            private set
+            {
+                if (!SetProperty(ref _isDeleting, value))
+                    return;
+                OnPropertyChanged(nameof(ConfirmButtonsEnabled));
+                RaiseDeleteState();
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        public bool ConfirmButtonsEnabled => !IsDeleting;
+
+        /// <summary>正在确认删除的项目（显示确认面板）。</summary>
+        public SpaceNode ConfirmTarget
+        {
+            get => _confirmTarget;
+            private set
+            {
+                if (!SetProperty(ref _confirmTarget, value))
+                    return;
+                OnPropertyChanged(nameof(IsConfirming));
+                OnPropertyChanged(nameof(ConfirmTitle));
+                OnPropertyChanged(nameof(ConfirmPath));
+                OnPropertyChanged(nameof(ConfirmSize));
+                OnPropertyChanged(nameof(ConfirmHint));
+                OnPropertyChanged(nameof(HasConfirmHint));
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        public bool IsConfirming => ConfirmTarget != null;
+        public string ConfirmTitle => ConfirmTarget == null ? null : (ConfirmTarget.IsDirectory ? "删除文件夹“" : "删除文件“") + ConfirmTarget.Name + "”？";
+        public string ConfirmPath => ConfirmTarget?.FullPath;
+
+        public string ConfirmSize => ConfirmTarget == null ? null
+            : ConfirmTarget.IsDirectory
+                ? ScanResult.FormatBytes(ConfirmTarget.Size) + "，" + ConfirmTarget.FileCount.ToString("N0") + " 个文件"
+                : ScanResult.FormatBytes(ConfirmTarget.Size);
+
+        public string ConfirmHint => ConfirmTarget == null ? null : SpaceHints.For(ConfirmTarget.FullPath)?.Text;
+        public bool HasConfirmHint => !string.IsNullOrEmpty(ConfirmHint);
+
+        /// <summary>方块图在树被修改后重新布局。</summary>
+        public int Revision
+        {
+            get => _revision;
+            private set => SetProperty(ref _revision, value);
+        }
+
+        private void RaiseDeleteState()
+        {
+            OnPropertyChanged(nameof(SelectedDetail));
+            OnPropertyChanged(nameof(SelectedDetailIsWarning));
+            OnPropertyChanged(nameof(CanDelete));
+        }
+
+        private async Task DeleteAsync(bool toRecycleBin)
+        {
+            var node = ConfirmTarget;
+            if (node == null || IsDeleting)
+                return;
+            IsDeleting = true;
+            NoticeText = null;
+            var name = node.Name;
+            var size = node.Size;
+            try
+            {
+                var result = await SpaceDeleter.DeleteAsync(node.FullPath, toRecycleBin);
+                ConfirmTarget = null;
+
+                if (result.Aborted)
+                {
+                    NoticeText = "已取消删除。";
+                    return;
+                }
+
+                // 更新树：删干净了就去掉；还剩一部分就重新扫描这一处
+                SpaceNode remaining = null;
+                if (!result.Completed)
+                {
+                    remaining = node.IsDirectory
+                        ? (await Task.Run(() => SpaceScanner.Scan(node.FullPath, null, CancellationToken.None))).Root
+                        : node;
+                }
+                if (remaining != node)
+                    SpaceTree.Replace(node, remaining);
+                var freed = size - (remaining?.Size ?? 0);
+
+                if (Folder == null || !Folder.Ancestors().Contains(_root))
+                    _folder = _root;
+                _selected = null;
+                OnPropertyChanged(nameof(Selected));
+                OnPropertyChanged(nameof(SelectedRow));
+                OnPropertyChanged(nameof(SelectedTitle));
+                OnPropertyChanged(nameof(HasSelection));
+                RebuildBreadcrumbs();
+                RebuildRows();
+                Revision++;
+
+                if (result.Completed)
+                {
+                    _lastAction = toRecycleBin
+                        ? "已把“" + name + "”移到回收站（" + ScanResult.FormatBytes(freed) + "）。清空回收站后才会腾出空间。"
+                        : "已删除“" + name + "”，腾出 " + ScanResult.FormatBytes(freed) + "。";
+                }
+                else
+                {
+                    _lastAction = "删除了 " + ScanResult.FormatBytes(Math.Max(0, freed)) + "。";
+                    NoticeText = "“" + name + "”有 " + Math.Max(1, result.Failed) + " 处没能删除，通常是文件正在被使用。关掉相关软件后可以再删一次。"
+                                 + (result.FirstError == null ? "" : "（" + result.FirstError + "）");
+                }
+                RaiseDeleteState();
+                DiskChanged?.Invoke(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                ConfirmTarget = null;
+                NoticeText = "删除没有完成：" + ex.Message;
+            }
+            finally
+            {
+                IsDeleting = false;
             }
         }
 
@@ -254,8 +435,16 @@ namespace YCBox.App.ViewModels
             ProgressText = "准备中…";
             try
             {
+                SetFraction(null);
                 var progress = new Progress<SpaceScanProgress>(p =>
-                    ProgressText = "已找到 " + p.Files.ToString("N0") + " 个文件，共 " + ScanResult.FormatBytes(p.Bytes) + "\n" + (p.Current ?? ""));
+                {
+                    if (!IsScanning)
+                        return;
+                    SetFraction(p.Fraction);
+                    ProgressText = p.Fraction != null
+                        ? "快速模式：" + p.Current + "\n已读到 " + p.Files.ToString("N0") + " 条记录"
+                        : "已找到 " + p.Files.ToString("N0") + " 个文件，共 " + ScanResult.FormatBytes(p.Bytes) + "\n" + (p.Current ?? "");
+                });
                 var result = await SpaceScanner.ScanAsync(location.Path, progress, _cts.Token);
                 ApplyResult(result);
             }
@@ -290,11 +479,14 @@ namespace YCBox.App.ViewModels
             _folder = null;
             Folder = _root;
             Selected = null;
+            Revision++;
 
             SummaryText = "共 " + result.Files.ToString("N0") + " 个文件，" + ScanResult.FormatBytes(_root.Size)
                           + "，用时 " + result.Elapsed.TotalSeconds.ToString("0.0") + " 秒"
-                          + (result.DeniedFolders > 0 ? "；" + result.DeniedFolders + " 个文件夹没有权限读取，未计入" : "")
-                          + "。大小按文件实际大小统计，硬链接（如 WinSxS）可能重复计算。";
+                          + (result.UsedMft
+                              ? "（快速模式：直接读取 NTFS 文件总表，硬链接只算一次）。"
+                              : (result.DeniedFolders > 0 ? "；" + result.DeniedFolders + " 个文件夹没有权限读取，未计入" : "")
+                                + "。硬链接（如 WinSxS）可能重复计算。");
         }
 
         private void Open(SpaceNode node)
@@ -394,17 +586,21 @@ namespace YCBox.App.ViewModels
         }
 
         /// <summary>仅供 --capture 截图模式：直接摆出分析结果（示例数据）。</summary>
-        internal void ShowPreview(SpaceScanResult result, SpaceNode folder, SpaceNode selected, bool largest, bool scanning, string progress)
+        internal void ShowPreview(SpaceScanResult result, SpaceNode folder, SpaceNode selected, bool largest, bool scanning, string progress,
+            double? fraction = null, bool confirm = false)
         {
+            SetFraction(fraction);
+            ConfirmTarget = null;
             if (result != null)
                 ApplyResult(result);
             if (folder != null)
                 Folder = folder;
-            if (largest)
-                ShowLargest = true;
+            ShowLargest = largest;
             Selected = selected;
             IsScanning = scanning;
             ProgressText = progress;
+            if (confirm)
+                ConfirmTarget = selected;
         }
     }
 }

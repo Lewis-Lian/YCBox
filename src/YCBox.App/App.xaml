@@ -326,23 +326,30 @@
         </Style>
 
         <!-- 细进度条 -->
-        <!-- 不用系统主题，Win7 和 Win10 上看起来一样：一段银行绿在浅轨道上来回移动 -->
+        <!-- 不用系统主题，Win7 和 Win10 上看起来一样：不知道进度时一段银行绿来回移动，知道进度时从左往右填满 -->
         <Style TargetType="ProgressBar">
             <Setter Property="Height" Value="4" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ProgressBar">
                         <Border Background="{StaticResource RuleBrush}" CornerRadius="2" ClipToBounds="True">
-                            <Canvas x:Name="Track">
-                                <Border x:Name="Runner" Width="96" Height="4" CornerRadius="2" Background="{StaticResource BankBrush}">
-                                    <Border.RenderTransform>
-                                        <TranslateTransform X="-96" />
-                                    </Border.RenderTransform>
-                                </Border>
-                            </Canvas>
+                            <Grid>
+                                <!-- 知道进度时：从左往右填满 -->
+                                <Border x:Name="PART_Track" />
+                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2" Background="{StaticResource BankBrush}" />
+                                <Canvas x:Name="Track">
+                                    <Border x:Name="Runner" Width="96" Height="4" CornerRadius="2" Background="{StaticResource BankBrush}" Visibility="Collapsed">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform X="-96" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Canvas>
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsIndeterminate" Value="True">
+                                <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Runner" Property="Visibility" Value="Visible" />
                                 <Trigger.EnterActions>
                                     <BeginStoryboard x:Name="Run">
                                         <Storyboard RepeatBehavior="Forever">
