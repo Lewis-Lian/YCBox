@@ -4,9 +4,9 @@
 
 ## Platform
 
-windows
+web
 
-（Windows 原生桌面应用，WPF / .NET Framework 4.8。不属于 web / ios / android / adaptive 中的任何一种。）
+（实际是 Windows 原生桌面应用，WPF / .NET Framework 4.8。这里只能填 web / ios / android / adaptive，用来选设计指引；桌面软件没有专门的选项，填 web 表示用通用的桌面/鼠标键盘界面指引，不加载手机平台规范。界面风格以 DESIGN.md 的 Windows 11 规范为准。）
 
 ## Users
 
