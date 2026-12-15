@@ -21,6 +21,8 @@ namespace YCBox.Core
         public string Category { get; internal set; }
         public int CategoryOrder { get; internal set; }
         public string Warning { get; internal set; }
+        /// <summary>说明（Windows 磁盘清理项目有；Winapp2 规则没有）。</summary>
+        public string Description { get; internal set; }
         public bool DefaultSelected { get; internal set; }
         public long Bytes => Result.TotalBytes;
         public int FileCount => Result.FilesToDelete.Count;
@@ -53,37 +55,63 @@ namespace YCBox.Core
             return entry.Default && string.IsNullOrWhiteSpace(warning);
         }
 
-        /// <summary>加载规则：Winapp2 规则库；以管理员身份运行时再加上 Windows 磁盘清理项目。</summary>
+        /// <summary>加载 Winapp2 规则库。</summary>
         public static async Task<List<CleanerEntry>> LoadRulesAsync()
         {
             var parser = new Winapp2Parser();
-            var entries = await parser.ParseFileAsync(RuleFiles.ResolveWinapp2()).ConfigureAwait(false);
-
-            var winsys = RuleFiles.ResolveWinsys();
-            if (WinSysCleaner.IsElevated && File.Exists(winsys))
-                entries.AddRange(await parser.ParseFileAsync(winsys).ConfigureAwait(false));
-
-            return entries;
+            return await parser.ParseFileAsync(RuleFiles.ResolveWinapp2()).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// 扫描：Winapp2 规则（FluentCleaner）和 Windows 磁盘清理同时进行，全部只读。
+        /// 两边都扫完后去重合并，按分类和大小排序。
+        /// </summary>
         public async Task<List<CleanupItem>> ScanAsync(IProgress<string> progress = null, CancellationToken token = default)
         {
-            progress?.Report("正在加载规则库…");
+            var status = new ScanStatus(progress);
+            var rules = Task.Run(() => ScanWinapp2Async(status, token), token);
+            var system = Task.Run(() => ScanDiskCleanup(status, token), token);
+            await Task.WhenAll(rules, system).ConfigureAwait(false);
+
+            var items = Merge(rules.Result, system.Result);
+            return items
+                .OrderBy(i => i.CategoryOrder)
+                .ThenBy(i => i.Category, StringComparer.CurrentCulture)
+                .ThenByDescending(i => i.Bytes)
+                .ToList();
+        }
+
+        /// <summary>合并两路结果：与 Winapp2 重复的磁盘清理项目，在 Winapp2 那条有结果时去掉。</summary>
+        internal static List<CleanupItem> Merge(List<CleanupItem> rules, List<CleanupItem> system)
+        {
+            var found = new HashSet<string>(rules.Select(i => i.Entry.Name), StringComparer.OrdinalIgnoreCase);
+            var merged = new List<CleanupItem>(rules);
+            foreach (var item in system)
+            {
+                if (WindowsDiskCleanup.OverlapsWinapp2.TryGetValue(item.Entry.VolumeCache, out var twin) && found.Contains(twin))
+                    continue;
+                merged.Add(item);
+            }
+            return merged;
+        }
+
+        private async Task<List<CleanupItem>> ScanWinapp2Async(ScanStatus status, CancellationToken token)
+        {
+            status.Rules("正在加载规则库…");
             var entries = await LoadRulesAsync().ConfigureAwait(false);
 
-            progress?.Report("正在检测已安装的软件…");
+            status.Rules("正在检测已安装的软件…");
             var detection = new DetectionService();
-            var detected = await Task.Run(() => entries.Where(detection.IsInstalled).ToList(), token).ConfigureAwait(false);
+            var detected = entries.Where(detection.IsInstalled).ToList();
 
             var items = new List<CleanupItem>();
             var claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var index = 0;
-
             foreach (var entry in detected)
             {
                 token.ThrowIfCancellationRequested();
                 index++;
-                progress?.Report(string.Format("正在扫描（{0}/{1}）：{2}", index, detected.Count, DisplayNames.EntryName(entry)));
+                status.Rules(string.Format("软件规则 {0}/{1}：{2}", index, detected.Count, DisplayNames.EntryName(entry)));
 
                 ScanResult result;
                 try
@@ -100,29 +128,86 @@ namespace YCBox.Core
                 }
 
                 RemoveAlreadyClaimed(result, claimed);
-                if (result.TotalBytes <= 0 && result.FilesToDelete.Count == 0 && result.RegistryToDelete.Count == 0)
-                    continue;
-
-                var category = DisplayNames.Category(entry, out var categoryName);
-                var warning = DisplayNames.Warning(entry);
-                items.Add(new CleanupItem
-                {
-                    Entry = entry,
-                    Result = result,
-                    Name = DisplayNames.EntryName(entry),
-                    ShortName = DisplayNames.ShortName(entry),
-                    Category = categoryName,
-                    CategoryOrder = category.Order,
-                    Warning = warning,
-                    DefaultSelected = IsDefaultSelected(entry, warning),
-                });
+                var item = ToItem(entry, result);
+                if (item != null)
+                    items.Add(item);
             }
+            status.Rules("软件规则扫描完成");
+            return items;
+        }
 
-            return items
-                .OrderBy(i => i.CategoryOrder)
-                .ThenBy(i => i.Category, StringComparer.CurrentCulture)
-                .ThenByDescending(i => i.Bytes)
-                .ToList();
+        private List<CleanupItem> ScanDiskCleanup(ScanStatus status, CancellationToken token)
+        {
+            var items = new List<CleanupItem>();
+            var entries = WindowsDiskCleanup.LoadEntries();
+            var index = 0;
+            foreach (var entry in entries)
+            {
+                token.ThrowIfCancellationRequested();
+                index++;
+                status.System(string.Format("Windows 磁盘清理 {0}/{1}：{2}", index, entries.Count, entry.Name));
+                try
+                {
+                    var item = ToItem(entry, WinSysCleaner.Analyze(entry, token));
+                    if (item != null)
+                        items.Add(item);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception)
+                {
+                    // 个别处理程序出错就跳过
+                }
+            }
+            status.System("Windows 磁盘清理扫描完成");
+            return items;
+        }
+
+        private static CleanupItem ToItem(CleanerEntry entry, ScanResult result)
+        {
+            if (result.TotalBytes <= 0 && result.FilesToDelete.Count == 0 && result.RegistryToDelete.Count == 0)
+                return null;
+            var category = DisplayNames.Category(entry, out var categoryName);
+            var warning = DisplayNames.Warning(entry);
+            return new CleanupItem
+            {
+                Entry = entry,
+                Result = result,
+                Name = DisplayNames.EntryName(entry),
+                ShortName = DisplayNames.ShortName(entry),
+                Category = categoryName,
+                CategoryOrder = category.Order,
+                Warning = warning,
+                Description = WindowsDiskCleanup.Description(entry),
+                DefaultSelected = IsDefaultSelected(entry, warning),
+            };
+        }
+
+        /// <summary>两路扫描同时汇报进度，合成一行显示。</summary>
+        private sealed class ScanStatus
+        {
+            private readonly IProgress<string> _progress;
+            private readonly object _gate = new object();
+            private string _rules = "软件规则：等待中";
+            private string _system = "Windows 磁盘清理：等待中";
+
+            public ScanStatus(IProgress<string> progress) => _progress = progress;
+
+            public void Rules(string text) => Update(ref _rules, text);
+            public void System(string text) => Update(ref _system, text);
+
+            private void Update(ref string field, string text)
+            {
+                string line;
+                lock (_gate)
+                {
+                    field = text;
+                    line = _rules + "\n" + _system;
+                }
+                _progress?.Report(line);
+            }
         }
 
         public async Task<CleanupSummary> CleanAsync(IEnumerable<CleanupItem> items, IProgress<string> progress = null, CancellationToken token = default)

@@ -30,7 +30,7 @@ namespace YCBox.App.ViewModels
             get
             {
                 if (Item.IsWindowsCleanup)
-                    return "由 Windows 磁盘清理执行";
+                    return Item.Description != null ? Item.Description + " 由 Windows 自己清理。" : "由 Windows 磁盘清理执行。";
                 var text = Item.FileCount.ToString("N0") + " 个文件";
                 if (Item.RegistryCount > 0)
                     text += " · " + Item.RegistryCount.ToString("N0") + " 个注册表项";

@@ -34,7 +34,7 @@ dotnet test YCBox.sln
 | `third_party/FluentCleaner` | 清理引擎 FluentCleaner.Core（MIT，原样引用） |
 | `src/YCBox.Core` | 连接层：加载规则、中文显示名、安全排除、规则库更新 |
 | `src/YCBox.App` | WPF 界面 |
-| `src/YCBox.App/Rules` | 规则库 Winapp2.ini、Winsys.ini |
+| `src/YCBox.App/Rules` | 规则库 Winapp2.ini |
 | `tests/YCBox.Core.Tests` | 单元测试 |
 | `docs/design.md` | 设计文档与路线图 |
 

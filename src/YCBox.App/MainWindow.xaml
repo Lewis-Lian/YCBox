@@ -156,21 +156,19 @@
         <!-- ============ 主体：分类账目 + 对账清单 ============ -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="230" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- 分类账目 -->
-            <Border Grid.Column="0" BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,0,1,0">
+            <!-- 分类账目（高级视图） -->
+            <Border Grid.Column="0" Width="230" BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,0,1,0"
+                    Visibility="{Binding ShowRail, Converter={StaticResource BoolToVisibility}}">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Bottom" Margin="20,12,16,14" FontSize="12" LineHeight="18" TextWrapping="Wrap"
                                Foreground="{StaticResource InkSoftBrush}">
                         <Run Text="规则 Winapp2 · CC BY-SA 4.0" /><LineBreak /><Run Text="引擎 FluentCleaner · MIT" />
                     </TextBlock>
                     <Grid>
-                        <TextBlock Margin="20,18,16,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="22"
-                                   Text="扫描后，这里按分类列出可以释放的空间，最大的排在最前。"
-                                   Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}" />
                         <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
                                  ItemContainerStyle="{StaticResource CategoryItem}"
                                  Background="Transparent" BorderThickness="0" Padding="0,10,0,0"
@@ -223,7 +221,7 @@
                             Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Style="{StaticResource StateTitle}" Text="看看 C 盘里能收回多少空间" />
                     <TextBlock Style="{StaticResource StateBody}"
-                               Text="YCBox 会按开源清理规则检查你装过的软件，列出可以安全删除的缓存、日志和临时文件。扫描只读取文件信息，不会删除任何东西。" />
+                               Text="YCBox 会同时用开源清理规则和 Windows 自带的磁盘清理检查这台电脑，找出可以安全删除的缓存、日志和临时文件。扫描只读取信息，不会删除任何东西。" />
                     <Button Content="开始扫描" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}"
                             HorizontalAlignment="Center" Margin="0,24,0,0" />
                 </StackPanel>
@@ -233,7 +231,7 @@
                             Visibility="{Binding IsWorking, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Style="{StaticResource StateTitle}" Text="{Binding WorkingTitle}" />
                     <ProgressBar IsIndeterminate="{Binding IsWorking, Mode=OneWay}" Margin="0,18,0,0" />
-                    <TextBlock Style="{StaticResource StateBody}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="{Binding ScanProgressText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </StackPanel>
 
                 <!-- 没有可清理项 -->
@@ -249,8 +247,83 @@
                     <TextBlock Style="{StaticResource StateTitle}">
                         <Run Text="已释放 " /><Run Text="{Binding FreedText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" />
                     </TextBlock>
-                    <TextBlock Style="{StaticResource StateBody}" Text="清单上的项目都清理完了。正在使用的文件会被自动跳过，关掉相关软件后可以再扫一次。" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="勾选的项目都清理完了。正在使用的文件会被自动跳过，关掉相关软件后可以再扫一次。" />
+                    <TextBlock Style="{StaticResource StateBody}" Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}">
+                        <Run Text="还有 " /><Run Text="{Binding UnselectedCount, Mode=OneWay}" /><Run Text=" 项需要你确认（共 " /><Run
+                             Text="{Binding UnselectedSizeText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" /><Run Text="），默认没有清理。" />
+                    </TextBlock>
+                    <Button Content="{Binding AdvancedButtonText}" Command="{Binding ToggleAdvancedCommand}" Style="{StaticResource LinkButton}"
+                            HorizontalAlignment="Center" Margin="0,12,0,0"
+                            Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
+
+                <!-- 简洁视图：要清理的汇总 -->
+                <Grid MaxWidth="640" Margin="40,28,40,24" VerticalAlignment="Center"
+                      Visibility="{Binding ShowSummary, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="可以放心清理" FontSize="22" FontWeight="Bold" VerticalAlignment="Bottom" />
+                        <TextBlock Grid.Column="1" Text="{Binding SelectedSizeText}" FontFamily="{StaticResource NumberFont}"
+                                   FontSize="28" FontWeight="Bold" Foreground="{StaticResource BankBrush}" VerticalAlignment="Bottom" />
+                    </Grid>
+                    <TextBlock Grid.Row="1" Margin="0,6,0,14" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap">
+                        <Run Text="{Binding SelectedCount, Mode=OneWay}" /><Run Text=" 项缓存、日志、临时文件等，删除后会自动重建，不影响软件使用。" />
+                    </TextBlock>
+                    <Border Grid.Row="2" BorderBrush="{StaticResource RuleBrush}" BorderThickness="0,1,0,1">
+                        <ItemsControl ItemsSource="{Binding Summary}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource RuleSoftBrush}" BorderThickness="0,0,0,1" Padding="0,10,0,10">
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock TextTrimming="CharacterEllipsis">
+                                                    <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
+                                                    <Run Text="{Binding Count, Mode=OneWay, StringFormat='　{0} 项'}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                                </TextBlock>
+                                                <TextBlock Grid.Column="1" Style="{StaticResource Amount}" Text="{Binding SizeText}" />
+                                            </Grid>
+                                            <Grid Height="4" Margin="0,7,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="{Binding Ratio, Converter={x:Static local:StarLengthConverter.Instance}}" />
+                                                    <ColumnDefinition Width="{Binding RestRatio, Converter={x:Static local:StarLengthConverter.Instance}}" />
+                                                </Grid.ColumnDefinitions>
+                                                <Rectangle Grid.ColumnSpan="2" Fill="{StaticResource RuleSoftBrush}" />
+                                                <Rectangle Grid.Column="0" Fill="{StaticResource BankBrush}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <Grid Grid.Row="3" Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="22"
+                                   Visibility="{Binding HasUnselected, Converter={StaticResource BoolToVisibility}}">
+                            <Run Text="另有 " /><Run Text="{Binding UnselectedCount, Mode=OneWay}" /><Run Text=" 项（共 " /><Run
+                                 Text="{Binding UnselectedSizeText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" /><Run
+                                 Text="）删除后可能要重新登录或无法回退，默认不清理。" />
+                        </TextBlock>
+                        <Button Grid.Column="1" Content="{Binding AdvancedButtonText}" Command="{Binding ToggleAdvancedCommand}"
+                                Style="{StaticResource LinkButton}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
 
                 <!-- 对账清单 -->
                 <DockPanel Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
@@ -267,6 +340,8 @@
                             <Button Content="勾选安全项" Command="{Binding SelectAllCommand}" Style="{StaticResource LinkButton}"
                                     ToolTip="勾选当前列表里所有没有风险提示的项目" />
                             <Button Content="全不选" Command="{Binding SelectNoneCommand}" Style="{StaticResource LinkButton}" Margin="4,0,0,0" />
+                            <Rectangle Width="1" Height="16" Fill="{StaticResource RuleBrush}" Margin="10,0" VerticalAlignment="Center" />
+                            <Button Content="{Binding AdvancedButtonText}" Command="{Binding ToggleAdvancedCommand}" Style="{StaticResource LinkButton}" />
                         </StackPanel>
                     </Grid>
 

@@ -39,7 +39,7 @@ windows
 
 ## Capabilities and Constraints
 
-- 清理引擎：FluentCleaner.Core（MIT）；规则库：Winapp2.ini（CC BY-SA 4.0）和 Winsys.ini（Windows 磁盘清理处理程序）。
+- 清理引擎：FluentCleaner.Core（MIT）；规则库：Winapp2.ini（CC BY-SA 4.0），加上本机注册的全部 Windows 磁盘清理项目（两路同时扫描）。
 - 规则名称来自 Winapp2，原文为英文，界面需要显示中文。
 - 有风险提示的项目（如浏览器保存的密码、Cookie、Windows 更新清理）默认不勾选。
 - 额外安全排除：WinSxS、servicing、安装包缓存（.msi/.msp）和系统可执行文件永远不删。

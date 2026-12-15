@@ -7,7 +7,6 @@ namespace YCBox.Core
     public static class RuleFiles
     {
         public const string Winapp2FileName = "Winapp2.ini";
-        public const string WinsysFileName = "Winsys.ini";
 
         /// <summary>与 FluentCleaner 相同的更新源。</summary>
         public const string Winapp2UpdateUrl = "https://raw.githubusercontent.com/builtbybel/FluentCleaner/master/Winapp2.ini";
@@ -23,7 +22,6 @@ namespace YCBox.Core
             return File.Exists(updated) ? updated : Path.Combine(BundledDir, Winapp2FileName);
         }
 
-        public static string ResolveWinsys() => Path.Combine(BundledDir, WinsysFileName);
 
         /// <summary>读取规则库文件头部的 "; Version: xxx"。</summary>
         public static string ReadVersion(string path)

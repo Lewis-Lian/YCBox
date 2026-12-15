@@ -11,6 +11,42 @@
         ],
         "createdAt": "2026-12-14T08:50:30.984Z",
         "reason": "Claude: the ring's text is flex-centered inside a 180px circle, so it isn't flush; this is a discarded decision sketch"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/assigned.html"
+        ],
+        "createdAt": "2026-12-15T00:05:49.727Z",
+        "reason": "Claude: throwaway HTML decision sketch from before DESIGN.md existed; PingFang/SF Pro are macOS preview fallbacks, not part of the shipped WPF app"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/model-pick.html"
+        ],
+        "createdAt": "2026-12-15T00:05:49.747Z",
+        "reason": "Claude: throwaway HTML decision sketch from before DESIGN.md existed; PingFang/SF Pro are macOS preview fallbacks, not part of the shipped WPF app"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/challenger-metro.html"
+        ],
+        "createdAt": "2026-12-15T00:05:49.763Z",
+        "reason": "Claude: throwaway HTML decision sketch from before DESIGN.md existed; PingFang/SF Pro are macOS preview fallbacks, not part of the shipped WPF app"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/canon.html"
+        ],
+        "createdAt": "2026-12-15T00:05:49.778Z",
+        "reason": "Claude: throwaway HTML decision sketch from before DESIGN.md existed; PingFang/SF Pro are macOS preview fallbacks, not part of the shipped WPF app"
       }
     ]
   }

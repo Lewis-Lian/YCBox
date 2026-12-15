@@ -37,6 +37,8 @@ namespace YCBox.App.ViewModels
         private bool _isUpdating;
         private long _freeBeforeClean;
         private string _noticeText;
+        private string _scanProgressText;
+        private bool _isAdvanced;
 
         public MainViewModel()
         {
@@ -52,6 +54,7 @@ namespace YCBox.App.ViewModels
             UpdateRulesCommand = new AsyncCommand(UpdateRulesAsync, () => !IsBusy);
             SelectAllCommand = new AsyncCommand(() => SetVisibleSelection(true), () => !IsBusy && HasItems);
             SelectNoneCommand = new AsyncCommand(() => SetVisibleSelection(false), () => !IsBusy && HasItems);
+            ToggleAdvancedCommand = new AsyncCommand(() => { IsAdvanced = !IsAdvanced; return Task.CompletedTask; }, () => !IsBusy);
 
             StatusText = "扫描只读取文件信息，不会删除任何东西。";
             DriveName = SystemDriveRoot().TrimEnd('\\', ':') + " 盘";
@@ -61,12 +64,40 @@ namespace YCBox.App.ViewModels
 
         public ObservableCollection<CleanupItemViewModel> Items { get; } = new ObservableCollection<CleanupItemViewModel>();
         public ObservableCollection<CategoryViewModel> Categories { get; } = new ObservableCollection<CategoryViewModel>();
+        /// <summary>简洁视图：已勾选项目按分类汇总。</summary>
+        public ObservableCollection<CategoryViewModel> Summary { get; } = new ObservableCollection<CategoryViewModel>();
         public ICollectionView ItemsView { get; }
         public AsyncCommand ScanCommand { get; }
         public AsyncCommand CleanCommand { get; }
         public AsyncCommand UpdateRulesCommand { get; }
         public AsyncCommand SelectAllCommand { get; }
         public AsyncCommand SelectNoneCommand { get; }
+        public AsyncCommand ToggleAdvancedCommand { get; }
+
+        /// <summary>高级视图：分类栏 + 全部项目逐项勾选。默认是简洁视图：只看要清理的汇总。</summary>
+        public bool IsAdvanced
+        {
+            get => _isAdvanced;
+            set
+            {
+                if (!SetProperty(ref _isAdvanced, value))
+                    return;
+                RaiseViewChanged();
+            }
+        }
+
+        public string AdvancedButtonText => IsAdvanced ? "返回简洁视图" : "高级：查看全部项目";
+
+        /// <summary>扫描时两路进度（软件规则 / Windows 磁盘清理），两行。</summary>
+        public string ScanProgressText
+        {
+            get => _scanProgressText;
+            private set => SetProperty(ref _scanProgressText, value);
+        }
+
+        public int UnselectedCount => Items.Count(i => !i.IsSelected);
+        public string UnselectedSizeText => ScanResult.FormatBytes(Items.Where(i => !i.IsSelected).Sum(i => i.Bytes));
+        public bool HasUnselected => Items.Any(i => !i.IsSelected);
 
         public string StatusText
         {
@@ -110,8 +141,7 @@ namespace YCBox.App.ViewModels
                 OnPropertyChanged(nameof(IsWorking));
                 OnPropertyChanged(nameof(IsEmpty));
                 OnPropertyChanged(nameof(IsDone));
-                OnPropertyChanged(nameof(ShowList));
-                OnPropertyChanged(nameof(ShowAllClean));
+                RaiseViewChanged();
                 OnPropertyChanged(nameof(ScanButtonText));
                 OnPropertyChanged(nameof(ShowGain));
                 OnPropertyChanged(nameof(ShowAfterClean));
@@ -125,9 +155,11 @@ namespace YCBox.App.ViewModels
         public bool IsWorking => Phase == Phase.Scanning || Phase == Phase.Cleaning;
         public bool IsEmpty => Phase == Phase.Empty;
         public bool IsDone => Phase == Phase.Done;
-        public bool ShowList => (Phase == Phase.Results || Phase == Phase.Done) && HasItems;
         public bool HasItems => Items.Count > 0;
-        public bool ShowAllClean => Phase == Phase.Done && !HasItems;
+        public bool ShowList => IsAdvanced && (Phase == Phase.Results || Phase == Phase.Done) && HasItems;
+        public bool ShowSummary => !IsAdvanced && Phase == Phase.Results && HasItems;
+        public bool ShowAllClean => Phase == Phase.Done && (!IsAdvanced || !HasItems);
+        public bool ShowRail => IsAdvanced && HasItems && !IsWorking;
         public string ScanButtonText => Phase == Phase.Idle ? "开始扫描" : "重新扫描";
         public string WorkingTitle => Phase == Phase.Cleaning ? "正在清理" : "正在扫描";
 
@@ -224,6 +256,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(SelectedBytes));
             OnPropertyChanged(nameof(SelectedSizeText));
             RaiseBalanceChanged();
+            RebuildSummary();
             // “一键清理”能否点击取决于勾选数量，勾选变化后立即刷新按钮状态
             System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }
@@ -260,8 +293,40 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(SelectedCategory));
             ItemsView.Refresh();
             OnPropertyChanged(nameof(HasItems));
+            RaiseViewChanged();
+        }
+
+        private void RaiseViewChanged()
+        {
             OnPropertyChanged(nameof(ShowList));
+            OnPropertyChanged(nameof(ShowSummary));
             OnPropertyChanged(nameof(ShowAllClean));
+            OnPropertyChanged(nameof(ShowRail));
+            OnPropertyChanged(nameof(AdvancedButtonText));
+        }
+
+        /// <summary>简洁视图的汇总：已勾选项目按分类合计，最多列 6 类，其余合并为“其他”。</summary>
+        private void RebuildSummary()
+        {
+            var groups = Items.Where(i => i.IsSelected)
+                .GroupBy(i => i.Category)
+                .Select(g => new { Name = g.Key, Bytes = g.Sum(i => i.Bytes), Count = g.Count() })
+                .OrderByDescending(g => g.Bytes)
+                .ToList();
+            var lines = groups.Take(6).Select(g => new { g.Name, g.Bytes, g.Count }).ToList();
+            if (groups.Count > 6)
+            {
+                var rest = groups.Skip(6).ToList();
+                lines.Add(new { Name = "其他 " + rest.Count + " 类", Bytes = rest.Sum(g => g.Bytes), Count = rest.Sum(g => g.Count) });
+            }
+            var max = lines.Count == 0 ? 0 : lines.Max(l => l.Bytes);
+
+            Summary.Clear();
+            foreach (var l in lines)
+                Summary.Add(new CategoryViewModel(l.Name, null) { Bytes = l.Bytes, Count = l.Count, Ratio = max <= 0 ? 0 : (double)l.Bytes / max });
+            OnPropertyChanged(nameof(UnselectedCount));
+            OnPropertyChanged(nameof(UnselectedSizeText));
+            OnPropertyChanged(nameof(HasUnselected));
         }
 
         private Task SetVisibleSelection(bool selected)
@@ -288,7 +353,9 @@ namespace YCBox.App.ViewModels
                 RebuildCategories();
                 RaiseSelectionChanged();
 
-                var progress = new Progress<string>(text => StatusText = text);
+                StatusText = "正在扫描：软件规则和 Windows 磁盘清理同时进行。";
+                ScanProgressText = "软件规则：准备中\nWindows 磁盘清理：准备中";
+                var progress = new Progress<string>(text => ScanProgressText = text);
                 var results = await _engine.ScanAsync(progress);
 
                 foreach (var result in results)
@@ -305,7 +372,7 @@ namespace YCBox.App.ViewModels
 
                 StatusText = Items.Count == 0
                     ? "没有发现可以清理的项目。"
-                    : string.Format("发现 {0} 项，共 {1}。安全的项目已勾选；标着“注意”的请看说明再决定。",
+                    : string.Format("发现 {0} 项，共 {1}。安全的项目已勾选，其余在高级视图里逐项确认。",
                         Items.Count, ScanResult.FormatBytes(Items.Sum(i => i.Bytes)));
             }
             catch (Exception ex)
@@ -334,7 +401,7 @@ namespace YCBox.App.ViewModels
             Phase = Phase.Cleaning;
             try
             {
-                var progress = new Progress<string>(text => StatusText = text);
+                var progress = new Progress<string>(text => { StatusText = text; ScanProgressText = text; });
                 var summary = await _engine.CleanAsync(selected.Select(i => i.Item), progress);
 
                 foreach (var item in selected)
@@ -368,9 +435,10 @@ namespace YCBox.App.ViewModels
         }
 
 /// <summary>仅供 --capture 截图模式使用：直接摆出某个界面状态（示例数据，不扫描、不删除）。</summary>
-        internal void ShowPreview(Phase phase, System.Collections.Generic.IEnumerable<CleanupItem> items, long driveTotal, long driveFree,
+        internal void ShowPreview(bool advanced, Phase phase, System.Collections.Generic.IEnumerable<CleanupItem> items, long driveTotal, long driveFree,
             long freeBefore, long freed, string status, string notice, bool updating)
         {
+            IsAdvanced = advanced;
             foreach (var old in Items)
                 old.PropertyChanged -= OnItemChanged;
             Items.Clear();
@@ -395,6 +463,7 @@ namespace YCBox.App.ViewModels
             RaiseBalanceChanged();
             StatusText = status;
             NoticeText = notice;
+            ScanProgressText = "软件规则 812/1630：Chrome 缓存\nWindows 磁盘清理 9/24：传递优化文件";
             SetUpdating(updating);
         }
 

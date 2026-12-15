@@ -16,12 +16,6 @@ YCBox 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。以下第三�
 - 许可证：[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，许可说明见 https://github.com/MoscaDotTo/Winapp2/blob/master/License.md
 - 本项目原样分发该文件，未做修改。如需修改该文件并再分发，修改后的文件必须同样以 CC BY-SA 4.0 发布，并注明出处。
 
-## Winsys.ini
-
-- 位置：`src/YCBox.App/Rules/Winsys.ini`
-- 来源：https://github.com/builtbybel/FluentCleaner
-- 许可证：MIT（同 FluentCleaner）
-
 ## NuGet 依赖
 
 | 包 | 许可证 |

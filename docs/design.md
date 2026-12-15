@@ -16,7 +16,7 @@ YCBox 是面向普通用户的 Windows 电脑管家，免费公开发布。
 | 语言 | C#（LangVersion latest） |
 | UI | WPF（.NET Framework 4.8），MVVM |
 | 清理引擎 | FluentCleaner.Core（MIT，netstandard2.0） |
-| 规则 | Winapp2.ini + Winsys.ini，支持在线更新 |
+| 规则 | Winapp2.ini（支持在线更新）+ 本机 Windows 磁盘清理项目 |
 | 测试 | xUnit |
 | CI | GitHub Actions（windows-latest） |
 | 安装包 | Inno Setup 6（支持 Win7） |
@@ -28,7 +28,7 @@ YCBox 是面向普通用户的 Windows 电脑管家，免费公开发布。
 third_party/FluentCleaner   清理引擎 FluentCleaner.Core（MIT，原样引用，见 UPSTREAM.md）
 src/YCBox.Core              连接层：加载规则、中文显示名、安全排除、规则库更新
 src/YCBox.App               WPF 界面
-src/YCBox.App/Rules         Winapp2.ini（CC BY-SA 4.0）、Winsys.ini（MIT）
+src/YCBox.App/Rules         Winapp2.ini（CC BY-SA 4.0）
 tests/YCBox.Core.Tests
 docs/                       设计文档
 ```
@@ -40,10 +40,13 @@ docs/                       设计文档
 - **规则库**：FluentCleaner 维护的 Winapp2.ini（基于 Winapp2 项目，4000+ 条），
   在线更新地址 `https://raw.githubusercontent.com/builtbybel/FluentCleaner/master/Winapp2.ini`，
   下载后先校验（至少 1000 条规则）再替换，保存到 `%LOCALAPPDATA%\YCBox\Rules\`。
-- **系统级垃圾**：Winsys.ini，调用 Windows 磁盘清理处理程序（`IEmptyVolumeCache`），
-  由系统自己统计大小和清理，例如 Windows 更新清理、Windows.old。需要管理员权限。
-- **流程**：加载规则 → 检测软件是否安装（注册表 / 特征文件）→ 只读分析（被占用的文件剔除）
-  → 用户勾选确认 → 清理。
+- **系统级垃圾**：读取本机注册的全部 Windows 磁盘清理处理程序（`HKLM\...\Explorer\VolumeCaches`），
+  通过 `IEmptyVolumeCache` 由系统自己统计大小和清理（FluentCleaner 的 `WinSysCleaner`），
+  例如传递优化文件、缩略图、Windows 更新清理、Windows.old。需要管理员权限。
+  已知项目有中文名和安全等级（`WindowsDiskCleanup.cs`）；不认识的用 Windows 自己的名称、默认不勾选；
+  会删用户文件的项目（“下载”文件夹）直接不显示。
+- **流程**：点“扫描”后，Winapp2 规则和 Windows 磁盘清理**同时**扫描 → 两边重复的项目（回收站、临时文件等）
+  只保留 Winapp2 那份 → 简洁视图只显示要清理的汇总，一键清理安全项目；“高级”视图逐项勾选。
 - **默认勾选**：规则没有标 `Default=False`、且没有风险提示的项目才默认勾选。
 - **不修改第三方代码**：YCBox 需要的行为通过 `ICleanerHost` 实现，方便跟进上游更新。
 - **Win7 兼容**：FluentCleaner.Core 是 netstandard2.0，可被 .NET Framework 4.8 引用；

@@ -223,27 +223,6 @@ namespace YCBox.Core
             ["Windows Widgets"] = "小组件",
         };
 
-        // Winsys.ini：Windows 磁盘清理处理程序
-        private static readonly Dictionary<string, (string Name, string Warning)> WindowsCleanup =
-            new Dictionary<string, (string, string)>(StringComparer.OrdinalIgnoreCase)
-            {
-                ["Previous Windows Installation"] = ("以前的 Windows 安装（Windows.old）", "删除后将无法回退到以前的 Windows 版本。"),
-                ["Windows Setup Temporary Files"] = ("Windows 安装临时文件", "系统升级留下的文件，请不要在升级过程中清理。"),
-                ["Windows Update Cleanup"] = ("Windows 更新清理", "删除已被替代的旧更新，之后无法卸载已安装的更新，耗时可能较长。"),
-                ["Windows Device Driver Packages"] = ("旧版驱动程序包", "删除旧版本驱动，之后无法回退驱动。"),
-                ["Windows Upgrade Log Files"] = ("Windows 升级日志", "系统升级的日志文件，排查升级问题时可能有用。"),
-                ["Windows Upgrade Discarded Files"] = ("Windows 升级丢弃的文件", "系统升级过程中丢弃的文件。"),
-                ["Windows Unused Language Resources"] = ("未使用的语言资源", "删除后如需切换到这些语言，需要重新下载。"),
-                ["Windows ESD Installation Files"] = ("Windows ESD 安装文件", "删除后“重置此电脑”需要重新下载系统。"),
-                ["Windows Defender Files"] = ("Windows Defender 临时文件", "Windows Defender 使用的非关键文件。"),
-                ["Windows Feedback Hub Archive"] = ("反馈中心存档日志", "反馈中心的诊断日志存档。"),
-                ["Windows Diagnostic Data Viewer Database"] = ("诊断数据查看器数据库", "诊断数据查看器保存的数据。"),
-                ["Windows Old ChkDsk Files"] = ("旧的磁盘检查文件", "磁盘检查（chkdsk）留下的文件碎片。"),
-                ["Windows Reset Log Files"] = ("Windows 重置日志", "“重置此电脑”留下的日志。"),
-                ["Windows Temporary Sync Files"] = ("临时同步文件", "同步功能留下的临时文件。"),
-                ["Windows BranchCache"] = ("BranchCache 缓存", "企业网络分支缓存。"),
-            };
-
         // Winapp2 的风险提示（共 40 种），逐条翻译
         private static readonly Dictionary<string, string> Warnings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -321,8 +300,8 @@ namespace YCBox.Core
         /// <summary>完整中文名，用于确认对话框、进度提示。</summary>
         public static string EntryName(CleanerEntry entry)
         {
-            if (entry.VolumeCache != null && WindowsCleanup.TryGetValue(entry.Name, out var zh))
-                return zh.Name;
+            if (entry.VolumeCache != null)
+                return entry.Name; // Windows 磁盘清理项目在 WindowsDiskCleanup 里已经是中文
             return Translate(entry.Name).Full;
         }
 
@@ -337,8 +316,8 @@ namespace YCBox.Core
 
         public static string Warning(CleanerEntry entry)
         {
-            if (entry.VolumeCache != null && WindowsCleanup.TryGetValue(entry.Name, out var zh))
-                return zh.Warning;
+            if (entry.VolumeCache != null)
+                return entry.Warning ?? string.Empty;
             return TranslateWarning(entry.Warning);
         }
 

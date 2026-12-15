@@ -52,7 +52,7 @@ namespace YCBox.App.Capture
             var total = 119 * GB;
             var free = (long)(6.8 * GB);
             var all = SampleItems();
-            var rest = all.Where(i => i.Warning.Length > 0).ToList();
+            var rest = all.Where(i => !i.DefaultSelected).ToList();
 
             async Task Shot(string name, double w, double h, Action arrange)
             {
@@ -66,22 +66,23 @@ namespace YCBox.App.Capture
                 Save(window, Path.Combine(outDir, name + ".png"));
             }
 
-            await Shot("idle", 1000, 680, () => vm.ShowPreview(Phase.Idle, new CleanupItem[0], total, free, free, 0,
-                "扫描只读取文件信息，不会删除任何东西。", null, false));
-            await Shot("scanning", 1000, 680, () => vm.ShowPreview(Phase.Scanning, new CleanupItem[0], total, free, free, 0,
-                "正在扫描（812/1630）：Chrome 缓存", null, false));
-            await Shot("results", 1000, 680, () => vm.ShowPreview(Phase.Results, all, total, free, free, 0,
-                "发现 14 项，共 5.4 GB。安全的项目已勾选；标着“注意”的请看说明再决定。", null, false));
-            await Shot("results-min", 860, 540, () => vm.ShowPreview(Phase.Results, all, total, free, free, 0,
-                "发现 14 项，共 5.4 GB。安全的项目已勾选；标着“注意”的请看说明再决定。", null, false));
-            await Shot("update-failed", 1000, 680, () => vm.ShowPreview(Phase.Results, all, total, free, free, 0,
+            const string found = "发现 18 项，共 7.9 GB。安全的项目已勾选，其余在高级视图里逐项确认。";
+            await Shot("idle", 1000, 680, () => vm.ShowPreview(false, Phase.Idle, new CleanupItem[0], total, free, free, 0,
+                "扫描只读取信息，不会删除任何东西。", null, false));
+            await Shot("scanning", 1000, 680, () => vm.ShowPreview(false, Phase.Scanning, new CleanupItem[0], total, free, free, 0,
+                "正在扫描：软件规则和 Windows 磁盘清理同时进行。", null, false));
+            await Shot("simple", 1000, 680, () => vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false));
+            await Shot("simple-min", 860, 540, () => vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false));
+            await Shot("advanced", 1000, 680, () => vm.ShowPreview(true, Phase.Results, all, total, free, free, 0, found, null, false));
+            await Shot("advanced-min", 860, 540, () => vm.ShowPreview(true, Phase.Results, all, total, free, free, 0, found, null, false));
+            await Shot("update-failed", 1000, 680, () => vm.ShowPreview(false, Phase.Results, all, total, free, free, 0,
                 "规则库没有更新，继续使用当前版本。", "规则库没有更新，继续使用当前版本（无法连接到远程服务器）。请检查网络后再试。", false));
-            await Shot("empty", 1000, 680, () => vm.ShowPreview(Phase.Empty, new CleanupItem[0], total, free, free, 0,
+            await Shot("empty", 1000, 680, () => vm.ShowPreview(false, Phase.Empty, new CleanupItem[0], total, free, free, 0,
                 "没有发现可以清理的项目。", null, false));
-            await Shot("done", 1000, 680, () => vm.ShowPreview(Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
+            await Shot("done-simple", 1000, 680, () => vm.ShowPreview(false, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
                 "已释放 5.1 GB。正在使用的文件已自动跳过，关闭相关软件后可以再扫一次。", null, false));
-            await Shot("all-clean", 1000, 680, () => vm.ShowPreview(Phase.Done, new CleanupItem[0], total, free + (long)(5.4 * GB), free, (long)(5.4 * GB),
-                "已释放 5.4 GB。", null, false));
+            await Shot("done-advanced", 1000, 680, () => vm.ShowPreview(true, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
+                "已释放 5.1 GB。正在使用的文件已自动跳过，关闭相关软件后可以再扫一次。", null, false));
 
             window.Close();
         }
@@ -119,6 +120,7 @@ namespace YCBox.App.Capture
                 var zhWarning = DisplayNames.Warning(entry);
                 return new CleanupItem
                 {
+                    Description = WindowsDiskCleanup.Description(entry),
                     Entry = entry,
                     Result = result,
                     Name = DisplayNames.EntryName(entry),
@@ -131,7 +133,7 @@ namespace YCBox.App.Capture
             }
 
             const string cookies = "Signs you out of most websites and clears data that extensions keep. Close the browser first.";
-            return new List<CleanupItem>
+            var list = new List<CleanupItem>
             {
                 Item("Windows Temporary Files", 3025, null, (long)(1.84 * GB), 2318),
                 Item("Windows Recycle Bin", 3025, null, 612 * MB, 146),
@@ -149,6 +151,32 @@ namespace YCBox.App.Capture
                     "This will also delete all app-specific settings."),
                 Item("Microsoft DirectX Shader Cache", 3025, null, 205 * MB, 640),
             };
+            // Windows 磁盘清理（示例）
+            CleanupItem Disk(string key, long bytes)
+            {
+                var entry = WindowsDiskCleanup.CreateEntry(key, null, null);
+                var result = new ScanResult { Entry = entry, TotalBytes = bytes };
+                result.FilesToDelete.Add(key);
+                var category = DisplayNames.Category(entry, out var categoryName);
+                var zhWarning = DisplayNames.Warning(entry);
+                return new CleanupItem
+                {
+                    Entry = entry,
+                    Result = result,
+                    Name = DisplayNames.EntryName(entry),
+                    ShortName = DisplayNames.ShortName(entry),
+                    Category = categoryName,
+                    CategoryOrder = category.Order,
+                    Warning = zhWarning,
+                    Description = WindowsDiskCleanup.Description(entry),
+                    DefaultSelected = CleanupEngine.IsDefaultSelected(entry, zhWarning),
+                };
+            }
+            list.Add(Disk("Delivery Optimization Files", (long)(1.36 * GB)));
+            list.Add(Disk("Thumbnail Cache", 182 * MB));
+            list.Add(Disk("System error memory dump files", 820 * MB));
+            list.Add(Disk("Update Cleanup", (long)(2.31 * GB)));
+            return list;
         }
     }
 }

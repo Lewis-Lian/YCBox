@@ -24,21 +24,6 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
-        public void BundledWinsys_EntriesAreWindowsCleanupHandlersWithChineseNames()
-        {
-            var entries = new Winapp2Parser().Parse(File.ReadAllText(Bundled(RuleFiles.WinsysFileName)));
-
-            Assert.NotEmpty(entries);
-            Assert.All(entries, e =>
-            {
-                Assert.NotNull(e.VolumeCache);
-                Assert.False(e.Default);
-                Assert.NotEqual(e.Name, DisplayNames.EntryName(e)); // 都有中文名
-                Assert.False(string.IsNullOrWhiteSpace(DisplayNames.Warning(e)));
-            });
-        }
-
-        [Fact]
         public void RiskyBrowserEntries_AreNotDefaultSelected()
         {
             var entries = new Winapp2Parser().Parse(File.ReadAllText(Bundled(RuleFiles.Winapp2FileName)));
