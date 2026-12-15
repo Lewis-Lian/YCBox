@@ -143,11 +143,11 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
-        public void DeleteAsync_RefusesProtectedPaths()
+        public async System.Threading.Tasks.Task DeleteAsync_RefusesProtectedPaths()
         {
             SpaceProtection.SystemRoot = Path.GetPathRoot(Environment.SystemDirectory);
             var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            Assert.Throws<InvalidOperationException>(() => { SpaceDeleter.DeleteAsync(windows, toRecycleBin: false); }); // 调用时立即拒绝，不会开始删除
+            await Assert.ThrowsAsync<InvalidOperationException>(() => SpaceDeleter.DeleteAsync(windows, toRecycleBin: false));
             Assert.True(Directory.Exists(windows));
         }
     }
