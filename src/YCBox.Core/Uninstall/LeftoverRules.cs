@@ -207,7 +207,7 @@ namespace YCBox.Core.Uninstall
 
         /// <summary>
         /// 一个名字和一组软件名的接近程度：0 完全一致，1 差一个字符，2 互相包含（可疑），-1 对不上。
-        /// 太短的名字（英文少于 4 个字符）不参与，避免 “app”“data” 这种误中。
+        /// 太短的名字（英文 4 个字符以内）不参与，避免 “app”“data” 这种误中。
         /// </summary>
         internal static int Match(string itemName, IEnumerable<string> names)
         {
@@ -237,7 +237,7 @@ namespace YCBox.Core.Uninstall
             return best;
         }
 
-        private static bool LongEnough(string compact) => HasCjk(compact) ? compact.Length >= 2 : compact.Length >= 4;
+        private static bool LongEnough(string compact) => HasCjk(compact) ? compact.Length >= 2 : compact.Length >= 5;
 
         /// <summary>编辑距离，超过 limit 就提前返回 limit+1。</summary>
         internal static int Distance(string a, string b, int limit)
