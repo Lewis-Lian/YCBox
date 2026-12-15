@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+<title>YCBox</title>
+<defs><linearGradient id="scan" x1="35%" y1="0%" x2="65%" y2="100%"><stop stop-color="#009EFF"/><stop offset=".5" stop-color="#074AFF"/><stop offset="1" stop-color="#360CEB"/></linearGradient></defs>
+<path d="M133 43 A90 90 0 1 0 213 142" fill="none" stroke="url(#scan)" stroke-width="47" stroke-linecap="round"/>
+<path fill="#00D7BB" d="M193 24 Q195 16 197 24 Q203 62 241 68 Q249 70 241 72 Q203 78 197 116 Q195 124 193 116 Q187 78 149 72 Q141 70 149 68 Q187 62 193 24"/>
+</svg>

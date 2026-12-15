@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using FluentCleaner.Models;
 using YCBox.App.ViewModels;
 using YCBox.Core;
+using YCBox.Core.Moving;
 using YCBox.Core.Space;
 
 namespace YCBox.App.Capture
@@ -154,7 +155,91 @@ namespace YCBox.App.Capture
             });
             space.IsLogOpen = false;
 
+            // 全屏：按钮变成“退出全屏”
+            await Shot("space-fullscreen", 1000, 680, () =>
+            {
+                space.ShowPreview(null, tree.Root, null, false, false, null);
+                space.IsFullscreen = true;
+            });
+            space.IsFullscreen = false;
+            await Task.Delay(300);
+            // 右键菜单里的“搬到其他盘…”
+            await Shot("space-menu-move", 1000, 680, () => space.ShowPreview(null, local, null, false, false, null),
+                () => window.OpenNodeMenuForCapture(jianying));
+
+            // ---- 搬家 ----
+            var moving = vm.Moving;
+            moving.ShowPreview(SamplePersonal(), SampleMoves());
+            await Shot("move-tab", 1000, 680, () => vm.IsMoveTab = true);
+            await Shot("move-tab-min", 860, 540, () => { });
+            await Shot("move-plan", 1000, 680, () => moving.PreviewConfirm("把“JianyingPro”搬到 D 盘？",
+                @"C:\Users\Lewis\AppData\Local\JianyingPro", @"D:\YCBoxMoving\C\Users\Lewis\AppData\Local\JianyingPro",
+                "5.60 GB，4,300 个文件", MoveKind.Data, "更稳的做法：在剪映“全局设置”里修改草稿位置和缓存位置。"));
+            await Shot("move-plan-personal", 1000, 680, () => moving.PreviewConfirm("把“下载”搬到 D 盘？",
+                @"C:\Users\Lewis\Downloads", @"D:\YCBoxMoving\C\Users\Lewis\Downloads", "11.20 GB，312 个文件", MoveKind.Personal, null));
+            await Shot("move-plan-blocked", 1000, 680, () => moving.PreviewConfirm("把“Chrome”搬到 D 盘？",
+                @"C:\Users\Lewis\AppData\Local\Google\Chrome", @"D:\YCBoxMoving\C\Users\Lewis\AppData\Local\Google\Chrome",
+                "4.20 GB", MoveKind.Cache, null, "D 盘空间不够：需要约 4.20 GB，只剩 1.10 GB。"));
+            await Shot("move-working", 1000, 680, () => moving.PreviewWorking("正在搬“JianyingPro”", "正在复制 3.20 GB / 5.60 GB", 0.57));
+            await Shot("move-result", 1000, 680, () => moving.PreviewResult("搬好了",
+                "“JianyingPro”已经搬到 D:\\YCBoxMoving\\C\\Users\\Lewis\\AppData\\Local\\JianyingPro。\n原来的文件改名留在原位置作为备份（5.60 GB）。确认软件用着正常后，到“搬家”页删除备份，C 盘才会腾出空间。", false));
+            await Shot("move-error", 1000, 680, () => moving.PreviewResult("没有完成",
+                "这些程序正在使用这个文件夹：剪映专业版。请先关闭它们（包括右下角托盘里的图标）再搬。文件没有变化。", true));
+            moving.ClosePreviewDialog();
+            // 设置
+            await Shot("settings", 1000, 680, () => vm.Settings.IsOpen = true);
+            vm.Settings.IsOpen = false;
+
             window.Close();
+        }
+
+        // ---- 搬家示例数据 ----
+
+        private static List<PersonalFolderItem> SamplePersonal()
+        {
+            PersonalFolderItem Item(KnownFolder folder, string path, string size, string status = null)
+            {
+                return new PersonalFolderItem(folder, path)
+                {
+                    SizeText = size,
+                    StatusText = status,
+                    CanMove = status == null,
+                    ActionText = "搬到 D 盘",
+                };
+            }
+
+            return new List<PersonalFolderItem>
+            {
+                Item(KnownFolders.Desktop, @"C:\Users\Lewis\Desktop", "2.70 GB"),
+                Item(KnownFolders.Documents, @"D:\YCBoxMoving\C\Users\Lewis\Documents", "", "已搬到 D:\\YCBoxMoving\\C\\Users\\Lewis\\Documents，在下方“搬家记录”里管理。"),
+                Item(KnownFolders.Downloads, @"C:\Users\Lewis\Downloads", "11.20 GB"),
+                Item(KnownFolders.Pictures, @"C:\Users\Lewis\Pictures", "5.40 GB"),
+                Item(KnownFolders.Videos, @"E:\视频", "", "已经在 E 盘，不占系统盘。"),
+                Item(KnownFolders.Music, @"C:\Users\Lewis\Music", "820 MB"),
+            };
+        }
+
+        private static List<MoveRecordItem> SampleMoves()
+        {
+            MoveRecord Record(string source, MoveKind kind, long gb, int daysAgo, string known = null) => new MoveRecord
+            {
+                Source = source,
+                Target = @"D:\YCBoxMoving\" + source.Replace(":", ""),
+                Root = @"D:\YCBoxMoving",
+                Backup = source + MoveEngine.BackupSuffix,
+                Kind = kind,
+                KnownFolderId = known,
+                Bytes = gb * 1024L * 1024 * 1024 / 10,
+                MovedAt = new DateTime(2026, 12, 15, 10, 20, 0).AddDays(-daysAgo),
+            };
+
+            return new List<MoveRecordItem>
+            {
+                new MoveRecordItem(Record(@"C:\Users\Lewis\AppData\Local\JianyingPro", MoveKind.Data, 56, 0), MoveHealth.Ok, true),
+                new MoveRecordItem(Record(@"C:\Users\Lewis\.gradle", MoveKind.Cache, 38, 12), MoveHealth.LinkReplaced, false),
+                new MoveRecordItem(Record(@"C:\Users\Lewis\Documents", MoveKind.Personal, 131, 30, KnownFolders.Documents.Id.ToString()), MoveHealth.Ok, false),
+                new MoveRecordItem(Record(@"C:\Users\Lewis\AppData\Roaming\CloudMusic", MoveKind.Cache, 21, 45), MoveHealth.TargetMissing, true),
+            };
         }
 
         // ---- 空间分析示例数据 ----

@@ -1,4 +1,4 @@
-# YCBox 电脑管家
+# YCBox
 
 [![Build](https://github.com/Lewis-Lian/YCBox/actions/workflows/build.yml/badge.svg)](https://github.com/Lewis-Lian/YCBox/actions/workflows/build.yml)
 

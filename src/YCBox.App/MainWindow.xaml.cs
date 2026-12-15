@@ -26,6 +26,11 @@ namespace YCBox.App
             SourceInitialized += (s, e) => FitToWorkArea();
             vm.Space.PropertyChanged += Space_PropertyChanged;
             PreviewKeyDown += Window_PreviewKeyDown;
+            vm.Moving.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(MovingViewModel.Stage))
+                    Dispatcher.BeginInvoke(new Action(FocusMoveDialog), System.Windows.Threading.DispatcherPriority.Input);
+            };
         }
 
         private MainViewModel Main => (MainViewModel)DataContext;
@@ -62,7 +67,7 @@ namespace YCBox.App
 
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (!Main.IsSpaceTab || Space.IsConfirming || Space.IsLogOpen)
+            if (!Main.IsSpaceTab || Space.IsConfirming || Space.IsLogOpen || Main.Moving.IsDialogOpen || Main.Settings.IsOpen)
                 return;
             if (e.Key == Key.F11 && Space.HasResult)
             {
@@ -212,6 +217,28 @@ namespace YCBox.App
             }
             menu.Items.Add(tags);
 
+            // 搬到其他盘：只对文件夹显示；不能搬时灰掉，鼠标停上去显示原因
+            if (node.IsDirectory && !node.IsSmallFiles)
+            {
+                menu.Items.Add(new Separator());
+                var check = node.IsLink ? null : Main.Moving.Check(node.FullPath);
+                var move = Item("搬到其他盘…", () => Main.Moving.PlanMove(node.FullPath, node.Size, node.FileCount, () =>
+                {
+                    var _ = Space.RefreshAsync(node.Parent ?? node);
+                }), idle && check != null && check.Allowed);
+                if (check != null && !check.Allowed)
+                {
+                    move.ToolTip = check.Reason;
+                    ToolTipService.SetShowOnDisabled(move, true);
+                }
+                else if (node.IsLink)
+                {
+                    move.ToolTip = Main.Moving.BlockReasonFor(node.FullPath) ?? "这是一个链接，不能再搬。";
+                    ToolTipService.SetShowOnDisabled(move, true);
+                }
+                menu.Items.Add(move);
+            }
+
             menu.Items.Add(new Separator());
             var can = Space.CanDeleteNode(node);
             menu.Items.Add(Item("删除（移到回收站）…", () => Space.RequestDelete(node, true), can, "Delete"));
@@ -274,6 +301,59 @@ namespace YCBox.App
             if (e.Key == Key.Escape && !Space.IsDeleting)
             {
                 Space.CancelDeleteCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
+
+        // 搬家对话框：确认时焦点在“开始搬家”，结果出来后在“好”；Esc 等同取消 / 关闭
+        private void MoveLayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if ((bool)e.NewValue)
+                Dispatcher.BeginInvoke(new Action(FocusMoveDialog), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void FocusMoveDialog()
+        {
+            if (Main.Moving.IsResult)
+                MoveCloseButton.Focus();
+            else if (Main.Moving.IsConfirm)
+                MoveConfirmButton.Focus();
+        }
+
+        private void MoveLayer_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Escape)
+                return;
+            var moving = Main.Moving;
+            if (moving.IsResult)
+                moving.CloseCommand.Execute(null);
+            else if (moving.IsConfirm)
+                moving.CancelCommand.Execute(null);
+            e.Handled = true;
+        }
+
+        private void SettingsLayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if ((bool)e.NewValue)
+                Dispatcher.BeginInvoke(new Action(() => SettingsCloseButton.Focus()), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void SettingsLayer_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                MoveRootBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+                Main.Settings.IsOpen = false;
+                e.Handled = true;
+            }
+        }
+
+        // 目标文件夹输入框：回车立即生效
+        private void MoveRootBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                MoveRootBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
                 e.Handled = true;
             }
         }

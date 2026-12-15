@@ -83,7 +83,7 @@ namespace YCBox.Core.Space
             };
         }
 
-        private static SpaceDeleteResult DeletePermanently(string path)
+        internal static SpaceDeleteResult DeletePermanently(string path)
         {
             var result = new SpaceDeleteResult();
             var full = Long(path.TrimEnd('\\'));

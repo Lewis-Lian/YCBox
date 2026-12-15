@@ -9,6 +9,7 @@ using System.Windows.Data;
 using FluentCleaner.Models;
 using YCBox.App.Infrastructure;
 using YCBox.Core;
+using YCBox.Core.Moving;
 
 namespace YCBox.App.ViewModels
 {
@@ -49,6 +50,24 @@ namespace YCBox.App.ViewModels
             ItemsView.Filter = o => SelectedCategory?.Filter == null || ((CleanupItemViewModel)o).Category == SelectedCategory.Filter;
             _selectedCategory = _all;
 
+            var settings = LoadSettings();
+            Settings = new SettingsViewModel(settings);
+            Moving = new MovingViewModel(settings);
+            Settings.Changed += (_, __) => Moving.SettingsChanged();
+            Moving.OpenSettingsRequested += (_, __) => Settings.IsOpen = true;
+            Moving.DiskChanged += (_, __) => RefreshDrive();
+            OpenSettingsCommand = new AsyncCommand(() => { Settings.IsOpen = true; return Task.CompletedTask; });
+            ShowSpaceCommand = new AsyncCommand(() => { IsSpaceTab = true; return Task.CompletedTask; });
+            Space.ExtraBlockReason = node => Moving.BlockReasonFor(node.FullPath);
+            try
+            {
+                Moving.Reload(); // 启动时检查搬家记录，被软件更新冲掉的会在页签上提示
+            }
+            catch (Exception)
+            {
+                // 检查失败不影响其他功能
+            }
+
             ScanCommand = new AsyncCommand(ScanAsync, () => !IsBusy);
             CleanCommand = new AsyncCommand(CleanAsync, () => !IsBusy && SelectedCount > 0);
             UpdateRulesCommand = new AsyncCommand(UpdateRulesAsync, () => !IsBusy);
@@ -63,32 +82,57 @@ namespace YCBox.App.ViewModels
             Space.DiskChanged += (_, __) => RefreshDrive();
         }
 
-        private bool _isSpaceTab;
+        private static AppSettings LoadSettings() => AppSettings.Load();
+
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 搬家。</summary>
+        private int _tab;
 
         /// <summary>空间分析页。</summary>
         public SpaceViewModel Space { get; } = new SpaceViewModel();
 
-        /// <summary>当前页签：垃圾清理 / 空间分析。</summary>
-        public bool IsSpaceTab
+        /// <summary>软件设置。</summary>
+        public SettingsViewModel Settings { get; }
+
+        /// <summary>搬家页。</summary>
+        public MovingViewModel Moving { get; }
+
+        private void SetTab(int tab)
         {
-            get => _isSpaceTab;
-            set
-            {
-                if (!SetProperty(ref _isSpaceTab, value))
-                    return;
-                OnPropertyChanged(nameof(IsJunkTab));
-                OnPropertyChanged(nameof(ShowAfterClean));
-                OnPropertyChanged(nameof(ShowGain));
-                OnPropertyChanged(nameof(BarUsed));
-                OnPropertyChanged(nameof(BarReclaim));
-            }
+            if (_tab == tab)
+                return;
+            _tab = tab;
+            OnPropertyChanged(nameof(IsJunkTab));
+            OnPropertyChanged(nameof(IsSpaceTab));
+            OnPropertyChanged(nameof(IsMoveTab));
+            OnPropertyChanged(nameof(ShowAfterClean));
+            OnPropertyChanged(nameof(ShowGain));
+            OnPropertyChanged(nameof(BarUsed));
+            OnPropertyChanged(nameof(BarReclaim));
+            if (tab == 2)
+                Moving.OnShown();
         }
 
+        /// <summary>页签：RadioButton 取消选中时会写 false，忽略即可。</summary>
         public bool IsJunkTab
         {
-            get => !_isSpaceTab;
-            set => IsSpaceTab = !value;
+            get => _tab == 0;
+            set { if (value) SetTab(0); }
         }
+
+        public bool IsSpaceTab
+        {
+            get => _tab == 1;
+            set { if (value) SetTab(1); }
+        }
+
+        public bool IsMoveTab
+        {
+            get => _tab == 2;
+            set { if (value) SetTab(2); }
+        }
+
+        public AsyncCommand OpenSettingsCommand { get; }
+        public AsyncCommand ShowSpaceCommand { get; }
 
         public ObservableCollection<CleanupItemViewModel> Items { get; } = new ObservableCollection<CleanupItemViewModel>();
         public ObservableCollection<CategoryViewModel> Categories { get; } = new ObservableCollection<CategoryViewModel>();
@@ -198,11 +242,11 @@ namespace YCBox.App.ViewModels
         public string TotalText => ScanResult.FormatBytes(_driveTotal);
         public string UsedText => ScanResult.FormatBytes(Math.Max(0, _driveTotal - _driveFree));
         public string AfterCleanText => ScanResult.FormatBytes(_driveFree + SelectedBytes);
-        public bool ShowAfterClean => SelectedBytes > 0 && !IsDone && !IsSpaceTab;
+        public bool ShowAfterClean => SelectedBytes > 0 && !IsDone && IsJunkTab;
 
         /// <summary>容量条三段：已用（不含本次可释放）、本次可释放、可用。</summary>
         // 空间分析页不显示“本次可释放”，容量条只分已用 / 可用
-        private long ReclaimBytes => IsSpaceTab ? 0 : SelectedBytes;
+        private long ReclaimBytes => IsJunkTab ? SelectedBytes : 0;
         public double BarUsed => _driveTotal <= 0 ? 1 : Math.Max(0, _driveTotal - _driveFree - ReclaimBytes) / (double)_driveTotal;
         public double BarReclaim => _driveTotal <= 0 ? 0 : Math.Min(ReclaimBytes, Math.Max(0, _driveTotal - _driveFree)) / (double)_driveTotal;
         public double BarFree => _driveTotal <= 0 ? 0 : _driveFree / (double)_driveTotal;
@@ -210,7 +254,7 @@ namespace YCBox.App.ViewModels
         public string FreedText => ScanResult.FormatBytes(_freedBytes);
         public string FreeBeforeText => ScanResult.FormatBytes(_freeBeforeClean);
         /// <summary>清理完成后，账户头显示“清理前 → 现在”。</summary>
-        public bool ShowGain => IsDone && !IsSpaceTab;
+        public bool ShowGain => IsDone && IsJunkTab;
         public string StampDate => DateTime.Now.ToString("yyyy.MM.dd");
 
         // ---- 选择 ----
@@ -237,7 +281,7 @@ namespace YCBox.App.ViewModels
             return string.IsNullOrEmpty(root) ? "C:\\" : root;
         }
 
-        private void RefreshDrive()
+        internal void RefreshDrive()
         {
             try
             {

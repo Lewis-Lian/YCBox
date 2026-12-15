@@ -516,10 +516,14 @@ namespace YCBox.App.ViewModels
         public bool IsFullscreen
         {
             get => _isFullscreen;
-            set => SetProperty(ref _isFullscreen, value);
+            set
+            {
+                if (SetProperty(ref _isFullscreen, value))
+                    OnPropertyChanged(nameof(FullscreenText));
+            }
         }
 
-        public string FullscreenText => "全屏";
+        public string FullscreenText => IsFullscreen ? "退出全屏" : "全屏";
 
         /// <summary>方块图在树或颜色变了后重新布局。</summary>
         public int Revision
@@ -904,8 +908,11 @@ namespace YCBox.App.ViewModels
                 return "这是多个小文件的合计，请在资源管理器里打开后删除具体文件。";
             if (node.Parent == null)
                 return "不能删除正在分析的整个位置。";
-            return SpaceProtection.BlockReason(node.FullPath);
+            return ExtraBlockReason?.Invoke(node) ?? SpaceProtection.BlockReason(node.FullPath);
         }
+
+        /// <summary>其他功能（搬家）补充的不能删除原因。</summary>
+        public Func<SpaceNode, string> ExtraBlockReason { get; set; }
 
         public string DeleteBlockReason => Selected == null ? null : BlockReasonFor(Selected);
 

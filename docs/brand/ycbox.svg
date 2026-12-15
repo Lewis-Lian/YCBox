@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <title>YCBox</title>
+  <clipPath id="box">
+    <path d="M116 11Q128 4 140 11L222 60Q234 67 234 81V175Q234 189 222 196L140 245Q128 252 116 245L34 196Q22 189 22 175V81Q22 67 34 60Z"/>
+  </clipPath>
+  <g clip-path="url(#box)">
+    <path fill="white" d="M0 0H256V256H0Z"/>
+    <path fill="#F2C14E" d="M0 0H256V51L128 127L0 51Z"/>
+    <path fill="#1F5A44" d="M0 68L118 139V256H0Z"/>
+    <path fill="#103427" d="M256 68L138 139V256H256Z"/>
+    <path fill="#1F5A44" d="M128 27C133 57 136 60 166 65C136 70 133 73 128 103C123 73 120 70 90 65C120 60 123 57 128 27Z"/>
+  </g>
+</svg>
