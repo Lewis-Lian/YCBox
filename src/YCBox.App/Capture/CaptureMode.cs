@@ -290,7 +290,9 @@ namespace YCBox.App.Capture
             // ---- 设置 ----
             await Shot("settings", 1100, 720, () => vm.IsSettingsTab = true);
             await Shot("settings-min", 860, 540, () => { });
-            await Shot("settings-full", 1100, 2300, () => { });
+            await Shot("settings-rules", 1100, 720, () => { menus.ShowPreview(MenuSection.ThirdParty, SampleMenus(), null); vm.IsSettingsTab = true; window.SettingsScroll.ScrollToVerticalOffset(380); });
+            await Shot("settings-data", 1100, 720, () => window.SettingsScroll.ScrollToVerticalOffset(820));
+            await Shot("settings-about", 1100, 720, () => window.SettingsScroll.ScrollToEnd());
 
             // ---- 检测更新（示例版本号）----
             var update = vm.Update;

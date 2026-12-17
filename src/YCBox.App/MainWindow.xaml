@@ -2530,7 +2530,7 @@
         <DockPanel DataContext="{Binding Settings}"
                    Visibility="{Binding DataContext.IsSettingsTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
             <TextBlock DockPanel.Dock="Top" Style="{StaticResource PageTitle}" Text="设置" Margin="32,20,32,6" />
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <StackPanel Margin="32,0,32,28" MaxWidth="920" HorizontalAlignment="Stretch">
                     <TextBlock Style="{StaticResource SettingSection}" Text="常规" Margin="2,8,0,8" />
                     <Border Style="{StaticResource Card}">
