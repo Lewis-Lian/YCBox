@@ -226,6 +226,26 @@ namespace YCBox.App.Capture
             await Shot("certblock-empty", 1100, 720, () => certBlock.ShowPreview(vendors, new Dictionary<YCBox.Core.Uninstall.InstalledApp, VendorMatch>(),
                 "没能拦截：腾讯（拒绝访问。）。YCBox 需要以管理员身份运行。", loading: false));
 
+            // ---- 检测更新（示例版本号）----
+            var update = vm.Update;
+            var release = new YCBox.Core.Update.ReleaseInfo
+            {
+                Version = new Version(0, 2, 0),
+                Tag = "v0.2.0",
+                Notes = "· 新增检测更新\n· 软件拦截页可以直接跳到卸载",
+                PageUrl = new Uri(YCBox.Core.Update.UpdateChecker.ReleasesPage + "/tag/v0.2.0"),
+                PublishedAt = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.FromHours(8)),
+                Package = new YCBox.Core.Update.ReleasePackage { Name = "YCBox-0.2.0.zip", Size = 6 * MB, Sha256 = new string('A', 64) },
+            };
+            vm.IsJunkTab = true;
+            await Shot("app-update-available", 1100, 720, () => update.ShowPreview(UpdatePhase.Available, release));
+            await Shot("app-update-available-min", 860, 540, () => { });
+            await Shot("app-update-downloading", 1100, 720, () => update.ShowPreview(UpdatePhase.Downloading, release, 37));
+            await Shot("app-update-ready", 1100, 720, () => update.ShowPreview(UpdatePhase.Ready, release, 100));
+            await Shot("app-update-failed", 1100, 720, () => update.ShowPreview(UpdatePhase.Failed, release,
+                error: "下载的更新包和 GitHub 上公布的校验值（SHA-256）不一致，已删除。请重试。"));
+            await Shot("app-update-latest", 1100, 720, () => update.ShowPreview(UpdatePhase.UpToDate, null));
+
             window.Close();
         }
 

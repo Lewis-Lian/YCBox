@@ -19,8 +19,21 @@ namespace YCBox.App
                 return;
             }
 
+            // YCBox.exe --apply-update <旧进程号> <程序目录>：由旧版启动的新版，等旧版退出后覆盖安装，再打开新版
+            if (e.Args.Length >= 1 && string.Equals(e.Args[0], Core.Update.UpdateInstaller.ApplyArg, StringComparison.OrdinalIgnoreCase))
+            {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var error = Core.Update.UpdateInstaller.RunApply(e.Args, AppDomain.CurrentDomain.BaseDirectory);
+                if (error != null)
+                    MessageBox.Show(error + "\n\n也可以到 " + Core.Update.UpdateChecker.ReleasesPage + " 手动下载新版本。",
+                        "YCBox 更新", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Shutdown(error == null ? 0 : 1);
+                return;
+            }
+
             MainWindow = new MainWindow();
             MainWindow.Show();
+            ((ViewModels.MainViewModel)MainWindow.DataContext).Update.StartAutoCheck();
         }
 
         private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

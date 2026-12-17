@@ -83,7 +83,7 @@ namespace YCBox.Core.Tests
             }
         }
 
-        private static byte[] FakeExe(int size)
+        internal static byte[] FakeExe(int size)
         {
             var bytes = new byte[size];
             bytes[0] = (byte)'M';
@@ -94,7 +94,7 @@ namespace YCBox.Core.Tests
             return bytes;
         }
 
-        private static void WriteEntry(ZipArchive archive, string name, byte[] data)
+        internal static void WriteEntry(ZipArchive archive, string name, byte[] data)
         {
             using (var stream = archive.CreateEntry(name).Open())
                 stream.Write(data, 0, data.Length);

@@ -86,6 +86,9 @@ namespace YCBox.App.ViewModels
         /// <summary>软件拦截页（厂商证书加入“不信任的证书”）。</summary>
         public CertBlockViewModel CertBlock { get; }
 
+        /// <summary>检测更新（左侧导航底部 + 内容区顶部的提示条）。</summary>
+        public UpdateViewModel Update { get; } = new UpdateViewModel();
+
         private void SetTab(int tab)
         {
             if (_tab == tab)

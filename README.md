@@ -38,6 +38,19 @@ dotnet test YCBox.sln
 | `tests/YCBox.Core.Tests` | 单元测试 |
 | `docs/design.md` | 设计文档与路线图 |
 
+### 发布新版本
+
+1. 改 `Directory.Build.props` 里的 `<Version>`（可选，发布时以 tag 为准）。
+2. 打带说明的 tag 并推送，说明会成为发布页上的“更新内容”：
+   ```bash
+   git tag -a v0.2.0 -m "· 新增检测更新"
+   git push origin v0.2.0
+   ```
+3. `Release` 工作流会编译、测试，把程序打包成 `YCBox-0.2.0.zip` 发到 GitHub Releases。
+
+程序启动几秒后会查 GitHub Releases 的最新正式版（草稿和预发布版不算），有新版本时在顶部提示。
+“立即更新”会下载这个 zip，用 GitHub 公布的 SHA-256 校验，然后关闭 YCBox、覆盖程序目录里的文件（出错就还原旧文件），再自动重新打开。
+
 ## 许可证
 
 YCBox 以 [MIT](LICENSE) 许可证发布。第三方组件和规则库的许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

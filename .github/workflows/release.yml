@@ -1,0 +1,58 @@
+name: Release
+
+# 推送 v1.2.3 这样的 tag 时：编译、测试，把程序目录打包成 YCBox-1.2.3.zip 发到 GitHub Releases。
+# 程序里的“检查更新”读的就是这里的最新正式版；GitHub 会给每个文件算好 SHA-256（digest），程序下载后用它校验。
+# 发布说明取自 tag 的注释（git tag -a v1.2.3 -m "更新内容"）。
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from tag
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v(\d+\.\d+\.\d+)$') { throw "tag 必须是 v主版本.次版本.修订号，例如 v0.2.0：$tag" }
+          "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+
+      - name: Restore
+        run: dotnet restore YCBox.sln
+
+      - name: Build
+        run: dotnet build YCBox.sln -c Release --no-restore -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Test
+        run: dotnet test YCBox.sln -c Release --no-build --verbosity normal
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          $out = "src/YCBox.App/bin/Release/net48"
+          $exeVer = (Get-Item "$out/YCBox.exe").VersionInfo.FileVersion
+          if (-not $exeVer.StartsWith($ver)) { throw "YCBox.exe 的版本号 $exeVer 和 tag $ver 对不上" }
+          $stage = "dist/YCBox"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item "$out/*" $stage -Recurse
+          Get-ChildItem $stage -Recurse -Include *.pdb | Remove-Item
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path dist).Path, "$PWD/YCBox-$ver.zip")
+          Get-FileHash "YCBox-$ver.zip" -Algorithm SHA256
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.ver.outputs.version }}"
+          gh release create "${{ github.ref_name }}" "YCBox-$ver.zip" --verify-tag --title "YCBox $ver" --notes-from-tag
