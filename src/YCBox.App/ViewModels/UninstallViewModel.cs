@@ -926,6 +926,7 @@ namespace YCBox.App.ViewModels
             _suggestVendor = vendor;
             BlockSuggestText = vendor == null ? null
                 : "“" + CurrentName + "”是" + vendor.Name + "的软件。拦截" + vendor.Name + "的证书，它的安装程序就拿不到管理员权限，没法被悄悄装回来。";
+            CommandManager.InvalidateRequerySuggested();
         }
 
         internal void ShowDonePreview(string title, string text, string backup)
