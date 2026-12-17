@@ -55,4 +55,6 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ steps.ver.outputs.version }}"
+          # checkout 只拉了提交，没拉 tag 的注释；不拉的话 --notes-from-tag 会退回用提交说明
+          git fetch --force origin "refs/tags/${{ github.ref_name }}:refs/tags/${{ github.ref_name }}"
           gh release create "${{ github.ref_name }}" "YCBox-$ver.zip" --verify-tag --title "YCBox $ver" --notes-from-tag
