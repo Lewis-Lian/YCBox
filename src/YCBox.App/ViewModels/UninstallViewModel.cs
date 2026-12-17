@@ -166,9 +166,6 @@ namespace YCBox.App.ViewModels
         private Process _uninstaller;
         private int _waitToken;
         private int _iconGeneration;
-        private bool _hiBitBusy;
-        private string _hiBitText = HiBitIdleText;
-        private const string HiBitIdleText = "HiBit Uninstaller";
 
         public UninstallViewModel()
         {
@@ -188,7 +185,6 @@ namespace YCBox.App.ViewModels
             SelectAllCommand = new RelayCommand(_ => SelectAll(true), _ => _phase == UninstallPhase.Leftovers);
             SelectNoneCommand = new RelayCommand(_ => SelectAll(false), _ => _phase == UninstallPhase.Leftovers);
             OpenBackupCommand = new RelayCommand(_ => OpenBackup(), _ => _backupPath != null);
-            HiBitCommand = new AsyncCommand(RunHiBitAsync, () => !_hiBitBusy && _phase == UninstallPhase.List);
             BlockVendorCommand = new AsyncCommand(BlockSuggestedVendorAsync, () => _suggestVendor != null && !IsBusy);
         }
 
@@ -205,7 +201,6 @@ namespace YCBox.App.ViewModels
         public ICommand SelectAllCommand { get; }
         public ICommand SelectNoneCommand { get; }
         public ICommand OpenBackupCommand { get; }
-        public ICommand HiBitCommand { get; }
         public ICommand BlockVendorCommand { get; }
 
         /// <summary>卸载了软件拦截名单里厂商的软件之后：建议拦截这家厂商，防止被悄悄装回来。</summary>
@@ -223,17 +218,6 @@ namespace YCBox.App.ViewModels
 
         /// <summary>卸载完成后通知软件拦截页重新检查。</summary>
         public event EventHandler AppsChanged;
-
-        /// <summary>按钮文字：平时是软件名，下载时显示进度。</summary>
-        public string HiBitText
-        {
-            get => _hiBitText;
-            private set => SetProperty(ref _hiBitText, value);
-        }
-
-        public string HiBitToolTip => HiBitTool.IsDownloaded
-            ? "用 HiBit Uninstaller 卸载（第三方免费软件，已下载" + (HiBitTool.DownloadedVersion == null ? "" : " " + HiBitTool.DownloadedVersion) + "）"
-            : "用 HiBit Uninstaller 卸载（第三方免费软件，第一次使用时从官网下载）";
 
         public UninstallPhase Phase
         {
@@ -763,85 +747,6 @@ namespace YCBox.App.ViewModels
             {
                 NoticeText = "打不开备份位置：" + ex.Message;
             }
-        }
-
-        // ---- HiBit Uninstaller（按需下载） ----
-
-        /// <summary>常用工具页下载或删除了 HiBit Uninstaller。</summary>
-        internal void RefreshHiBit() => OnPropertyChanged(nameof(HiBitToolTip));
-
-        private async Task RunHiBitAsync()
-        {
-            NoticeText = null;
-            if (!HiBitTool.IsDownloaded)
-            {
-                var ask = "HiBit Uninstaller 是 HiBitSoft 出品的免费卸载工具（第三方软件，不是 YCBox 的一部分，YCBox 不附带它）。\n\n" +
-                          "要从它的官网 " + HiBitTool.Host + " 下载便携版（约 6 MB）吗？\n" +
-                          "下载后保存在 " + HiBitTool.ToolDir + "，以后直接打开。";
-                if (MessageBox.Show(ask, "下载 HiBit Uninstaller", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
-                    return;
-                _hiBitBusy = true;
-                HiBitText = "正在下载…";
-                CommandManager.InvalidateRequerySuggested();
-                try
-                {
-                    var version = await HiBitTool.DownloadAsync(new Progress<int>(p => HiBitText = "正在下载 " + p + "%"));
-                    StatusText = "已下载 HiBit Uninstaller " + version + "。";
-                }
-                catch (Exception ex)
-                {
-                    NoticeText = "没能下载 HiBit Uninstaller：" + Describe(ex) + "\n可以稍后再试，或者自己到 https://" + HiBitTool.Host + "/Uninstaller.html 下载。";
-                    return;
-                }
-                finally
-                {
-                    _hiBitBusy = false;
-                    HiBitText = HiBitIdleText;
-                    OnPropertyChanged(nameof(HiBitToolTip));
-                    CommandManager.InvalidateRequerySuggested();
-                }
-            }
-
-            Process process;
-            try
-            {
-                process = HiBitTool.Start();
-            }
-            catch (Exception ex)
-            {
-                NoticeText = "打不开 HiBit Uninstaller：" + ex.Message;
-                return;
-            }
-
-            // 用它卸载过软件后，这里的列表就旧了：它关掉后重新读取
-            if (process == null)
-                return;
-            HiBitText = "HiBit 运行中";
-            try
-            {
-                await Task.Run(() => process.WaitForExit());
-            }
-            catch (Exception)
-            {
-                return;
-            }
-            finally
-            {
-                HiBitText = HiBitIdleText;
-            }
-            if (_phase == UninstallPhase.List)
-                await StartLoad();
-        }
-
-        private static string Describe(Exception ex)
-        {
-            while (ex is AggregateException && ex.InnerException != null)
-                ex = ex.InnerException;
-            if (ex is TaskCanceledException)
-                return "连接超时。";
-            if (ex is System.Net.Http.HttpRequestException && ex.InnerException != null)
-                return "连不上官网（" + ex.InnerException.Message + "）";
-            return ex.Message;
         }
 
         // ---- 右键菜单 ----

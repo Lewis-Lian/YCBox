@@ -79,8 +79,8 @@ namespace YCBox.Core
                 new DataFolder
                 {
                     Key = "tools", Title = "下载的工具",
-                    Description = "在常用工具页（和软件卸载页）下载的 Everything、Rufus、Office Tool Plus、HiBit Uninstaller，连同它们自己的设置。清除后需要时再下载。",
-                    Paths = new[] { P("Tools") }, CanClear = true,
+                    Description = "在常用工具页下载的 Everything、Rufus、Office Tool Plus、HiBit Uninstaller，连同它们自己的设置。放在程序文件夹的 Tools 里，清除后需要时再下载。",
+                    Paths = new[] { Tools.ToolCatalog.Root }, CanClear = true,
                     ClearWarning = "工具正在运行时它的文件删不掉，先关掉它们。",
                 },
             };

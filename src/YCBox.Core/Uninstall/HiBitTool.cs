@@ -20,7 +20,7 @@ namespace YCBox.Core.Uninstall
 
     /// <summary>
     /// HiBit Uninstaller（HiBitSoft 的闭源免费软件）。YCBox 不附带它：用户点按钮并确认后，
-    /// 才从官网下载便携版到 %LocalAppData%\YCBox\Tools\HiBitUninstaller，再运行它。
+    /// 才从官网下载便携版到 YCBox 程序文件夹的 Tools\HiBitUninstaller，再运行它。
     /// 便携版的 zip 名字里带版本号（HiBitUninstaller-Portable-4.0.10.zip），所以每次都先读官网页面找到最新的链接。
     /// 它的 exe 没有数字签名，只能靠：固定的官网域名 + 只走 HTTPS + 检查 zip 内容和 exe 文件头。
     /// </summary>
@@ -40,8 +40,7 @@ namespace YCBox.Core.Uninstall
             @"href\s*=\s*[""'](?<path>[^""']*HiBitUninstaller-Portable-(?<ver>\d+(?:\.\d+){1,3})\.zip)[""']",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        public static string ToolDir => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "Tools", "HiBitUninstaller");
+        public static string ToolDir => Path.Combine(Tools.ToolCatalog.Root, "HiBitUninstaller");
 
         public static string ExePath => Path.Combine(ToolDir, ExeName);
 

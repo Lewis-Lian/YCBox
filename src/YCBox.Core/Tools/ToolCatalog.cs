@@ -31,7 +31,7 @@ namespace YCBox.Core.Tools
 
     /// <summary>
     /// “常用工具”页里的一个第三方工具。YCBox 不附带它们：用户点“下载”后才从开发者的官网或官方 GitHub 下载，
-    /// 放在 %LocalAppData%\YCBox\Tools\名字 里，以后直接打开。
+    /// 放在 YCBox 程序文件夹的 Tools\名字 里（跟着程序走，拷到 U 盘也能用），以后直接打开。
     /// </summary>
     public sealed class ToolDefinition
     {
@@ -115,8 +115,57 @@ namespace YCBox.Core.Tools
 
     public static class ToolCatalog
     {
-        public static string Root => Path.Combine(
+        /// <summary>程序文件夹里的 Tools。更新 YCBox 只覆盖程序自己的文件，不会动它。</summary>
+        public static string Root { get; set; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Tools");
+
+        /// <summary>以前放在 %LocalAppData%\YCBox\Tools。</summary>
+        private static string OldRoot => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "Tools");
+
+        /// <summary>把旧位置下载过的工具搬到程序文件夹里（新位置已有的不动）。搬不动就留在原处，需要时重新下载。</summary>
+        public static void MigrateOldDownloads()
+        {
+            try
+            {
+                if (!Directory.Exists(OldRoot) ||
+                    string.Equals(Path.GetFullPath(OldRoot).TrimEnd('\\'), Path.GetFullPath(Root).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                    return;
+                Directory.CreateDirectory(Root);
+                foreach (var dir in Directory.GetDirectories(OldRoot))
+                {
+                    var target = Path.Combine(Root, Path.GetFileName(dir));
+                    if (Directory.Exists(target))
+                        continue;
+                    try
+                    {
+                        if (string.Equals(Path.GetPathRoot(dir), Path.GetPathRoot(target), StringComparison.OrdinalIgnoreCase))
+                            Directory.Move(dir, target);
+                        else
+                        {
+                            CopyDir(dir, target);
+                            Directory.Delete(dir, true);
+                        }
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+                if (Directory.GetFileSystemEntries(OldRoot).Length == 0)
+                    Directory.Delete(OldRoot);
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        private static void CopyDir(string source, string target)
+        {
+            Directory.CreateDirectory(target);
+            foreach (var file in Directory.GetFiles(source))
+                File.Copy(file, Path.Combine(target, Path.GetFileName(file)), true);
+            foreach (var dir in Directory.GetDirectories(source))
+                CopyDir(dir, Path.Combine(target, Path.GetFileName(dir)));
+        }
 
         private static readonly string[] GitHubHosts =
         {
@@ -168,7 +217,7 @@ namespace YCBox.Core.Tools
                 new ToolDefinition
                 {
                     Id = "hibit", Name = "HiBit Uninstaller",
-                    Summary = "卸载软件并清理残留，能强制卸载卸不掉的软件。软件卸载页的“HiBit Uninstaller”按钮用的也是它。",
+                    Summary = "卸载软件并清理残留，能强制卸载卸不掉的软件，也能管理启动项和右键菜单。",
                     Publisher = "HiBitSoft", License = "免费软件", Homepage = HiBitTool.PageUrl,
                     SizeText = "约 6 MB",
                     FolderName = "HiBitUninstaller", ExeName = HiBitTool.ExeName, Signer = null,

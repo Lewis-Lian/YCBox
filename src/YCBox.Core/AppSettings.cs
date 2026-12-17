@@ -33,13 +33,16 @@ namespace YCBox.Core
         /// <summary>上次自动更新规则的时间。</summary>
         public DateTimeOffset? LastRulesUpdate { get; set; }
 
-        public const int PageCount = 9;
+        public const int PageCount = 10;
 
         /// <summary>StartPage 里“快速开始”的编号。</summary>
         public const int QuickStartPage = 7;
 
         /// <summary>StartPage 里“常用工具”的编号。</summary>
         public const int ToolsPage = 8;
+
+        /// <summary>StartPage 里“打印修复”的编号。</summary>
+        public const int PrinterPage = 9;
 
         public static string DefaultPath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "settings.json");

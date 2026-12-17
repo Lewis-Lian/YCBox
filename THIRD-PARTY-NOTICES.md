@@ -41,11 +41,11 @@ YCBox 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。以下第三�
 
 - 出品：HiBitSoft，https://www.hibitsoft.ir/Uninstaller.html
 - 许可：闭源免费软件，版权归 HiBitSoft 所有
-- 说明：YCBox 不包含、也不分发它的任何文件。用户在“软件卸载”页点“HiBit Uninstaller”并确认后，YCBox 才从官网（只接受 `https://www.hibitsoft.ir`）下载最新的便携版 zip，解压出 `HiBitUninstaller-Portable.exe` 到 `%LOCALAPPDATA%\YCBox\Tools\HiBitUninstaller` 并运行。YCBox 和 HiBitSoft 没有关联。
+- 说明：YCBox 不包含、也不分发它的任何文件。用户在“常用工具”页点“下载”并确认后，YCBox 才从官网（只接受 `https://www.hibitsoft.ir`）下载最新的便携版 zip，解压出 `HiBitUninstaller-Portable.exe` 到 YCBox 程序文件夹的 `Tools\HiBitUninstaller`。YCBox 和 HiBitSoft 没有关联。
 
 ## 常用工具页按需下载的工具（不随 YCBox 分发）
 
-YCBox 不包含、也不分发下面这些工具的任何文件。用户在“常用工具”页点“下载”并确认后，YCBox 才从开发者的官网或官方 GitHub 发布页下载最新版到 `%LOCALAPPDATA%\YCBox\Tools\名字`，并检查主程序的数字签名（签名者不对就不用）。YCBox 和这些开发者都没有关联。
+YCBox 不包含、也不分发下面这些工具的任何文件。用户在“常用工具”页点“下载”并确认后，YCBox 才从开发者的官网或官方 GitHub 发布页下载最新版到 YCBox 程序文件夹的 `Tools\名字`，并检查主程序的数字签名（签名者不对就不用）。YCBox 和这些开发者都没有关联。
 
 | 工具 | 出品 | 许可 | 下载自 | 签名者 |
 |---|---|---|---|---|

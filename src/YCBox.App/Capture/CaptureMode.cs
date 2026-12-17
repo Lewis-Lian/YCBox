@@ -337,8 +337,11 @@ namespace YCBox.App.Capture
             // ---- 设置 ----
             await Shot("tools", 1100, 720, () => { vm.Tools.ShowPreview(); vm.IsToolsTab = true; });
             await Shot("tools-min", 860, 540, () => { });
-            await Shot("tools-printer", 1100, 720, () => window.ToolsScroll.ScrollToEnd());
-            await Shot("tools-printer-min", 860, 540, () => window.ToolsScroll.ScrollToEnd());
+            await Shot("tools-end", 1100, 720, () => window.ToolsScroll.ScrollToEnd());
+            await Shot("printer", 1100, 720, () => { vm.Printer.ShowPreview(); vm.IsPrinterTab = true; });
+            await Shot("printer-min", 860, 540, () => { });
+            await Shot("printer-end", 1100, 720, () => window.PrinterScroll.ScrollToEnd());
+            await Shot("printer-done", 1100, 720, () => { vm.Printer.ShowPreview("已完成 2 项。再试一次连接或打印；还不行的话重启一下电脑，并确认两台电脑都做了各自那一侧的修复。"); window.PrinterScroll.ScrollToHome(); });
             await Shot("settings", 1100, 720, () => vm.IsSettingsTab = true);
             await Shot("settings-min", 860, 540, () => { });
             await Shot("settings-rules", 1100, 720, () => { menus.ShowPreview(MenuSection.ThirdParty, SampleMenus(), null); vm.IsSettingsTab = true; window.SettingsScroll.ScrollToVerticalOffset(380); });

@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using YCBox.App.Infrastructure;
-using YCBox.Core.Printing;
 using YCBox.Core.Tools;
 
 namespace YCBox.App.ViewModels
@@ -15,16 +14,14 @@ namespace YCBox.App.ViewModels
     /// <summary>常用工具里的一个第三方工具。</summary>
     public sealed class ToolItemViewModel : ObservableObject
     {
-        private readonly ToolsViewModel _owner;
         private bool _busy;
         private string _progressText;
         private string _statusText;
         private bool? _previewDownloaded;
         private string _previewVersion;
 
-        internal ToolItemViewModel(ToolsViewModel owner, ToolDefinition tool)
+        internal ToolItemViewModel(ToolDefinition tool)
         {
-            _owner = owner;
             Tool = tool;
             PrimaryCommand = new AsyncCommand(PrimaryAsync, () => !_busy && Tool.IsSupported);
             CheckUpdateCommand = new AsyncCommand(CheckUpdateAsync, () => !_busy && IsDownloaded);
@@ -145,7 +142,6 @@ namespace YCBox.App.ViewModels
             finally
             {
                 SetBusy(false);
-                _owner.ToolsChanged();
             }
         }
 
@@ -217,7 +213,7 @@ namespace YCBox.App.ViewModels
             {
                 StatusText = "没删干净：" + ex.Message + " 可能 " + Tool.Name + " 正在运行，关掉它再试。";
             }
-            _owner.ToolsChanged();
+            Refresh();
         }
 
         internal static void Open(string url)
@@ -245,213 +241,40 @@ namespace YCBox.App.ViewModels
         }
     }
 
-    /// <summary>共享打印修复里的一项。</summary>
-    public sealed class PrinterFixItemViewModel : ObservableObject
-    {
-        private bool _isChecked;
-        private bool? _previewApplied;
-
-        internal PrinterFixItemViewModel(PrinterFix fix, Action changed)
-        {
-            Fix = fix;
-            _isChecked = fix.Id == PrinterFixes.SpoolerId;
-            Changed = changed;
-        }
-
-        internal PrinterFix Fix { get; }
-        private Action Changed { get; }
-
-        public string Title => Fix.Title;
-        public string Description => Fix.Description;
-        public string Where => Fix.Where;
-        public string Risk => Fix.Risk;
-        public bool HasRisk => Fix.Risk != null;
-        public bool IsApplicable => Fix.IsApplicable;
-
-        public bool IsChecked
-        {
-            get => _isChecked && IsApplicable;
-            set
-            {
-                if (SetProperty(ref _isChecked, value))
-                    Changed();
-            }
-        }
-
-        private bool IsApplied => _previewApplied ?? Fix.IsApplied;
-
-        /// <summary>右边的小标签：本机不需要 / 已改过。</summary>
-        public string Tag => !IsApplicable ? "本机不需要" : IsApplied ? "本机已改过" : null;
-        public bool HasTag => Tag != null;
-        public string TagToolTip => Fix.NotApplicable;
-
-        internal void Refresh()
-        {
-            OnPropertyChanged(nameof(Tag));
-            OnPropertyChanged(nameof(HasTag));
-            OnPropertyChanged(nameof(IsChecked));
-        }
-
-        internal void ShowPreview(bool applied, bool isChecked)
-        {
-            _previewApplied = applied;
-            _isChecked = isChecked;
-            Refresh();
-        }
-    }
-
-    /// <summary>常用工具页：按需下载第三方工具 + 共享打印修复。</summary>
+    /// <summary>常用工具页：按需下载第三方工具。</summary>
     public sealed class ToolsViewModel : ObservableObject
     {
-        private bool _printerBusy;
-        private string _printerResult;
-        private bool _printerResultGood;
-        private bool _loaded;
-        private bool? _previewBackup;
-
         public ToolsViewModel()
         {
+            ToolCatalog.MigrateOldDownloads();
             foreach (var tool in ToolCatalog.All)
-                Tools.Add(new ToolItemViewModel(this, tool));
-            ApplyPrinterCommand = new AsyncCommand(ApplyPrinterAsync, () => !_printerBusy && SelectedFixCount > 0);
-            RestorePrinterCommand = new AsyncCommand(RestorePrinterAsync, () => !_printerBusy && HasBackup);
+                Tools.Add(new ToolItemViewModel(tool));
+            OpenRootCommand = new RelayCommand(_ => OpenRoot());
         }
 
         public ObservableCollection<ToolItemViewModel> Tools { get; } = new ObservableCollection<ToolItemViewModel>();
-        public ObservableCollection<PrinterFixItemViewModel> PrinterFixes { get; } = new ObservableCollection<PrinterFixItemViewModel>();
 
-        public ICommand ApplyPrinterCommand { get; }
-        public ICommand RestorePrinterCommand { get; }
+        /// <summary>程序文件夹里的 Tools，页面上给用户看。</summary>
+        public string FolderText => "下载的工具放在 " + ToolCatalog.Root;
 
-        /// <summary>HiBit Uninstaller 在软件卸载页也能下载，两边要一起刷新。</summary>
-        public event EventHandler Changed;
+        public ICommand OpenRootCommand { get; }
 
-        internal void ToolsChanged() => Changed?.Invoke(this, EventArgs.Empty);
+        private static void OpenRoot()
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(ToolCatalog.Root);
+                Process.Start(new ProcessStartInfo("explorer.exe", "\"" + ToolCatalog.Root + "\"") { UseShellExecute = true });
+            }
+            catch (Exception)
+            {
+            }
+        }
 
         internal void OnShown()
         {
             foreach (var tool in Tools)
                 tool.Refresh();
-            if (!_loaded)
-            {
-                _loaded = true;
-                LoadPrinterFixes();
-            }
-            else
-            {
-                foreach (var fix in PrinterFixes)
-                    fix.Refresh();
-            }
-        }
-
-        private void LoadPrinterFixes()
-        {
-            PrinterFixes.Clear();
-            foreach (var fix in Core.Printing.PrinterFixes.All())
-                PrinterFixes.Add(new PrinterFixItemViewModel(fix, RaisePrinter));
-            RaisePrinter();
-        }
-
-        private void RaisePrinter()
-        {
-            OnPropertyChanged(nameof(SelectedFixCount));
-            OnPropertyChanged(nameof(ApplyText));
-            OnPropertyChanged(nameof(HasBackup));
-            CommandManager.InvalidateRequerySuggested();
-        }
-
-        public int SelectedFixCount => PrinterFixes.Count(f => f.IsChecked);
-
-        public string ApplyText => _printerBusy ? "正在修复…" : SelectedFixCount > 0 ? "修复选中的 " + SelectedFixCount + " 项" : "修复";
-
-        public bool HasBackup => _previewBackup ?? Core.Printing.PrinterFixes.HasBackup;
-
-        public bool PrinterBusy
-        {
-            get => _printerBusy;
-            private set
-            {
-                if (SetProperty(ref _printerBusy, value))
-                    RaisePrinter();
-            }
-        }
-
-        public string PrinterResult
-        {
-            get => _printerResult;
-            private set
-            {
-                if (SetProperty(ref _printerResult, value))
-                    OnPropertyChanged(nameof(HasPrinterResult));
-            }
-        }
-
-        public bool HasPrinterResult => !string.IsNullOrEmpty(PrinterResult);
-
-        public bool PrinterResultGood
-        {
-            get => _printerResultGood;
-            private set => SetProperty(ref _printerResultGood, value);
-        }
-
-        private async Task ApplyPrinterAsync()
-        {
-            var chosen = PrinterFixes.Where(f => f.IsChecked).ToList();
-            var risky = chosen.Where(f => f.HasRisk).ToList();
-            var ask = "要做这几项吗？\n\n" + string.Join("\n", chosen.Select(f => "· " + f.Title));
-            if (risky.Count > 0)
-                ask += "\n\n注意：\n" + string.Join("\n", risky.Select(f => "· " + f.Risk));
-            ask += "\n\n" + (risky.Count > 0 ? "改之前会记下原来的设置，之后可以点“还原”改回去。" : "") + "打印服务会重启一下，正在打印的任务会中断。";
-            if (MessageBox.Show(ask, "共享打印修复", MessageBoxButton.YesNo, risky.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
-                return;
-
-            PrinterBusy = true;
-            PrinterResult = null;
-            try
-            {
-                var results = await Task.Run(() => Core.Printing.PrinterFixes.Apply(chosen.Select(f => f.Fix)));
-                var failed = results.Where(r => r.Value != null).ToList();
-                PrinterResultGood = failed.Count == 0;
-                PrinterResult = failed.Count == 0
-                    ? "已完成 " + results.Count + " 项。再试一次连接或打印；还不行的话重启一下电脑，并确认两台电脑都做了各自那一侧的修复。"
-                    : "有 " + failed.Count + " 项没做成：\n" + string.Join("\n", failed.Select(r => "· " + r.Key.Title + "：" + r.Value));
-            }
-            catch (Exception ex)
-            {
-                PrinterResultGood = false;
-                PrinterResult = "修复时出错：" + ex.Message;
-            }
-            finally
-            {
-                PrinterBusy = false;
-                foreach (var fix in PrinterFixes)
-                {
-                    fix.IsChecked = false;
-                    fix.Refresh();
-                }
-                RaisePrinter();
-            }
-        }
-
-        private async Task RestorePrinterAsync()
-        {
-            if (MessageBox.Show("把 YCBox 改过的共享打印设置全部改回原来的值吗？打印服务会重启一下。", "还原共享打印设置",
-                    MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
-                return;
-            PrinterBusy = true;
-            try
-            {
-                var error = await Task.Run(() => Core.Printing.PrinterFixes.Restore());
-                PrinterResultGood = error == null;
-                PrinterResult = error == null ? "已还原成原来的设置。" : "有的没能还原：\n" + error;
-            }
-            finally
-            {
-                PrinterBusy = false;
-                foreach (var fix in PrinterFixes)
-                    fix.Refresh();
-                RaisePrinter();
-            }
         }
 
         internal static string Describe(Exception ex)
@@ -469,18 +292,10 @@ namespace YCBox.App.ViewModels
         /// <summary>截图用。</summary>
         internal void ShowPreview()
         {
-            _loaded = true;
-            if (PrinterFixes.Count == 0)
-                LoadPrinterFixes();
             Tools[0].ShowPreview(true, "1.4.1.1032");
             Tools[1].ShowPreview(false, null, "正在下载 46%");
             Tools[2].ShowPreview(false, null);
             Tools[3].ShowPreview(true, "4.0.10", status: "已经是最新版（4.0.10）。");
-            for (var i = 0; i < PrinterFixes.Count; i++)
-                PrinterFixes[i].ShowPreview(applied: i == 2, isChecked: i == 0 || i == 1);
-            _previewBackup = true;
-            PrinterResult = null;
-            RaisePrinter();
         }
     }
 }

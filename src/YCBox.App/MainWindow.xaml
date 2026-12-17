@@ -512,6 +512,13 @@
                         <TextBlock Style="{StaticResource NavLabel}" Text="右键菜单" />
                     </StackPanel>
                 </RadioButton>
+                <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsPrinterTab}"
+                             AutomationProperties.Name="打印修复" ToolTip="打印修复" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource NavIcon}" Data="M 6,7.5 V 3.5 H 14 V 7.5 M 6,14 H 4.5 A 1.5,1.5 0 0 1 3,12.5 V 9 A 1.5,1.5 0 0 1 4.5,7.5 H 15.5 A 1.5,1.5 0 0 1 17,9 V 12.5 A 1.5,1.5 0 0 1 15.5,14 H 14 M 6,11.5 H 14 V 16.5 H 6 Z" />
+                        <TextBlock Style="{StaticResource NavLabel}" Text="打印修复" />
+                    </StackPanel>
+                </RadioButton>
                 <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsToolsTab}"
                              AutomationProperties.Name="常用工具" ToolTip="常用工具" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
                     <StackPanel Orientation="Horizontal">
@@ -2166,15 +2173,6 @@
                 <TextBlock Style="{StaticResource PageTitle}" Text="软件卸载" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
                             Visibility="{Binding ShowListTools, Converter={StaticResource BoolToVisibility}}">
-                    <!-- 第三方卸载工具：第一次点时确认并从官网下载 -->
-                    <Button Command="{Binding HiBitCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            ToolTip="{Binding HiBitToolTip}" AutomationProperties.Name="用 HiBit Uninstaller 卸载">
-                        <StackPanel Orientation="Horizontal">
-                            <Path Data="M 8,2.5 V 10 M 5,7.5 L 8,10.5 L 11,7.5 M 3,13.5 H 13" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,8,0" />
-                            <TextBlock Text="{Binding HiBitText}" />
-                        </StackPanel>
-                    </Button>
                     <Button Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}"
                             ToolTip="重新读取已安装的软件">
                         <StackPanel Orientation="Horizontal">
@@ -3231,15 +3229,31 @@
         <!-- ================================================================ -->
         <DockPanel DataContext="{Binding Tools}"
                    Visibility="{Binding DataContext.IsToolsTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock DockPanel.Dock="Top" Style="{StaticResource PageTitle}" Text="常用工具" Margin="32,20,32,6" />
+            <!-- 标题行 -->
+            <Grid DockPanel.Dock="Top" Margin="32,20,32,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" Text="常用工具" />
+                    <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
+                               Text="装机、找文件、做启动盘、装 Office 时常用的免费工具。点“下载”才从开发者的官网或官方 GitHub 下载最新版，检查过数字签名再放到本机，以后直接打开。" />
+                </StackPanel>
+                <Button Grid.Column="1" Command="{Binding OpenRootCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Top" Margin="24,4,0,0"
+                        ToolTip="{Binding FolderText}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="M 2.5,4.5 A 1,1 0 0 1 3.5,3.5 H 6.5 L 8,5 H 12.5 A 1,1 0 0 1 13.5,6 V 12 A 1,1 0 0 1 12.5,13 H 3.5 A 1,1 0 0 1 2.5,12 Z"
+                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.3" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,8,0" />
+                        <TextBlock Text="打开下载文件夹" />
+                    </StackPanel>
+                </Button>
+            </Grid>
             <ScrollViewer x:Name="ToolsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <StackPanel Margin="32,0,32,28" MaxWidth="920" HorizontalAlignment="Stretch">
 
-                    <!-- ===== 下载工具 ===== -->
-                    <TextBlock Style="{StaticResource SettingSection}" Text="下载工具" Margin="2,8,0,2" />
-                    <TextBlock Margin="2,0,0,10" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
-                               Text="这些都是第三方软件，YCBox 不附带它们：点“下载”才从开发者的官网或官方 GitHub 下载最新版，检查过数字签名再放到本机，以后直接打开。" />
-                    <Border Style="{StaticResource Card}">
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                         <ItemsControl ItemsSource="{Binding Tools}" Focusable="False" AlternationCount="100">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -3298,77 +3312,139 @@
                         </ItemsControl>
                     </Border>
 
-                    <!-- ===== 共享打印修复 ===== -->
-                    <TextBlock Style="{StaticResource SettingSection}" Text="共享打印修复" Margin="2,24,0,2" />
-                    <TextBlock Margin="2,0,0,10" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
-                               Text="连接别的电脑共享的打印机时报 0x0000011b、0x00000709、0x00000bcb 等错误，多半是 2021 年以后的 Windows 安全更新改了共享打印的规矩。按报错和电脑选对应的项，每项都写了要在哪台电脑上做。改之前会记下原来的设置，可以一键还原。" />
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <ItemsControl ItemsSource="{Binding PrinterFixes}" Focusable="False" AlternationCount="100">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,12,20,13">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsApplicable}" VerticalAlignment="Top" Margin="0,2,12,0"
-                                                          AutomationProperties.Name="{Binding Title}" />
-                                                <StackPanel Grid.Column="1">
-                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                    <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,3,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18" />
-                                                    <TextBlock FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{StaticResource AccentTextBrush}">
-                                                        <Run Text="{Binding Where, Mode=OneWay}" />
-                                                    </TextBlock>
-                                                    <TextBlock Text="{Binding Risk}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="18"
-                                                               Visibility="{Binding HasRisk, Converter={StaticResource BoolToVisibility}}" />
-                                                </StackPanel>
-                                                <Border Grid.Column="2" Background="{StaticResource NeutralTagBrush}" CornerRadius="4" Padding="8,2" Margin="12,0,0,0"
-                                                        VerticalAlignment="Top" ToolTip="{Binding TagToolTip}"
-                                                        Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
-                                                    <TextBlock Text="{Binding Tag}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
-                                                </Border>
-                                            </Grid>
+                    <TextBlock Margin="2,12,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
+                               Text="这些都是第三方软件，YCBox 不附带它们，和它们的开发者也没有关联。下载的文件放在 YCBox 程序文件夹的 Tools 里，跟着程序走；更新 YCBox 不会删掉它们。" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- ================================================================ -->
+        <!-- ======================= 打印修复 ================================ -->
+        <!-- ================================================================ -->
+        <DockPanel DataContext="{Binding Printer}"
+                   Visibility="{Binding DataContext.IsPrinterTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+
+            <!-- 标题行 -->
+            <StackPanel DockPanel.Dock="Top" Margin="32,20,32,14">
+                <TextBlock Style="{StaticResource PageTitle}" Text="打印修复" />
+                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
+                           Text="连接别的电脑共享的打印机时报 0x0000011b、0x00000709、0x00000bcb，多半是 2021 年以后的 Windows 安全更新改了共享打印的规矩。按报错代码、在对应的电脑上勾选要做的项。" />
+            </StackPanel>
+
+            <!-- 底部操作栏 -->
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
+                    Padding="32,12,32,12">
+                <Grid MinHeight="36">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="改之前会记下原来的设置，可以随时还原。" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                        <Button Content="还原" Command="{Binding RestoreCommand}" Style="{StaticResource SecondaryButton}" Height="36" MinWidth="88"
+                                ToolTip="把 YCBox 改过的打印设置改回原来的值"
+                                Visibility="{Binding HasBackup, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 结果 -->
+            <Border DockPanel.Dock="Top" Margin="32,0,32,12" Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource WarnBar}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ResultGood}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource SuccessBackBrush}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource SuccessBackBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding Result}" TextWrapping="Wrap" LineHeight="20">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ResultGood}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+
+            <ScrollViewer x:Name="PrinterScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <StackPanel Margin="32,0,32,24" MaxWidth="920" HorizontalAlignment="Stretch">
+                    <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,20">
+                                    <!-- 分组标题：哪台电脑 -->
+                                    <StackPanel Orientation="Horizontal" Margin="2,0,0,2">
+                                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <Border Background="{StaticResource AccentTintBrush}" CornerRadius="10" Padding="8,1,8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Badge}" FontSize="12" Foreground="{StaticResource AccentTextBrush}" />
                                         </Border>
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="0">
-                                                <Setter TargetName="Row" Property="BorderThickness" Value="0" />
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,12,20,14">
-                                <DockPanel>
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                                        <Button Content="还原" Command="{Binding RestorePrinterCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                                ToolTip="把 YCBox 改过的共享打印设置改回原来的值"
-                                                Visibility="{Binding HasBackup, Converter={StaticResource BoolToVisibility}}" />
-                                        <Button Content="{Binding ApplyText}" Command="{Binding ApplyPrinterCommand}" Style="{StaticResource PrimaryButton}" MinWidth="120" />
                                     </StackPanel>
-                                    <TextBlock VerticalAlignment="Center" Margin="0,0,16,0" FontSize="12" TextWrapping="Wrap" LineHeight="18">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Text" Value="{Binding PrinterResult}" />
-                                                <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding PrinterResultGood}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding HasPrinterResult}" Value="False">
-                                                        <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
-                                                        <Setter Property="Text" Value="共享打印机的电脑要开着并和这台电脑在同一个局域网；改完后还连不上的话重启一下电脑再试。" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </DockPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
+                                    <TextBlock Text="{Binding Subtitle}" Margin="2,0,0,8" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                                    <Border Style="{StaticResource Card}">
+                                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False" AlternationCount="100">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="18,14,20,15">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding IsApplicable}" VerticalAlignment="Top" Margin="0,2,14,0"
+                                                                      AutomationProperties.Name="{Binding Title}" />
+                                                            <StackPanel Grid.Column="1">
+                                                                <WrapPanel>
+                                                                    <Border Background="{StaticResource NeutralTagBrush}" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                                            Visibility="{Binding HasCode, Converter={StaticResource BoolToVisibility}}">
+                                                                        <TextBlock Text="{Binding Code}" FontFamily="{StaticResource NumberFont}" FontSize="12" Foreground="{StaticResource InkBrush}" />
+                                                                    </Border>
+                                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                                </WrapPanel>
+                                                                <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,5,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18" />
+                                                                <DockPanel Margin="0,6,0,0" Visibility="{Binding HasRisk, Converter={StaticResource BoolToVisibility}}">
+                                                                    <Grid DockPanel.Dock="Left" Width="14" Height="14" VerticalAlignment="Top" Margin="0,2,6,0">
+                                                                        <Ellipse Fill="{StaticResource WarnBrush}" />
+                                                                        <Path Data="M 7,3.8 V 7.8 M 7,9.9 V 10.1" Stroke="White" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                                                    </Grid>
+                                                                    <TextBlock Text="{Binding Risk}" FontSize="12" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="18" />
+                                                                </DockPanel>
+                                                            </StackPanel>
+                                                            <Border Grid.Column="2" Background="{StaticResource NeutralTagBrush}" CornerRadius="4" Padding="8,2" Margin="16,0,0,0"
+                                                                    VerticalAlignment="Top" ToolTip="{Binding StateToolTip}"
+                                                                    Visibility="{Binding HasState, Converter={StaticResource BoolToVisibility}}">
+                                                                <TextBlock Text="{Binding State}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="0">
+                                                            <Setter TargetName="Row" Property="BorderThickness" Value="0" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Margin="2,0,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
+                               Text="两台电脑要开着、在同一个局域网里，共享打印机的电脑要打开“文件和打印机共享”。改完后还连不上的话，两台都重启一下再试。" />
                 </StackPanel>
             </ScrollViewer>
         </DockPanel>
@@ -3685,7 +3761,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0">
                                     <TextBlock Style="{StaticResource SettingTitle}" Text="HiBit Uninstaller" />
-                                    <TextBlock Style="{StaticResource SettingDesc}" Text="软件卸载页按需下载的第三方卸载工具，不随 YCBox 分发" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="常用工具页按需下载的第三方卸载工具，不随 YCBox 分发" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="免费软件" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />

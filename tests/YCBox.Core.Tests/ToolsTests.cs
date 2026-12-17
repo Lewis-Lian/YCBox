@@ -239,10 +239,12 @@ namespace YCBox.Core.Tests
             Assert.Equal(PrinterFixes.SpoolerId, fixes[0].Id);
             Assert.True(fixes[0].IsApplicable);
             Assert.Null(fixes[0].Risk);
+            Assert.Equal(PrinterSide.Any, fixes[0].Side);
             foreach (var fix in fixes.Skip(1))
             {
                 Assert.NotNull(fix.Risk);
-                Assert.False(string.IsNullOrEmpty(fix.Where));
+                Assert.NotNull(fix.Code);
+                Assert.NotEqual(PrinterSide.Any, fix.Side);
             }
             Assert.Equal(fixes.Count, fixes.Select(f => f.Id).Distinct().Count());
         }
