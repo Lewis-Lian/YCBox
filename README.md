@@ -53,7 +53,7 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/quickstart.png" alt="快速开始"><p align="center">快速开始：四步把电脑整理干净</p></td>
+    <td width="50%"><img src="docs/screenshots/home.png" alt="首页"><p align="center">首页：快速优化入口和电脑配置</p></td>
     <td width="50%"><img src="docs/screenshots/space.png" alt="空间分析"><p align="center">空间分析：哪个文件夹占地方一目了然</p></td>
   </tr>
   <tr>
