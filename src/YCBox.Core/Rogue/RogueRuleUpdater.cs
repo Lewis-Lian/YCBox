@@ -27,7 +27,7 @@ namespace YCBox.Core.Rogue
     }
 
     /// <summary>
-    /// 从流氓软件克星的 GitHub 仓库获取最新的厂商规则：查 main 分支最新提交，下载这个提交的 src/v2/RogueCleanerV2.cs，
+    /// 从流氓软件克星的 GitHub 仓库获取最新的厂商规则：查 main 分支最新提交（见 GitHubCommits，不走 API），下载这个提交的 src/v2/RogueCleanerV2.cs，
     /// 只把里面的规则表读成数据（不执行下载的代码），检查通过后换上，并存到 %LocalAppData%\YCBox\RogueRules。
     /// 上游许可证不再是 MIT 就不用。
     /// </summary>
@@ -36,7 +36,6 @@ namespace YCBox.Core.Rogue
         public const string Repository = "aakk007/RogueCleaner";
         public const string Branch = "main";
         public const string SourcePath = "src/v2/RogueCleanerV2.cs";
-        private const string CommitApi = "https://api.github.com/repos/" + Repository + "/commits/" + Branch;
         private const string RawBase = "https://raw.githubusercontent.com/" + Repository + "/";
         internal const int MaxSourceBytes = 8 * 1024 * 1024;
         internal const int MaxLicenseBytes = 64 * 1024;
@@ -49,20 +48,7 @@ namespace YCBox.Core.Rogue
             {
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("YCBox-RogueRules");
 
-                string sha;
-                DateTimeOffset date;
-                using (var request = new HttpRequestMessage(HttpMethod.Get, CommitApi))
-                {
-                    request.Headers.Accept.ParseAdd("application/vnd.github+json");
-                    using (var response = await client.SendAsync(request, token).ConfigureAwait(false))
-                    {
-                        if ((int)response.StatusCode == 403 || (int)response.StatusCode == 429)
-                            throw new InvalidDataException("GitHub 暂时拒绝了请求（访问太频繁），请过一会儿再试。");
-                        response.EnsureSuccessStatusCode();
-                        var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                        (sha, date) = CertCatalogUpdater.ParseCommit(json) ?? throw new InvalidDataException("GitHub 返回的提交信息看不懂。");
-                    }
-                }
+                var (sha, date) = await GitHubCommits.LatestAsync(client, Repository, Branch, token).ConfigureAwait(false);
 
                 if (sha.StartsWith(current.Commit, StringComparison.OrdinalIgnoreCase) || date <= current.Date)
                     return new RogueRuleUpdateResult

@@ -32,7 +32,7 @@ namespace YCBox.Core.CertBlock
 
     /// <summary>
     /// 从 Malware-Patch 的 GitHub 仓库获取最新的厂商证书名单，存到 %LocalAppData%\YCBox\CertBlock。
-    /// 先查 master 分支最新提交，再从这个提交下载 certificate-map.json、display-names.json、LICENSE 和用到的证书。
+    /// 先查 master 分支最新提交（见 GitHubCommits，不走 API），再从这个提交下载 certificate-map.json、display-names.json、LICENSE 和用到的证书。
     /// 已有的同名证书直接复用（上游证书文件名带年份，换证书会用新名字），只下载新增的。
     /// 每张证书都要能读出来、不带私钥、不是微软的证书（拦了微软的证书会让 Windows 自己的程序出问题），否则整次更新作废。
     /// </summary>
@@ -40,7 +40,6 @@ namespace YCBox.Core.CertBlock
     {
         public const string Repository = "the1812/Malware-Patch";
         public const string Branch = "master";
-        private const string CommitApi = "https://api.github.com/repos/" + Repository + "/commits/" + Branch;
         private const string RawBase = "https://raw.githubusercontent.com/" + Repository + "/";
 
         /// <summary>名单至少要有这么多厂商，少了说明上游出了问题，不用它。</summary>
@@ -60,7 +59,7 @@ namespace YCBox.Core.CertBlock
             {
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("YCBox-CertBlock");
 
-                var (sha, date) = await LatestCommitAsync(client, token).ConfigureAwait(false);
+                var (sha, date) = await GitHubCommits.LatestAsync(client, Repository, Branch, token).ConfigureAwait(false);
                 var source = CertCatalog.CurrentSource();
                 if (string.Equals(source.Commit, sha, StringComparison.OrdinalIgnoreCase)
                     || sha.StartsWith(source.Commit, StringComparison.OrdinalIgnoreCase) || date <= source.Date)
@@ -100,22 +99,7 @@ namespace YCBox.Core.CertBlock
             }
         }
 
-        private static async Task<(string Sha, DateTimeOffset Date)> LatestCommitAsync(HttpClient client, CancellationToken token)
-        {
-            using (var request = new HttpRequestMessage(HttpMethod.Get, CommitApi))
-            {
-                request.Headers.Accept.ParseAdd("application/vnd.github+json");
-                using (var response = await client.SendAsync(request, token).ConfigureAwait(false))
-                {
-                    if ((int)response.StatusCode == 403 || (int)response.StatusCode == 429)
-                        throw new InvalidDataException("GitHub 暂时拒绝了请求（访问太频繁），请过一会儿再试。");
-                    response.EnsureSuccessStatusCode();
-                    var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    return ParseCommit(json) ?? throw new InvalidDataException("GitHub 返回的提交信息看不懂。");
-                }
-            }
-        }
-
+        /// <summary>解析 API 返回的提交信息（订阅读不到时 GitHubCommits 退回 API 用）。</summary>
         internal static (string Sha, DateTimeOffset Date)? ParseCommit(string json)
         {
             try

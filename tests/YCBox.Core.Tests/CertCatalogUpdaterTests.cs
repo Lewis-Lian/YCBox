@@ -30,6 +30,41 @@ namespace YCBox.Core.Tests
             Assert.Null(CertCatalogUpdater.ParseCommit("oops"));
         }
 
+        private static (string Sha, DateTimeOffset Date)? Feed(string xml) =>
+            GitHubCommits.ParseFeed(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
+
+        [Fact]
+        public void ParsesCommitFeed()
+        {
+            // 和 github.com/仓库/commits/分支.atom 的格式一样：第一个 entry 是最新提交
+            const string xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                "<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:media=\"http://search.yahoo.com/mrss/\" xml:lang=\"en-US\">\n" +
+                "  <id>tag:github.com,2008:/the1812/Malware-Patch/commits/master</id>\n" +
+                "  <updated>2026-12-10T08:00:00Z</updated>\n" +
+                "  <entry>\n" +
+                "    <id>tag:github.com,2008:Grit::Commit/0123456789ABCDEF0123456789abcdef01234567</id>\n" +
+                "    <title>\n        Update certificates\n    </title>\n" +
+                "    <updated>2026-12-10T08:00:00Z</updated>\n" +
+                "  </entry>\n" +
+                "  <entry>\n" +
+                "    <id>tag:github.com,2008:Grit::Commit/fedcba9876543210fedcba9876543210fedcba98</id>\n" +
+                "    <updated>2026-11-01T00:00:00Z</updated>\n" +
+                "  </entry>\n" +
+                "</feed>";
+            var commit = Feed(xml);
+            Assert.NotNull(commit);
+            Assert.Equal(Sha, commit.Value.Sha);
+            Assert.Equal(Date, commit.Value.Date);
+
+            Assert.Null(Feed("<feed xmlns=\"http://www.w3.org/2005/Atom\"></feed>"));
+            Assert.Null(Feed("<feed xmlns=\"http://www.w3.org/2005/Atom\"><entry><id>tag:github.com,2008:Grit::Commit/abc</id><updated>2026-12-10T08:00:00Z</updated></entry></feed>"));
+            Assert.Null(Feed("<feed xmlns=\"http://www.w3.org/2005/Atom\"><entry><id>tag:github.com,2008:Grit::Commit/" + Sha + "</id></entry></feed>"));
+            Assert.Null(Feed("<html><body>Rate limited</body></html>"));
+            Assert.Null(Feed("not xml"));
+            // 不处理 DTD（防止实体展开）
+            Assert.Null(Feed("<!DOCTYPE feed [<!ENTITY x \"y\">]><feed xmlns=\"http://www.w3.org/2005/Atom\"></feed>"));
+        }
+
         [Theory]
         [InlineData("360 256.2026.05.cer", true)]
         [InlineData("../evil.cer", false)]
