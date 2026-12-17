@@ -1,5 +1,5 @@
 ﻿# 编译 YCBox 安装版：build-installer.ps1 -Version 1.2.3 -SourceDir <程序目录> -OutDir <输出目录>
-# 找不到 Inno Setup 时用 Chocolatey 装一个（GitHub 的 Windows 机器上自带 Chocolatey）。
+# 要用 Inno Setup 7（简体中文是它自带的官方语言）。本机没有就从官方 GitHub 发布页下载固定的 7.1.1，校验 SHA-256 后静默安装。
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [Parameter(Mandatory = $true)][string]$SourceDir,
@@ -7,32 +7,32 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+$InnoUrl = 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe'
+$InnoSha256 = '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+
+# 带简体中文的 Inno Setup 7
 function Find-Iscc {
-    $dirs = @(
-        "${env:ProgramFiles}\Inno Setup 7", "${env:ProgramFiles(x86)}\Inno Setup 7",
-        "${env:ProgramFiles(x86)}\Inno Setup 6", "${env:ProgramFiles}\Inno Setup 6"
-    )
-    foreach ($d in $dirs) {
-        if ($d -and (Test-Path "$d\ISCC.exe")) { return "$d\ISCC.exe" }
+    foreach ($d in @("${env:ProgramFiles}\Inno Setup 7", "${env:ProgramFiles(x86)}\Inno Setup 7", "$env:RUNNER_TEMP\InnoSetup7")) {
+        if ($d -and (Test-Path "$d\ISCC.exe") -and (Test-Path "$d\Languages\ChineseSimplified.isl")) { return "$d\ISCC.exe" }
     }
-    $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
     return $null
 }
 
 $iscc = Find-Iscc
 if (-not $iscc) {
-    choco install innosetup -y --no-progress | Out-Host
-    $iscc = Find-Iscc
+    $tmp = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
+    $setup = Join-Path $tmp 'innosetup-7.1.1-x64.exe'
+    Invoke-WebRequest $InnoUrl -OutFile $setup
+    $hash = (Get-FileHash $setup -Algorithm SHA256).Hash
+    if ($hash -ne $InnoSha256) { throw "Inno Setup 安装包的 SHA-256 不对：$hash" }
+    $dir = Join-Path $tmp 'InnoSetup7'
+    $p = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/CURRENTUSER', "/DIR=`"$dir`"" -Wait -PassThru
+    if ($p.ExitCode -ne 0) { throw "安装 Inno Setup 失败：$($p.ExitCode)" }
+    $iscc = Join-Path $dir 'ISCC.exe'
+    if (-not (Test-Path $iscc)) { throw "装完没找到 $iscc" }
 }
-if (-not $iscc) { throw "没找到 Inno Setup 的 ISCC.exe" }
 Write-Host "Inno Setup: $iscc"
-
-# 简体中文：Inno Setup 7 起是官方语言，6.x 放在 Unofficial 里
-$innoDir = Split-Path $iscc
-$isl = @("$innoDir\Languages\ChineseSimplified.isl", "$innoDir\Languages\Unofficial\ChineseSimplified.isl") |
-    Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $isl) { throw "Inno Setup 里没有 ChineseSimplified.isl，请安装 Inno Setup 7" }
+$isl = Join-Path (Split-Path $iscc) 'Languages\ChineseSimplified.isl'
 Write-Host "Language: $isl"
 
 $source = (Resolve-Path $SourceDir).Path
