@@ -1,0 +1,218 @@
+using System;
+using System.IO;
+using System.Linq;
+using Microsoft.Win32;
+using Xunit;
+using YCBox.Core.Optimize;
+
+namespace YCBox.Core.Tests
+{
+    public class OptimizeTests
+    {
+        private static OptimizeItem ById(string id) => OptimizeCatalog.All.Single(i => i.Id == id);
+
+        [Fact]
+        public void Catalog_ids_are_unique_and_every_item_is_complete()
+        {
+            var all = OptimizeCatalog.All;
+            Assert.Equal(all.Count, all.Select(i => i.Id).Distinct().Count());
+            foreach (var item in all)
+            {
+                Assert.Contains(item.Category, OptimizeCatalog.Categories);
+                Assert.False(string.IsNullOrWhiteSpace(item.Title), item.Id);
+                Assert.False(string.IsNullOrWhiteSpace(item.Description), item.Id);
+                Assert.NotEmpty(item.Settings);
+                foreach (var s in item.Settings)
+                {
+                    Assert.False(string.IsNullOrWhiteSpace(s.Path), item.Id);
+                    Assert.False(s.Path.StartsWith("HKEY", StringComparison.OrdinalIgnoreCase), item.Id);
+                    if (s.Kind == OptimizeValueKind.DWord)
+                    {
+                        Assert.IsType<int>(s.Optimized);
+                        Assert.True(s.Default == null || s.Default is int, item.Id);
+                        Assert.NotEqual(s.Default, s.Optimized);
+                    }
+                    else if (s.Kind == OptimizeValueKind.String)
+                    {
+                        Assert.IsType<string>(s.Optimized);
+                        Assert.True(s.Default == null || s.Default is string, item.Id);
+                        Assert.NotEqual(s.Default, s.Optimized);
+                    }
+                    else
+                    {
+                        Assert.False(string.IsNullOrEmpty(s.DeleteKeyPath), item.Id);
+                        Assert.StartsWith(s.DeleteKeyPath, s.Path);
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void Catalog_filters_by_windows_version()
+        {
+            var win7 = OptimizeCatalog.For(new Version(6, 1, 7601)).Select(i => i.Id).ToList();
+            var win10 = OptimizeCatalog.For(new Version(10, 0, 19045)).Select(i => i.Id).ToList();
+            var win11 = OptimizeCatalog.For(new Version(10, 0, 22631)).Select(i => i.Id).ToList();
+
+            Assert.Contains("explorer-extensions", win7);
+            Assert.DoesNotContain("privacy-ad-id", win7);
+            Assert.Contains("taskbar-news", win10);
+            Assert.DoesNotContain("taskbar-news", win11);
+            Assert.Contains("taskbar-widgets", win11);
+            Assert.DoesNotContain("taskbar-widgets", win10);
+            Assert.Contains("explorer-classic-menu", win11);
+            Assert.DoesNotContain("explorer-classic-menu", win10);
+        }
+
+        [Fact]
+        public void Apply_then_restore_puts_back_the_original_value()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var item = ById("explorer-extensions");
+                var s = item.Settings[0];
+                reg.SetValue(s.Hive, s.Path, s.Name, 1, RegistryValueKind.DWord);
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"));
+
+                Assert.Equal(OptimizeState.NotOptimized, optimizer.Detect(item));
+                optimizer.Apply(item);
+                Assert.Equal(OptimizeState.Optimized, optimizer.Detect(item));
+                Assert.True(optimizer.HasBackup(item));
+
+                optimizer.Restore(item);
+                Assert.True(reg.TryGetValue(s.Hive, s.Path, s.Name, out var value, out var kind));
+                Assert.Equal(1, value);
+                Assert.Equal(RegistryValueKind.DWord, kind);
+                Assert.False(optimizer.HasBackup(item));
+            }
+        }
+
+        [Fact]
+        public void Restore_deletes_values_that_did_not_exist_before()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var item = ById("edge-startup-boost");
+                var s = item.Settings[0];
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"));
+
+                optimizer.Apply(item);
+                Assert.True(reg.TryGetValue(s.Hive, s.Path, s.Name, out _, out _));
+                optimizer.Restore(item);
+                Assert.False(reg.TryGetValue(s.Hive, s.Path, s.Name, out _, out _));
+            }
+        }
+
+        [Fact]
+        public void Backup_survives_a_restart_and_keeps_the_first_original()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var file = Path.Combine(temp.Path, "Optimize", "backup.json");
+                var reg = new MemoryRegistryAccess();
+                var item = ById("perf-menu-delay");
+                var s = item.Settings[0];
+                reg.SetValue(s.Hive, s.Path, s.Name, "250", RegistryValueKind.String);
+
+                var first = new Optimizer(reg, file);
+                first.Apply(item);
+                first.Apply(item); // 再点一次不能把“优化后的值”当成原值记下
+                Assert.True(File.Exists(file));
+
+                var second = new Optimizer(reg, file);
+                Assert.True(second.HasBackup(item));
+                second.Restore(item);
+                Assert.True(reg.TryGetValue(s.Hive, s.Path, s.Name, out var value, out _));
+                Assert.Equal("250", value);
+            }
+        }
+
+        [Fact]
+        public void Restore_without_backup_uses_windows_defaults()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var item = ById("explorer-hidden");
+                var s = item.Settings[0];
+                reg.SetValue(s.Hive, s.Path, s.Name, 1, RegistryValueKind.DWord);
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"));
+
+                Assert.Equal(OptimizeState.Optimized, optimizer.Detect(item));
+                optimizer.Restore(item);
+                Assert.True(reg.TryGetValue(s.Hive, s.Path, s.Name, out var value, out _));
+                Assert.Equal(2, value);
+            }
+        }
+
+        [Fact]
+        public void Detect_reports_partial_when_only_some_values_match()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var item = ById("privacy-tips");
+                var s = item.Settings[0];
+                reg.SetValue(s.Hive, s.Path, s.Name, 0, RegistryValueKind.DWord);
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"));
+                Assert.Equal(OptimizeState.Partial, optimizer.Detect(item));
+            }
+        }
+
+        [Fact]
+        public void Detect_does_not_accept_a_value_of_the_wrong_type()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var item = ById("explorer-extensions");
+                var s = item.Settings[0];
+                reg.SetValue(s.Hive, s.Path, s.Name, "0", RegistryValueKind.String);
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"));
+                Assert.Equal(OptimizeState.NotOptimized, optimizer.Detect(item));
+            }
+        }
+
+        [Fact]
+        public void Key_item_creates_and_removes_the_whole_key()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var item = ById("explorer-classic-menu");
+                var s = item.Settings[0];
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"));
+
+                optimizer.Apply(item);
+                Assert.True(reg.KeyExists(s.Hive, s.Path));
+                Assert.Equal(OptimizeState.Optimized, optimizer.Detect(item));
+
+                optimizer.Restore(item);
+                Assert.False(reg.KeyExists(s.Hive, s.Path));
+                Assert.False(reg.KeyExists(s.Hive, s.DeleteKeyPath));
+            }
+        }
+
+        [Theory]
+        [InlineData(RegistryValueKind.DWord)]
+        [InlineData(RegistryValueKind.QWord)]
+        [InlineData(RegistryValueKind.Binary)]
+        [InlineData(RegistryValueKind.MultiString)]
+        [InlineData(RegistryValueKind.ExpandString)]
+        public void Saved_values_round_trip(RegistryValueKind kind)
+        {
+            object value;
+            switch (kind)
+            {
+                case RegistryValueKind.DWord: value = -5; break;
+                case RegistryValueKind.QWord: value = 1L << 40; break;
+                case RegistryValueKind.Binary: value = new byte[] { 1, 2, 255 }; break;
+                case RegistryValueKind.MultiString: value = new[] { "a", "b c" }; break;
+                default: value = "%SystemRoot%\\x"; break;
+            }
+            Assert.Equal(value, Optimizer.Decode(Optimizer.Encode(value, kind), kind));
+        }
+    }
+}

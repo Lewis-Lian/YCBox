@@ -455,6 +455,8 @@
                     <TextBlock Style="{StaticResource NavLabel}" Text="设置" />
                 </StackPanel>
             </RadioButton>
+            <!-- 窗口很矮时导航可以用滚轮滚动（不显示滚动条） -->
+            <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle">
                 <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsQuickStartTab}"
                              AutomationProperties.Name="快速开始" ToolTip="快速开始" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
@@ -468,6 +470,13 @@
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource NavIcon}" Data="M 4,6 H 16 M 8,6 V 4 H 12 V 6 M 5.5,6 L 6.3,16 H 13.7 L 14.5,6 M 8.5,9 V 13.5 M 11.5,9 V 13.5" />
                         <TextBlock Style="{StaticResource NavLabel}" Text="垃圾清理" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsOptimizeTab}"
+                             AutomationProperties.Name="系统优化" ToolTip="系统优化" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource NavIcon}" Data="M 3.5,14.5 A 6.5,6.5 0 1 1 16.5,14.5 M 10,14.5 L 13,9.5 M 5.5,14.5 H 6.5 M 13.5,14.5 H 14.5" />
+                        <TextBlock Style="{StaticResource NavLabel}" Text="系统优化" />
                     </StackPanel>
                 </RadioButton>
                 <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsSpaceTab}"
@@ -527,6 +536,7 @@
                     </StackPanel>
                 </RadioButton>
             </StackPanel>
+            </ScrollViewer>
         </DockPanel>
 
         <!-- ============ 内容区：左上圆角的浅色层，盖在窗口底色上 ============ -->
@@ -2575,6 +2585,229 @@
                                 Visibility="{Binding HasBackup, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </StackPanel>
+            </Grid>
+        </DockPanel>
+
+        <!-- ================================================================ -->
+        <!-- ======================= 系统优化 ================================ -->
+        <!-- ================================================================ -->
+        <DockPanel DataContext="{Binding Optimize}"
+                   Visibility="{Binding DataContext.IsOptimizeTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+
+            <!-- 标题行 -->
+            <Grid DockPanel.Dock="Top" Margin="32,20,32,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource PageTitle}" Text="系统优化" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                            Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="勾选推荐项" Command="{Binding SelectRecommendedCommand}" Style="{StaticResource SecondaryButton}"
+                            ToolTip="勾选所有还没优化的推荐项，看过之后再点底部的“优化”" />
+                    <Button Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" ToolTip="重新读取每一项现在的状态">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 13,8 A 5,5 0 1 1 11.5,4.5 M 13,2.5 V 5 H 10.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,8,0" />
+                            <TextBlock Text="重新检测" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- 问题提示 -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource WarnBar}" Margin="32,0,32,12"
+                    Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0">
+                        <Ellipse Fill="{StaticResource WarnBrush}" />
+                        <Path Data="M 8,4.5 V 9 M 8,11.3 V 11.5" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Grid>
+                    <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+                </DockPanel>
+            </Border>
+
+            <!-- 生效提示：要重启资源管理器 / 注销 / 重启电脑 -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource InfoBar}" Margin="32,0,32,12"
+                    Visibility="{Binding ShowEffectBar, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="重启资源管理器" Command="{Binding RestartExplorerCommand}" Style="{StaticResource SecondaryButton}"
+                            VerticalAlignment="Center" Margin="12,0,0,0"
+                            Visibility="{Binding ShowRestartExplorer, Converter={StaticResource BoolToVisibility}}" />
+                    <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Ellipse Fill="{StaticResource AccentBrush}" />
+                        <Path Data="M 8,7 V 11.5 M 8,4.6 V 4.8" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Grid>
+                    <TextBlock Text="{Binding EffectBarText}" TextWrapping="Wrap" LineHeight="20" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
+            <!-- 工具行：概况 + 筛选 + 搜索 -->
+            <Grid DockPanel.Dock="Top" Margin="32,0,32,12" Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding SubtitleText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding SubtitleText}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ListBox ItemsSource="{Binding Filters}" SelectedIndex="{Binding FilterIndex}" ItemContainerStyle="{StaticResource PivotItem}"
+                             Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Margin="0,0,8,0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="按状态筛选">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                    </ListBox>
+                    <Grid Width="200">
+                        <TextBox x:Name="OptimizeSearchBox" Height="32" VerticalContentAlignment="Center" Padding="8,0,8,0"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                                 AutomationProperties.Name="搜索优化项" />
+                        <TextBlock Text="搜索优化项" Foreground="{StaticResource InkSoftBrush}" Margin="11,0,0,0" VerticalAlignment="Center"
+                                   IsHitTestVisible="False" FontSize="13">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=OptimizeSearchBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <!-- 勾选了优化项时的底部操作栏 -->
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
+                    Padding="32,12,32,12" Visibility="{Binding ShowCheckBar, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CheckedText}" FontWeight="SemiBold" />
+                        <TextBlock Text="改之前会记下原来的设置，随时可以还原。" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                        <Button Content="清空选择" Command="{Binding ClearChecksCommand}" Style="{StaticResource LinkButton}" VerticalAlignment="Center" />
+                        <Button Content="还原选中的" Command="{Binding RestoreCheckedCommand}" Style="{StaticResource SecondaryButton}" Margin="16,0,0,0"
+                                Visibility="{Binding ShowRestoreChecked, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="{Binding ApplyCheckedText}" Command="{Binding ApplyCheckedCommand}" Style="{StaticResource PrimaryButtonLarge}"
+                                Margin="8,0,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Margin="32,0,32,20">
+                <!-- 读取中 -->
+                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowLoading, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="正在读取系统设置" />
+                    <ProgressBar IsIndeterminate="{Binding ShowLoading, Mode=OneWay}" Margin="0,18,0,0" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="只读取，不做任何改动。" />
+                </StackPanel>
+
+                <!-- 左边分类，右边优化项 -->
+                <Grid Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="184" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" ItemContainerStyle="{StaticResource CategoryItem}"
+                                 Background="Transparent" BorderThickness="0" Margin="4,6,4,6" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="优化分类">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="Label" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding CountText}" FontFamily="{StaticResource NumberFont}" FontWeight="Normal"
+                                                   Foreground="{StaticResource InkSoftBrush}" ToolTip="已优化 / 共几项" />
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                                            <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <Grid>
+                            <TextBlock Text="{Binding EmptyText}" Foreground="{StaticResource InkSoftBrush}" Margin="16,16,20,0" TextWrapping="Wrap"
+                                       Visibility="{Binding ShowEmpty, Converter={StaticResource BoolToVisibility}}" />
+                            <ListBox ItemsSource="{Binding ItemsView}" ItemContainerStyle="{StaticResource StatementRow}"
+                                     Background="Transparent" BorderThickness="0" Margin="0,0,0,2"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Visible"
+                                     KeyboardNavigation.TabNavigation="Continue"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                     AutomationProperties.Name="优化项">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Background="Transparent" ToolTip="{Binding ToolTipText}" ToolTipService.ShowDuration="30000">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Top" Margin="0,1,0,0"
+                                                      AutomationProperties.Name="{Binding Title, StringFormat='选择 {0}'}" />
+                                            <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,2,0" VerticalAlignment="Center" />
+                                                    <Border Style="{StaticResource Tag}" Background="{StaticResource SuccessBackBrush}"
+                                                            Visibility="{Binding IsOptimized, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="已优化" Foreground="{StaticResource SuccessBrush}" />
+                                                    </Border>
+                                                    <Border Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
+                                                            Visibility="{Binding IsPartial, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="部分优化" Foreground="{StaticResource WarnBrush}" />
+                                                    </Border>
+                                                    <Border Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}"
+                                                            Visibility="{Binding IsNotOptimized, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="未优化" Foreground="{StaticResource InkSoftBrush}" />
+                                                    </Border>
+                                                    <Border Style="{StaticResource Tag}" Background="{StaticResource AccentTintBrush}"
+                                                            Visibility="{Binding Recommended, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="推荐" Foreground="{StaticResource AccentTextBrush}" />
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,3,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                                           TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Note, StringFormat='注意：{0}'}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource WarnBrush}"
+                                                           TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                            <Grid Grid.Column="2" VerticalAlignment="Center">
+                                                <Button Content="优化" Command="{Binding ApplyCommand}" Style="{StaticResource SecondaryButton}" MinWidth="64"
+                                                        Visibility="{Binding CanApply, Converter={StaticResource BoolToVisibility}}"
+                                                        AutomationProperties.Name="{Binding Title, StringFormat='优化 {0}'}" />
+                                                <Button Content="还原" Command="{Binding RestoreCommand}" Style="{StaticResource SecondaryButton}" MinWidth="64"
+                                                        Visibility="{Binding IsOptimized, Converter={StaticResource BoolToVisibility}}"
+                                                        AutomationProperties.Name="{Binding Title, StringFormat='还原 {0}'}" />
+                                            </Grid>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+                </Grid>
             </Grid>
         </DockPanel>
 

@@ -81,12 +81,16 @@ namespace YCBox.App.ViewModels
             QuickStart = new QuickStartViewModel(this);
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 快速开始，9 = 常用工具，10 = 打印修复。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 快速开始，9 = 常用工具，10 = 打印修复，11 = 系统优化。</summary>
         private int _tab;
 
         private const int QuickStartTab = 8;
         private const int ToolsTab = 9;
         private const int PrinterTab = 10;
+        private const int OptimizeTab = 11;
+
+        /// <summary>系统优化页：改注册表里的常见设置，可以还原。</summary>
+        public OptimizeViewModel Optimize { get; } = new OptimizeViewModel();
 
         /// <summary>打印修复页：共享打印机常见报错。</summary>
         public PrinterFixViewModel Printer { get; } = new PrinterFixViewModel();
@@ -137,6 +141,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsQuickStartTab));
             OnPropertyChanged(nameof(IsToolsTab));
             OnPropertyChanged(nameof(IsPrinterTab));
+            OnPropertyChanged(nameof(IsOptimizeTab));
             OnPropertyChanged(nameof(ShowAfterClean));
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
@@ -145,6 +150,8 @@ namespace YCBox.App.ViewModels
                 Tools.OnShown();
             if (tab == PrinterTab)
                 Printer.OnShown();
+            if (tab == OptimizeTab)
+                Optimize.OnShown();
             if (tab == 2)
                 Startup.OnShown();
             if (tab == 3)
@@ -224,7 +231,13 @@ namespace YCBox.App.ViewModels
             set { if (value) SetTab(PrinterTab); }
         }
 
-        /// <summary>打开某一页（启动页设置、快速开始里的链接用）：0 垃圾清理 … 6 右键菜单，7 快速开始，8 常用工具，9 打印修复。</summary>
+        public bool IsOptimizeTab
+        {
+            get => _tab == OptimizeTab;
+            set { if (value) SetTab(OptimizeTab); }
+        }
+
+        /// <summary>打开某一页（启动页设置、快速开始里的链接用）：0 垃圾清理 … 6 右键菜单，7 快速开始，8 常用工具，9 打印修复，10 系统优化。</summary>
         internal void OpenPage(int page)
         {
             if (page == Core.AppSettings.QuickStartPage)
@@ -233,6 +246,8 @@ namespace YCBox.App.ViewModels
                 SetTab(ToolsTab);
             else if (page == Core.AppSettings.PrinterPage)
                 SetTab(PrinterTab);
+            else if (page == Core.AppSettings.OptimizePage)
+                SetTab(OptimizeTab);
             else if (page >= 0 && page < Core.AppSettings.PageCount)
                 SetTab(page);
         }

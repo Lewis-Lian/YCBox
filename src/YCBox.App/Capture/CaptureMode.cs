@@ -10,6 +10,7 @@ using FluentCleaner.Models;
 using YCBox.App.ViewModels;
 using YCBox.Core;
 using YCBox.Core.CertBlock;
+using YCBox.Core.Optimize;
 using YCBox.Core.Space;
 
 namespace YCBox.App.Capture
@@ -125,6 +126,25 @@ namespace YCBox.App.Capture
             await Shot("quickstart-finish-min", 860, 540, () => { });
             quick.ShowPreview(QuickStartViewModel.WelcomeStep);
             vm.Rogue.ShowPreview(RoguePhase.Idle, null, "扫描只读取注册表、服务和计划任务，不会改动任何东西。");
+
+            // ---- 系统优化（假注册表，不碰本机设置；按 Win11 显示） ----
+            var optimize = vm.Optimize;
+            await optimize.ShowPreviewAsync(SampleRegistry(), new Version(10, 0, 22631), Path.Combine(outDir, "..", "optimize-backup-sample.json"));
+            await Shot("optimize", 1100, 720, () => vm.IsOptimizeTab = true);
+            await Shot("optimize-min", 860, 540, () => { });
+            await Shot("optimize-checked", 1100, 720, () => optimize.SelectRecommendedCommand.Execute(null));
+            await Shot("optimize-checked-min", 860, 540, () => { });
+            await Shot("optimize-taskbar", 1100, 720, () =>
+            {
+                optimize.ShowCheckedPreview();
+                optimize.ShowCategoryPreview(OptimizeCatalog.Taskbar);
+                optimize.ShowEffectPreview(true, false);
+            });
+            await Shot("optimize-edge", 1100, 720, () => { optimize.ShowEffectPreview(false, false); optimize.ShowCategoryPreview(OptimizeCatalog.Edge); });
+            await Shot("optimize-system", 1100, 720, () => optimize.ShowCategoryPreview(OptimizeCatalog.SystemUpdate));
+            await Shot("optimize-remaining", 1100, 720, () => { optimize.ShowCategoryPreview(null); optimize.FilterIndex = 1; });
+            await Shot("optimize-search-empty", 1100, 720, () => { optimize.FilterIndex = 0; optimize.SearchText = "找不到的东西"; });
+            optimize.SearchText = null;
 
             // ---- 空间分析（示例目录树） ----
             var space = vm.Space;
@@ -546,6 +566,30 @@ namespace YCBox.App.Capture
                 A("现代 / UWP 菜单", null, "用示例编辑器打开", "示例编辑器（应用商店）", true),
                 A("安全增强菜单", null, "管理员取得所有权", "在文件和文件夹右键加上“管理员取得所有权”", false),
             };
+        }
+
+        // ---- 系统优化示例数据：几项已经优化、一项只改了一半 ----
+        private static IRegistryAccess SampleRegistry()
+        {
+            var reg = new MemoryRegistryAccess();
+            foreach (var id in new[] { "explorer-extensions", "privacy-ad-id", "taskbar-widgets", "perf-game-dvr", "edge-first-run", "system-sticky-keys", "privacy-ceip" })
+                Apply(reg, id);
+            var tips = OptimizeCatalog.All.First(i => i.Id == "privacy-tips").Settings[0];
+            reg.SetValue(tips.Hive, tips.Path, tips.Name, 0, Microsoft.Win32.RegistryValueKind.DWord);
+            return reg;
+        }
+
+        private static void Apply(IRegistryAccess reg, string id)
+        {
+            foreach (var s in OptimizeCatalog.All.First(i => i.Id == id).Settings)
+            {
+                if (s.Kind == OptimizeValueKind.DWord)
+                    reg.SetValue(s.Hive, s.Path, s.Name, (int)s.Optimized, Microsoft.Win32.RegistryValueKind.DWord);
+                else if (s.Kind == OptimizeValueKind.String)
+                    reg.SetValue(s.Hive, s.Path, s.Name, (string)s.Optimized, Microsoft.Win32.RegistryValueKind.String);
+                else
+                    reg.SetValue(s.Hive, s.Path, "", "", Microsoft.Win32.RegistryValueKind.String);
+            }
         }
 
         // ---- 启动项示例数据 ----

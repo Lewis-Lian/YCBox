@@ -191,8 +191,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Grid Margin="0,2">
-                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Height="38" Padding="14,0,12,0">
+                        <Grid Margin="0,1">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Height="36" Padding="14,0,12,0">
                                 <ContentPresenter VerticalAlignment="Center" />
                             </Border>
                             <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" Background="{StaticResource AccentBrush}"

@@ -36,7 +36,7 @@ namespace YCBox.Core
         /// <summary>上次自动更新规则的时间。</summary>
         public DateTimeOffset? LastRulesUpdate { get; set; }
 
-        public const int PageCount = 10;
+        public const int PageCount = 11;
 
         /// <summary>StartPage 里“快速开始”的编号。</summary>
         public const int QuickStartPage = 7;
@@ -46,6 +46,9 @@ namespace YCBox.Core
 
         /// <summary>StartPage 里“打印修复”的编号。</summary>
         public const int PrinterPage = 9;
+
+        /// <summary>StartPage 里“系统优化”的编号。</summary>
+        public const int OptimizePage = 10;
 
         public static string DefaultPath => AppPaths.Data("settings.json");
 
