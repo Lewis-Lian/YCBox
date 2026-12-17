@@ -48,6 +48,15 @@ namespace YCBox.Core.Tests
                 CertCatalogUpdater.Check(Path.GetFileName(file), File.ReadAllBytes(file));
         }
 
+        [Theory]
+        [InlineData("CN=Microsoft Windows\nO=Microsoft Corporation", true)]
+        [InlineData("CN=Something\nO=Microsoft Corporation", true)]
+        [InlineData("CN=YY Inc.\nOU=Digital ID Class 3 - Microsoft Software Validation v2\nO=YY Inc.", false)]
+        public void MicrosoftMeansCompanyName(string subject, bool expected)
+        {
+            Assert.Equal(expected, CertCatalogUpdater.IsMicrosoft(subject));
+        }
+
         [Fact]
         public void RefusesBadCertificates()
         {

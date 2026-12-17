@@ -277,12 +277,27 @@ namespace YCBox.Core.CertBlock
             {
                 if (cert.HasPrivateKey)
                     throw new InvalidDataException("证书 " + name + " 带有私钥，不像是公开的厂商证书，已停止更新。");
-                if (IsMicrosoft(cert.Subject))
+                if (IsMicrosoft(cert.SubjectName.Decode(X500DistinguishedNameFlags.UseNewLines)))
                     throw new InvalidDataException("证书 " + name + " 是微软的证书，拦截会影响 Windows 本身，已停止更新。");
             }
         }
 
-        internal static bool IsMicrosoft(string subject) =>
-            subject != null && subject.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) >= 0;
+        /// <summary>
+        /// 只看公司名（CN、O）。不看 OU：VeriSign 发的证书 OU 里常有“Digital ID Class 3 - Microsoft Software Validation v2”，
+        /// 名单里 360、YY 的证书就是这样。subject 每行一个字段（UseNewLines）。
+        /// </summary>
+        internal static bool IsMicrosoft(string subject)
+        {
+            if (subject == null)
+                return false;
+            foreach (var raw in subject.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var line = raw.Trim();
+                if ((line.StartsWith("CN=", StringComparison.OrdinalIgnoreCase) || line.StartsWith("O=", StringComparison.OrdinalIgnoreCase))
+                    && line.IndexOf("Microsoft", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+            return false;
+        }
     }
 }
