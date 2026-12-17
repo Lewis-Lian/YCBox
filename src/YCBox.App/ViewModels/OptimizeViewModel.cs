@@ -373,7 +373,8 @@ namespace YCBox.App.ViewModels
         /// <summary>第一次切到这一页时读出状态。</summary>
         public void OnShown()
         {
-            if (_loaded || _isBusy)
+            // 读取失败时不自动重试（页面上有“重新读取”按钮）
+            if (_loaded || _isBusy || _loadFailed)
                 return;
             _ = LoadAsync();
         }
