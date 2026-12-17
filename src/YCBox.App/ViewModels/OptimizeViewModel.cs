@@ -97,7 +97,8 @@ namespace YCBox.App.ViewModels
         public string ToolTipText => Item.Title + "\n" + Item.Description
                                      + (Note == null ? "" : "\n注意：" + Note)
                                      + (EffectText == null ? "" : "\n" + EffectText)
-                                     + "\n\n改动的注册表：\n" + string.Join("\n", Item.Settings.Select(s => s.Describe()));
+                                     + "\n\n改动的注册表：\n" + string.Join("\n", Item.Settings.Select(s => s.Describe()))
+                                     + "\n\n依据（" + Item.SourceLabel + "）：\n" + Item.Source;
 
         public ICommand ApplyCommand { get; }
         public ICommand RestoreCommand { get; }

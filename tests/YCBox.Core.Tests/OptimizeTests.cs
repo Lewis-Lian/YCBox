@@ -48,6 +48,32 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public void Every_item_states_where_it_comes_from()
+        {
+            foreach (var item in OptimizeCatalog.All)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(item.Source), item.Id);
+                // 官方文档类要么带微软文档链接，要么写明是哪条组策略
+                if (item.SourceKind == OptimizeSourceKind.Official)
+                    Assert.True(item.Source.Contains("https://learn.microsoft.com/") || item.Source.Contains("组策略"), item.Id);
+                Assert.DoesNotContain("http://", item.Source);
+            }
+        }
+
+        [Theory]
+        [InlineData("privacy-copilot", "10.0.22000", false)]
+        [InlineData("privacy-copilot", "10.0.22631", true)]
+        [InlineData("privacy-copilot", "10.0.26100", false)]
+        [InlineData("taskbar-chat", "10.0.22621", true)]
+        [InlineData("taskbar-chat", "10.0.22631", false)]
+        [InlineData("explorer-full-path", "6.1.7601", false)]
+        [InlineData("explorer-full-path", "6.2.9200", true)]
+        public void Items_only_show_where_they_still_work(string id, string version, bool applies)
+        {
+            Assert.Equal(applies, ById(id).AppliesTo(new Version(version)));
+        }
+
+        [Fact]
         public void Catalog_filters_by_windows_version()
         {
             var win7 = OptimizeCatalog.For(new Version(6, 1, 7601)).Select(i => i.Id).ToList();

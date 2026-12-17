@@ -25,6 +25,17 @@ namespace YCBox.Core.Optimize
         Key,
     }
 
+    /// <summary>优化项的依据从哪来。</summary>
+    public enum OptimizeSourceKind
+    {
+        /// <summary>微软官方文档：组策略、Policy CSP、Edge 策略、Win32 API 文档。</summary>
+        Official,
+        /// <summary>系统设置界面（设置、文件夹选项、控制面板）里某个开关背后的值。</summary>
+        Settings,
+        /// <summary>微软没有公开说明，社区对照整理出来的值。</summary>
+        Community,
+    }
+
     public enum OptimizeState
     {
         NotOptimized,
@@ -87,6 +98,25 @@ namespace YCBox.Core.Optimize
         /// <summary>Note 只在这一段版本里显示（为 null 表示不限）。</summary>
         public Version NoteFrom { get; internal set; }
         public Version NoteTo { get; internal set; }
+
+        /// <summary>依据的类型。</summary>
+        public OptimizeSourceKind SourceKind { get; internal set; }
+
+        /// <summary>依据：文档名称和链接，或对应的设置开关。</summary>
+        public string Source { get; internal set; }
+
+        public string SourceLabel
+        {
+            get
+            {
+                switch (SourceKind)
+                {
+                    case OptimizeSourceKind.Official: return "微软官方文档";
+                    case OptimizeSourceKind.Settings: return "系统设置里的开关";
+                    default: return "社区整理（微软未公开）";
+                }
+            }
+        }
 
         /// <summary>装了 Edge 才显示。</summary>
         public bool NeedsEdge { get; internal set; }
