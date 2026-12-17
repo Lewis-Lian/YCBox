@@ -2,34 +2,34 @@
 name: YCBox 电脑管家
 description: 标准 Windows 11 设置风格的电脑管家，Win7 到 Win11 外观一致
 colors:
-  mica: "#F3F3F3"
-  layer: "#F9F9F9"
+  mica: "#EDF2F9"
+  layer: "#F6F8FC"
   card: "#FFFFFF"
-  card-stroke: "#E5E5E5"
-  divider: "#EBEBEB"
-  control-stroke: "#D1D1D1"
-  control-strong: "#8A8A8A"
-  control-fill: "#FBFBFB"
-  ink: "#1B1B1B"
-  ink-soft: "#5C5C5C"
-  accent: "#0067C0"
-  accent-hover: "#1975C5"
-  accent-pressed: "#3183CA"
-  accent-tint: "#E5F0FA"
-  accent-text: "#005A9E"
+  card-stroke: "#DCE3EE"
+  divider: "#E8EDF5"
+  control-stroke: "#C7D2E3"
+  control-strong: "#697C98"
+  control-fill: "#FDFEFF"
+  ink: "#16243D"
+  ink-soft: "#52627A"
+  accent: "#185DCF"
+  accent-hover: "#144FB7"
+  accent-pressed: "#103F96"
+  accent-tint: "#E0EBFF"
+  accent-text: "#154BA8"
   subtle-hover: "#0A000000"
-  subtle-selected: "#0F000000"
-  row-hover: "#F6F6F6"
+  subtle-selected: "#E0EBFF"
+  row-hover: "#F1F5FC"
   warn: "#8A5300"
   warn-back: "#FFF4CE"
   warn-line: "#F2DCA0"
   success: "#0F7B0F"
   success-back: "#DFF6DD"
-  info-back: "#F3F6FA"
-  info-line: "#DCE4EE"
-  neutral-tag: "#F0F0F0"
-  bar-track: "#E3E3E3"
-  bar-used: "#8A97A6"
+  info-back: "#ECF3FF"
+  info-line: "#CDDFF9"
+  neutral-tag: "#EDF2F9"
+  bar-track: "#E1E9F5"
+  bar-used: "#8399BC"
   disabled-fill: "#E0E0E0"
   scrim: "#4D000000"
 typography:
@@ -70,9 +70,9 @@ typography:
 rounded:
   pill: "1.5px"
   bar: "2px"
-  control: "4px"
+  control: "6px"
   tooltip: "6px"
-  card: "8px"
+  card: "10px"
   tag: "10px"
 spacing:
   xs: "4px"
@@ -206,14 +206,14 @@ YCBox 看起来就是 Windows 自带的一个设置页：浅灰窗口底，左�
 - **分隔线**（divider）：列表行之间、菜单分隔。
 - **控件描边 / 强描边**（control-stroke / control-strong）：标准按钮、下拉框边框；勾选框、开关、输入框底线。
 - **墨色 / 次要墨色**（ink / ink-soft）：正文与次要说明、列头、单位。
-- **透明叠加**（subtle-hover / subtle-selected）：导航、文字按钮、菜单项的悬停与选中底，用黑色低透明度叠加，任何底色上都成立。
+- **透明叠加**（subtle-hover / subtle-selected）：导航、文字按钮、菜单项的悬停与选中底，悬停用低透明度黑色，选中用浅蓝底。
 - **容量条**（bar-track / bar-used）：磁盘容量条轨道与已用段。
 
 ### 空间分析配色（treemap，定义在 `Controls/SpacePalette.cs`）
-低饱和、白字对比度 ≥ 4.5 的七色循环：系统蓝 #005A9E、紫 #5B3FC4、绿 #0B6A0B、青 #025F63、洋红 #93278A、橙 #9C420B、石板灰 #4A5866；按类型着色时文件夹 #3B4652、其他 #555A60。颜色标记：红 #A4262C、橙 #7A4A00、绿 #2C6428、蓝 #2C5A92，标记色优先并向下级继承。这套色只用于 treemap 色块和文件树的分支色条，不进入界面控件。
+低饱和、白字对比度 ≥ 4.5 的七色循环：系统蓝 #154BA8、紫 #5B3FC4、绿 #0B6A0B、青 #025F63、洋红 #93278A、橙 #9C420B、石板灰 #4A5866；按类型着色时文件夹 #3B4652、其他 #555A60。颜色标记：红 #A4262C、橙 #7A4A00、绿 #2C6428、蓝 #2C5A92，标记色优先并向下级继承。这套色只用于 treemap 色块和文件树的分支色条，不进入界面控件。
 
 ### Named Rules
-**The One Blue Rule.** 蓝色只用于主按钮、勾选/开、当前选中、进度与占比。不用蓝色做装饰、标题、图标或背景块。
+**The One Blue Rule.** 蓝色只用于主按钮、勾选/开、当前选中、进度与占比。品牌标志以青蓝、亮蓝和深蓝三个面围出 Y 形留白，顶面星光代表清理。其余位置不用蓝色做装饰、标题或非选中图标。
 
 **The One Primary Rule.** 每页（及每个对话框）最多一个蓝色实底主按钮：一键清理 / 开始扫描 / 重新分析 / 移到回收站 / 关闭。其余操作用标准按钮或文字按钮。
 
@@ -242,7 +242,7 @@ YCBox 看起来就是 Windows 自带的一个设置页：浅灰窗口底，左�
 ## Layout
 
 - **窗口：** 默认 1100×720，最小 860×540。
-- **左侧导航：** 宽 208px；窗口宽度 < 1000px 时收成 56px 只显示图标（标签隐藏，改用提示框显示名称）。导航外边距 6px，顶部为应用图标 + "YCBox"，底部为 12px 许可说明。
+- **左侧导航：** 宽 208px；窗口宽度 < 1000px 时收成 56px 只显示图标（标签隐藏，改用提示框显示名称）。导航外边距 6px，顶部为 24px 应用图标 + "YCBox"，底部为 12px 许可说明。
 - **内容层：** 右侧，距窗口顶 8px，左上 8px 圆角、左上 1px 描边；空间分析全屏时取消圆角和边距，导航隐藏。
 - **页面骨架：** 标题行外边距 32/20/32/14，标题左、操作按钮右；内容区左右 32px；卡片之间 12px；页底若有主操作，放在通栏白色底部操作栏（上描边，内边距 32/12），左侧是汇总、右侧是唯一主按钮。
 - **间距节奏：** 4 / 8 / 12 / 16 / 24 / 32。按钮之间 8px；卡片内边距 16–24px；对话框内容 24px。
@@ -261,8 +261,8 @@ YCBox 看起来就是 Windows 自带的一个设置页：浅灰窗口底，左�
 
 ## Shapes
 
-- **控件 4px：** 按钮、输入框、下拉框、勾选框、导航项、菜单项、分类项。
-- **卡片 8px：** 卡片、浮层、对话框、内容层左上角；对话框底部按钮带只圆下两角。
+- **控件 6px：** 按钮、输入框、下拉框、菜单项。勾选框为 4px，导航和分类项为 7px。
+- **卡片 10px：** 功能页卡片。浮层、对话框和内容层左上角保留 8px；对话框底部按钮带只圆下两角。
 - **6px：** 信息条、提示框。
 - **10px 胶囊：** 标签；开关轨道为 10px 全圆。
 - **细条 1.5–3px：** 选中竖条（3×16）、页签下划线（16×3）、进度条（4px 高）、容量条（6px 高）、占比条（3–4px 高）。
@@ -277,7 +277,7 @@ YCBox 看起来就是 Windows 自带的一个设置页：浅灰窗口底，左�
 - **焦点：** 键盘焦点为 Win11 双层框（外 2px 墨色、内 1px 白色，外扩 3px）。
 
 ### Navigation
-- **导航项：** 高 38，圆角 4，图标 20 + 标签间距 14；悬停透明叠加底，选中加深叠加底 + 左侧 3×16 蓝色竖条 + SemiBold。
+- **导航项：** 高 38，圆角 7，图标 20 + 标签间距 14；悬停透明叠加底，选中使用浅蓝底和深蓝前景 + 左侧 3×16 蓝色竖条 + SemiBold。
 - **分类项**（垃圾清理分类栏）、**下拉选项**：与导航项同一种选中样式。
 - **页签**（启动项分类）：次要墨色文字，选中变墨色 SemiBold，下方居中 16×3 蓝线。
 
@@ -286,7 +286,7 @@ YCBox 看起来就是 Windows 自带的一个设置页：浅灰窗口底，左�
 - **底部操作栏：** 通栏白底，仅上描边。
 
 ### Lists
-- **清单行：** 不做选中高亮（勾选框或开关才是操作），行间 1px 分隔线，内边距 16/10/20/10，悬停 #F6F6F6。名称 SemiBold，下面 12px 次要说明，大小数字右对齐。
+- **清单行：** 不做选中高亮（勾选框或开关才是操作），行间 1px 分隔线，内边距 16/10/20/10，悬停 #F1F5FC。名称 SemiBold，下面 12px 次要说明，大小数字右对齐。
 - **占比条：** 浅灰 #EDEDED 轨道 + 系统蓝填充。
 
 ### Inputs / Fields
@@ -300,7 +300,7 @@ YCBox 看起来就是 Windows 自带的一个设置页：浅灰窗口底，左�
 - **标签：** 10px 胶囊，12px 字。琥珀（需确认 / 建议保留）、蓝浅底（自动更新）、中性灰（程序已不存在）。
 - **进度条：** 4px 高，#E0E0E0 轨道；确定进度从左填满，不确定时一段 96px 蓝色来回滑动（1.4s，正弦缓动）。
 - **右键菜单：** 白色 8px 圆角浮层，最小宽 200；菜单项高 32、左侧 32px 勾选列、右侧快捷键与下级箭头；悬停透明叠加底。
-- **提示框：** #F9F9F9 底、6px 圆角、13px 字、最大宽 460。
+- **提示框：** #F6F8FC 底、6px 圆角、13px 字、最大宽 460。
 - **滚动条：** 12px 宽轨道内 6px 宽灰色滑块，无箭头；不显示横向滚动条。
 
 ### Dialogs
