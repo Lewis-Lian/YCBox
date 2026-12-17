@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Shell;
 using YCBox.App.Controls;
 using YCBox.App.ViewModels;
 using YCBox.Core.Space;
@@ -19,13 +22,28 @@ namespace YCBox.App
         private WindowState _restoreState;
         private WindowStyle _restoreStyle;
         private ResizeMode _restoreResize;
+        private WindowChrome _chrome;
+
+        /// <summary>空间分析全屏时：没有可拖动的标题区，也不能拖边改大小。</summary>
+        private static readonly WindowChrome FullscreenChrome = new WindowChrome
+        {
+            CaptionHeight = 0,
+            ResizeBorderThickness = new Thickness(0),
+            GlassFrameThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0),
+            UseAeroCaptionButtons = false,
+        };
 
         public MainWindow()
         {
             InitializeComponent();
             var vm = new MainViewModel();
             DataContext = vm;
-            SourceInitialized += (s, e) => ApplySavedBounds();
+            SourceInitialized += (s, e) =>
+            {
+                HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
+                ApplySavedBounds();
+            };
             Closing += (s, e) => SaveBounds();
             vm.Space.PropertyChanged += Space_PropertyChanged;
             PreviewKeyDown += Window_PreviewKeyDown;
@@ -45,6 +63,140 @@ namespace YCBox.App
         private MainViewModel Main => (MainViewModel)DataContext;
         private SpaceViewModel Space => Main.Space;
 
+        // ---- 标题栏 ----
+
+        private void Minimize_Click(object sender, RoutedEventArgs e) => SystemCommands.MinimizeWindow(this);
+
+        private void MaximizeRestore_Click(object sender, RoutedEventArgs e)
+        {
+            if (WindowState == WindowState.Maximized)
+                SystemCommands.RestoreWindow(this);
+            else
+                SystemCommands.MaximizeWindow(this);
+        }
+
+        private void Close_Click(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);
+
+        private const int WM_GETMINMAXINFO = 0x0024;
+
+        private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            // 不标记 handled：WPF 自己还要在这条消息里填最小 / 最大拖动尺寸（MinWidth 等）
+            if (msg == WM_GETMINMAXINFO)
+                FitMaximized(hwnd, lParam);
+            return IntPtr.Zero;
+        }
+
+        /// <summary>
+        /// 去掉系统标题栏后，最大化的窗口默认会往屏幕外多出一圈边框的宽度，内容被切掉。
+        /// 这里把最大化尺寸改成所在显示器的工作区（不盖任务栏）；空间分析全屏时用整个显示器。
+        /// </summary>
+        private void FitMaximized(IntPtr hwnd, IntPtr lParam)
+        {
+            var monitor = NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
+            var info = new NativeMethods.MONITORINFO { cbSize = Marshal.SizeOf(typeof(NativeMethods.MONITORINFO)) };
+            if (monitor == IntPtr.Zero || !NativeMethods.GetMonitorInfo(monitor, ref info))
+                return;
+
+            var fullscreen = DataContext is MainViewModel vm && vm.Space.IsFullscreen;
+            var area = fullscreen ? info.rcMonitor : info.rcWork;
+            if (!fullscreen && area.Equals(info.rcMonitor))
+                area = LeaveRoomForAutoHideTaskbar(area);
+
+            var mmi = (NativeMethods.MINMAXINFO)Marshal.PtrToStructure(lParam, typeof(NativeMethods.MINMAXINFO));
+            mmi.ptMaxPosition.X = area.Left - info.rcMonitor.Left;
+            mmi.ptMaxPosition.Y = area.Top - info.rcMonitor.Top;
+            mmi.ptMaxSize.X = area.Right - area.Left;
+            mmi.ptMaxSize.Y = area.Bottom - area.Top;
+            Marshal.StructureToPtr(mmi, lParam, true);
+        }
+
+        /// <summary>任务栏设成自动隐藏时工作区就是整个屏幕；窗口要是正好盖满，鼠标移到边上任务栏也出不来，所以在任务栏那边让出 1 像素。</summary>
+        private static NativeMethods.RECT LeaveRoomForAutoHideTaskbar(NativeMethods.RECT area)
+        {
+            var data = new NativeMethods.APPBARDATA { cbSize = Marshal.SizeOf(typeof(NativeMethods.APPBARDATA)) };
+            if ((NativeMethods.SHAppBarMessage(NativeMethods.ABM_GETSTATE, ref data).ToInt64() & NativeMethods.ABS_AUTOHIDE) == 0)
+                return area;
+            if (NativeMethods.SHAppBarMessage(NativeMethods.ABM_GETTASKBARPOS, ref data) == IntPtr.Zero)
+                data.uEdge = NativeMethods.ABE_BOTTOM;
+            switch (data.uEdge)
+            {
+                case NativeMethods.ABE_LEFT: area.Left += 1; break;
+                case NativeMethods.ABE_TOP: area.Top += 1; break;
+                case NativeMethods.ABE_RIGHT: area.Right -= 1; break;
+                default: area.Bottom -= 1; break;
+            }
+            return area;
+        }
+
+        private static class NativeMethods
+        {
+            public const int MONITOR_DEFAULTTONEAREST = 2;
+            public const int ABM_GETSTATE = 0x4;
+            public const int ABM_GETTASKBARPOS = 0x5;
+            public const int ABS_AUTOHIDE = 0x1;
+            public const int ABE_LEFT = 0;
+            public const int ABE_TOP = 1;
+            public const int ABE_RIGHT = 2;
+            public const int ABE_BOTTOM = 3;
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct POINT
+            {
+                public int X;
+                public int Y;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct RECT
+            {
+                public int Left;
+                public int Top;
+                public int Right;
+                public int Bottom;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct MINMAXINFO
+            {
+                public POINT ptReserved;
+                public POINT ptMaxSize;
+                public POINT ptMaxPosition;
+                public POINT ptMinTrackSize;
+                public POINT ptMaxTrackSize;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct MONITORINFO
+            {
+                public int cbSize;
+                public RECT rcMonitor;
+                public RECT rcWork;
+                public int dwFlags;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct APPBARDATA
+            {
+                public int cbSize;
+                public IntPtr hWnd;
+                public uint uCallbackMessage;
+                public int uEdge;
+                public RECT rc;
+                public IntPtr lParam;
+            }
+
+            [DllImport("user32.dll")]
+            public static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            public static extern bool GetMonitorInfo(IntPtr monitor, ref MONITORINFO info);
+
+            [DllImport("shell32.dll")]
+            public static extern IntPtr SHAppBarMessage(int message, ref APPBARDATA data);
+        }
+
         // ---- 全屏 ----
 
         private void Space_PropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -60,7 +212,9 @@ namespace YCBox.App
                 _restoreState = WindowState;
                 _restoreStyle = WindowStyle;
                 _restoreResize = ResizeMode;
-                // 先回到普通状态再最大化，无边框窗口才会盖住任务栏
+                _chrome = WindowChrome.GetWindowChrome(this);
+                WindowChrome.SetWindowChrome(this, FullscreenChrome);
+                // 先回到普通状态再最大化，最大化尺寸才会按整个显示器重新算（见 FitMaximized）
                 WindowState = WindowState.Normal;
                 WindowStyle = WindowStyle.None;
                 ResizeMode = ResizeMode.NoResize;
@@ -68,6 +222,9 @@ namespace YCBox.App
             }
             else
             {
+                // 同样先回到普通状态，原来是最大化的话会按工作区重新最大化，不再盖住任务栏
+                WindowState = WindowState.Normal;
+                WindowChrome.SetWindowChrome(this, _chrome);
                 WindowStyle = _restoreStyle;
                 ResizeMode = _restoreResize;
                 WindowState = _restoreState;

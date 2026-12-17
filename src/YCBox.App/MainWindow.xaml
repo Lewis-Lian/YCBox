@@ -9,6 +9,15 @@
         Background="{StaticResource MicaBrush}" Foreground="{StaticResource InkBrush}"
         FontFamily="{StaticResource UiFont}" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <!--
+        自绘标题栏：去掉系统那条白色标题栏，导航和内容一直铺到顶上。
+        保留 SingleBorderWindow，拖动、双击最大化、贴边分屏、Win+方向键、最小化动画都还是系统的。
+        GlassFrameThickness 留底部 1 像素，系统才会给窗口画阴影（Win11 上还有圆角）。
+        最大化时的尺寸在 MainWindow.xaml.cs 的 WM_GETMINMAXINFO 里改成工作区，不然会超出屏幕几个像素。
+    -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
@@ -276,6 +285,60 @@
             <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
         </Style>
 
+        <!-- 标题栏右上角的窗口按钮：46×40，图标是 10×10 的 1 像素线条（Win7 没有 Segoe MDL2，所以用路径画） -->
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="ToolTipService.InitialShowDelay" Value="800" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive, ElementName=Root}" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource ControlStrongBrush}" />
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#12000000" />
+                    <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#0B000000" />
+                    <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <!-- 关闭：悬停变红（和系统一样） -->
+        <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C42B1C" />
+                    <Setter Property="Foreground" Value="White" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#C83C30" />
+                    <Setter Property="Foreground" Value="#E6FFFFFF" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="CaptionGlyph" TargetType="Path">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+
         <!-- 导航图标（20×20 线条） -->
         <Style x:Key="NavIcon" TargetType="Path">
             <Setter Property="Width" Value="20" />
@@ -296,13 +359,70 @@
     </Window.Resources>
 
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
+        <!-- ============ 标题栏：空白处拖动窗口、双击最大化、右键出系统菜单；空间分析全屏时隐藏 ============ -->
+        <Grid Grid.Row="0" Grid.ColumnSpan="2" Height="40"
+              Visibility="{Binding Space.IsFullscreen, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}">
+            <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
+                <Image Source="Assets/ycbox.ico" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="YCBox" FontSize="12" Margin="12,0,0,1" VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsActive, ElementName=Root}" Value="False">
+                                    <Setter Property="Foreground" Value="{StaticResource ControlStrongBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <Button Style="{StaticResource CaptionButton}" Click="Minimize_Click" ToolTip="最小化" AutomationProperties.Name="最小化">
+                    <Path Style="{StaticResource CaptionGlyph}" Data="M 0,5.5 H 10" />
+                </Button>
+                <Button Click="MaximizeRestore_Click">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+                            <Setter Property="ToolTip" Value="最大化" />
+                            <Setter Property="AutomationProperties.Name" Value="最大化" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding WindowState, ElementName=Root}" Value="Maximized">
+                                    <Setter Property="ToolTip" Value="向下还原" />
+                                    <Setter Property="AutomationProperties.Name" Value="向下还原" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <Path>
+                        <Path.Style>
+                            <Style TargetType="Path" BasedOn="{StaticResource CaptionGlyph}">
+                                <Setter Property="Data" Value="M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WindowState, ElementName=Root}" Value="Maximized">
+                                        <Setter Property="Data" Value="M 2.5,2.5 V 0.5 H 9.5 V 7.5 H 7.5 M 0.5,2.5 H 7.5 V 9.5 H 0.5 Z" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Path.Style>
+                    </Path>
+                </Button>
+                <Button Style="{StaticResource CloseCaptionButton}" Click="Close_Click" ToolTip="关闭" AutomationProperties.Name="关闭">
+                    <Path Style="{StaticResource CaptionGlyph}" Data="M 0,0 L 10,10 M 10,0 L 0,10" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
         <!-- ============ 左侧导航 ============ -->
-        <DockPanel Grid.Column="0" Margin="6,0,6,0"
+        <DockPanel Grid.Row="1" Grid.Column="0" Margin="6,4,6,0"
                    Visibility="{Binding Space.IsFullscreen, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}">
             <DockPanel.Style>
                 <Style TargetType="DockPanel">
@@ -314,11 +434,6 @@
                     </Style.Triggers>
                 </Style>
             </DockPanel.Style>
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="12,16,0,14">
-                <Image Source="Assets/ycbox.ico" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock Text="YCBox" FontSize="14" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center"
-                           Visibility="{Binding IsNavWide, ElementName=Root, Converter={StaticResource BoolToVisibility}}" />
-            </StackPanel>
             <TextBlock DockPanel.Dock="Bottom" Margin="12,0,8,14" FontSize="12" LineHeight="18" TextWrapping="Wrap"
                        Foreground="{StaticResource InkSoftBrush}"
                        Visibility="{Binding IsNavWide, ElementName=Root, Converter={StaticResource BoolToVisibility}}"
@@ -394,17 +509,15 @@
         </DockPanel>
 
         <!-- ============ 内容区：左上圆角的浅色层，盖在窗口底色上 ============ -->
-        <Border Grid.Column="1" Background="{StaticResource LayerBrush}" BorderBrush="{StaticResource CardStrokeBrush}">
+        <Border Grid.Row="1" Grid.Column="1" Background="{StaticResource LayerBrush}" BorderBrush="{StaticResource CardStrokeBrush}">
             <Border.Style>
                 <Style TargetType="Border">
                     <Setter Property="BorderThickness" Value="1,1,0,0" />
                     <Setter Property="CornerRadius" Value="8,0,0,0" />
-                    <Setter Property="Margin" Value="0,8,0,0" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Space.IsFullscreen}" Value="True">
                             <Setter Property="BorderThickness" Value="0" />
                             <Setter Property="CornerRadius" Value="0" />
-                            <Setter Property="Margin" Value="0" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -2855,7 +2968,7 @@
         </Border>
 
         <!-- ============ 删除确认（空间分析）：Win11 对话框 ============ -->
-        <Grid Grid.ColumnSpan="2" DataContext="{Binding Space}" Background="#4D000000"
+        <Grid Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding Space}" Background="#4D000000"
               Visibility="{Binding IsConfirming, Converter={StaticResource BoolToVisibility}}"
               IsVisibleChanged="ConfirmLayer_IsVisibleChanged" KeyDown="ConfirmLayer_KeyDown"
               KeyboardNavigation.TabNavigation="Cycle">
@@ -2898,7 +3011,7 @@
         </Grid>
 
         <!-- ============ 扫描日志（空间分析） ============ -->
-        <Grid Grid.ColumnSpan="2" DataContext="{Binding Space}" Background="#4D000000"
+        <Grid Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding Space}" Background="#4D000000"
               Visibility="{Binding IsLogOpen, Converter={StaticResource BoolToVisibility}}"
               IsVisibleChanged="LogLayer_IsVisibleChanged" KeyDown="LogLayer_KeyDown" KeyboardNavigation.TabNavigation="Cycle">
             <Border Background="White" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8"
