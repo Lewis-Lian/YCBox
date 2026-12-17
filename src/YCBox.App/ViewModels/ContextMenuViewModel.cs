@@ -713,6 +713,102 @@ namespace YCBox.App.ViewModels
                 ShowRows();
         }
 
+        // ---- 快速开始 ----
+
+        /// <summary>快速开始默认勾选：软件已经卸载、点不开的图标，以及流氓软件规则认出厂商的“此电脑”/导航栏图标。</summary>
+        internal static bool IsQuickStartDefault(MenuItemViewModel row) =>
+            row.Entry is ShellIconEntry shell && !shell.IsHidden && (shell.IsBroken || !string.IsNullOrEmpty(shell.Vendor));
+
+        /// <summary>快速开始能处理的：还显示着、可以关掉的（Windows 自带的本来就不列出）。</summary>
+        internal static bool IsQuickStartCandidate(MenuItemViewModel row) => row.Enabled && row.CanToggle;
+
+        /// <summary>快速开始：读取“此电脑”/导航栏图标和第三方右键菜单（重新读，不用缓存），返回能处理的项目。</summary>
+        internal async Task<List<MenuItemViewModel>> LoadForQuickStartAsync()
+        {
+            _loaded.Clear();
+            _rows.Clear();
+            var result = new List<MenuItemViewModel>();
+            foreach (var section in new[] { MenuSection.Shell, MenuSection.ThirdParty })
+            {
+                await LoadAsync(section);
+                if (_rows.TryGetValue(section, out var rows))
+                    result.AddRange(rows.Where(IsQuickStartCandidate));
+            }
+            return result;
+        }
+
+        /// <summary>截图模式用：已经摆好的示例数据里能处理的项目。</summary>
+        internal List<MenuItemViewModel> RowsForQuickStart() =>
+            new[] { MenuSection.Shell, MenuSection.ThirdParty }
+                .SelectMany(s => _rows.TryGetValue(s, out var rows) ? rows : new List<MenuItemViewModel>())
+                .Where(IsQuickStartCandidate).ToList();
+
+        /// <summary>快速开始：确认后隐藏这些项目（都先备份），返回 (成功, 失败) 个数；用户取消返回 null。</summary>
+        internal async Task<(int Done, int Failed)?> HideForQuickStartAsync(IList<MenuItemViewModel> rows)
+        {
+            if (rows.Count == 0)
+                return null;
+            var ask = "隐藏这 " + rows.Count + " 项？\n\n" + string.Join("、", rows.Take(8).Select(r => r.Name)) + (rows.Count > 8 ? " 等" : "") + "\n\n" +
+                      "只是不再显示，不会卸载软件，也不会动网盘里的文件。隐藏前会先备份，以后可以在“右键菜单”页重新打开。";
+            if (MessageBox.Show(ask, "隐藏右键菜单和图标", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+                return null;
+
+            _working = true;
+            NoticeText = null;
+            OnStateChanged();
+            var done = 0;
+            var failed = new List<string>();
+            try
+            {
+                var store = RogueStore.Store;
+                var items = rows.Select(r => (r.Name, r.Entry)).ToList();
+                await Task.Run(() =>
+                {
+                    var shells = new ShellIconService();
+                    foreach (var (name, entry) in items)
+                    {
+                        try
+                        {
+                            if (entry is ShellIconEntry shell)
+                            {
+                                shells.Hide(shell);
+                                done++;
+                                continue;
+                            }
+                            CleanupBatch batch;
+                            switch (entry)
+                            {
+                                case ContextMenuEntry basic: batch = new ContextMenuMutationService(store).SetEnabled(basic, false); break;
+                                case SpecialMenuEntry special: batch = new SpecialContextMenuMutationService(store).SetEnabled(special, false); break;
+                                default: batch = new AdvancedContextMenuMutationService(store).SetEnabled((AdvancedMenuEntry)entry, false); break;
+                            }
+                            if (batch?.Results?.Any(r => r.Status == "Failed" || r.Status == "RestoreFailed") == true)
+                                failed.Add(name);
+                            else
+                                done++;
+                        }
+                        catch (Exception ex)
+                        {
+                            if (!(ex is InvalidOperationException))
+                                Logger.Error("快速开始：隐藏右键菜单失败", ex);
+                            failed.Add(name);
+                        }
+                    }
+                });
+            }
+            finally
+            {
+                _working = false;
+                _loaded.Clear();
+                _rows.Clear();
+                OnStateChanged();
+            }
+            if (failed.Count > 0)
+                NoticeText = "没有成功：" + string.Join("、", failed.Take(3)) + (failed.Count > 3 ? " 等" : "") + "。";
+            await LoadAsync(_section);
+            return (done, failed.Count);
+        }
+
         // ---- 截图模式 ----
 
         internal void ShowPreview(MenuSection section, List<object> entries, string status, bool loading = false)

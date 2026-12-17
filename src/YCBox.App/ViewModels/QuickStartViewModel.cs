@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -5,23 +6,26 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using YCBox.App.Infrastructure;
+using YCBox.Core.ShellIcons;
 
 namespace YCBox.App.ViewModels
 {
-    /// <summary>快速开始顶部的步骤条里的一步。</summary>
+    /// <summary>快速开始顶部的步骤条里的一步（欢迎页上也列出来）。</summary>
     public sealed class QuickStepViewModel : ObservableObject
     {
         private bool _isCurrent;
         private bool _isDone;
 
-        public QuickStepViewModel(int number, string title)
+        public QuickStepViewModel(int number, string title, string description)
         {
             Number = number;
             Title = title;
+            Description = description;
         }
 
         public int Number { get; }
         public string Title { get; }
+        public string Description { get; }
         public bool IsFirst => Number == 1;
 
         public bool IsCurrent
@@ -37,32 +41,94 @@ namespace YCBox.App.ViewModels
         }
     }
 
+    /// <summary>软件拦截 / 右键菜单两步里可以勾选的一行。</summary>
+    public sealed class QuickPickViewModel : ObservableObject
+    {
+        private readonly Action _changed;
+        private bool _isChecked;
+
+        public QuickPickViewModel(object source, string title, string detail, string tag, bool isChecked, Action changed)
+        {
+            Source = source;
+            Title = title;
+            Detail = detail;
+            Tag = tag;
+            _isChecked = isChecked;
+            _changed = changed;
+        }
+
+        internal object Source { get; }
+        public string Title { get; }
+        public string Detail { get; }
+
+        /// <summary>行尾的小标签（“本机装了它的软件”“已失效”等），没有是 null。</summary>
+        public string Tag { get; }
+        public bool HasTag => !string.IsNullOrEmpty(Tag);
+
+        public bool IsChecked
+        {
+            get => _isChecked;
+            set
+            {
+                if (SetProperty(ref _isChecked, value))
+                    _changed();
+            }
+        }
+    }
+
+    /// <summary>完成页上一步的结果。</summary>
+    public sealed class QuickSummaryViewModel
+    {
+        public QuickSummaryViewModel(string title, string text, bool good)
+        {
+            Title = title;
+            Text = text;
+            IsGood = good;
+        }
+
+        public string Title { get; }
+        public string Text { get; }
+        public bool IsGood { get; }
+    }
+
     /// <summary>
-    /// 快速开始：给不熟悉电脑的用户一步一步做完 ① 清理垃圾文件 ② 清除流氓软件。
-    /// 每一步都只默认勾选没有风险的项目（垃圾清理页的“可以放心清理”、流氓软件的低风险项目），
-    /// 动手前照样弹出确认；每一步都可以跳过。扫描和清理直接用那两页的逻辑，结果两边是同一份。
+    /// 快速开始：给不熟悉电脑的用户一步一步做完 ① 清理垃圾文件 ② 清除流氓软件 ③ 拦截流氓厂商 ④ 整理右键菜单和此电脑图标。
+    /// 每一步都只默认勾选没有风险的项目，动手前照样弹出确认；每一步都可以跳过。
+    /// 扫描和处理直接用对应页面的逻辑，结果两边是同一份。
     /// </summary>
     public sealed class QuickStartViewModel : ObservableObject
     {
         public const int WelcomeStep = 0;
         public const int JunkStep = 1;
         public const int RogueStep = 2;
-        public const int FinishStep = 3;
+        public const int CertStep = 3;
+        public const int MenuStep = 4;
+        public const int FinishStep = 5;
+        private const int ActionSteps = 4;
 
         private readonly MainViewModel _main;
         private int _step;
+        private bool _working;
+        private string _workingText;
         private bool _rogueScanned;
+        private bool _certLoaded;
+        private bool _menuLoaded;
         private string _junkResult;
         private string _rogueResult;
+        private string _certResult;
+        private string _menuResult;
+        private int _certAlreadyBlocked;
 
         public QuickStartViewModel(MainViewModel main)
         {
             _main = main;
             Steps = new[]
             {
-                new QuickStepViewModel(1, "清理垃圾文件"),
-                new QuickStepViewModel(2, "清除流氓软件"),
-                new QuickStepViewModel(3, "完成"),
+                new QuickStepViewModel(1, "清理垃圾", "删除缓存、日志和临时文件，给 C 盘腾出空间。删掉后软件会自动重新生成，不影响使用。"),
+                new QuickStepViewModel(2, "流氓软件", "关掉一些软件偷偷加上的开机启动、定时任务和右键菜单。处理前会先备份，以后可以还原。"),
+                new QuickStepViewModel(3, "软件拦截", "不让 2345、快压这类捆绑、弹广告的厂商再偷偷装到电脑上。随时可以取消拦截。"),
+                new QuickStepViewModel(4, "右键菜单", "去掉已卸载软件留下的失效图标，和流氓软件加到“此电脑”里的图标。隐藏前会先备份。"),
+                new QuickStepViewModel(5, "完成", null),
             };
 
             StartCommand = new RelayCommand(_ => GoTo(JunkStep), _ => !IsBusy);
@@ -72,6 +138,14 @@ namespace YCBox.App.ViewModels
             JunkCleanCommand = new AsyncCommand(CleanJunkAsync, () => !IsBusy && _main.SelectedCount > 0);
             RogueScanCommand = new AsyncCommand(ScanRogueAsync, () => !IsBusy);
             RogueCleanCommand = new AsyncCommand(CleanRogueAsync, () => !IsBusy && RogueSelectedCount > 0);
+            CertLoadCommand = new AsyncCommand(LoadCertAsync, () => !IsBusy);
+            CertBlockCommand = new AsyncCommand(BlockCertAsync, () => !IsBusy && CertSelectedCount > 0);
+            MenuLoadCommand = new AsyncCommand(LoadMenuAsync, () => !IsBusy);
+            MenuHideCommand = new AsyncCommand(HideMenuAsync, () => !IsBusy && MenuSelectedCount > 0);
+            CertAllCommand = new RelayCommand(_ => SetAll(CertRows, true), _ => !IsBusy && CertRows.Count > 0);
+            CertNoneCommand = new RelayCommand(_ => SetAll(CertRows, false), _ => !IsBusy && CertRows.Count > 0);
+            MenuAllCommand = new RelayCommand(_ => SetAll(MenuRows, true), _ => !IsBusy && MenuRows.Count > 0);
+            MenuNoneCommand = new RelayCommand(_ => SetAll(MenuRows, false), _ => !IsBusy && MenuRows.Count > 0);
             OpenPageCommand = new RelayCommand(p => _main.OpenPage(int.Parse((string)p)), _ => !IsBusy);
 
             _main.PropertyChanged += Main_PropertyChanged;
@@ -84,6 +158,9 @@ namespace YCBox.App.ViewModels
 
         public IReadOnlyList<QuickStepViewModel> Steps { get; }
 
+        /// <summary>欢迎页列出的几步（不含“完成”）。</summary>
+        public IEnumerable<QuickStepViewModel> WelcomeSteps => Steps.Take(ActionSteps);
+
         public ICommand StartCommand { get; }
         public ICommand NextCommand { get; }
         public ICommand RestartCommand { get; }
@@ -91,32 +168,61 @@ namespace YCBox.App.ViewModels
         public ICommand JunkCleanCommand { get; }
         public ICommand RogueScanCommand { get; }
         public ICommand RogueCleanCommand { get; }
+        public ICommand CertLoadCommand { get; }
+        public ICommand CertBlockCommand { get; }
+        public ICommand CertAllCommand { get; }
+        public ICommand CertNoneCommand { get; }
+        public ICommand MenuLoadCommand { get; }
+        public ICommand MenuHideCommand { get; }
+        public ICommand MenuAllCommand { get; }
+        public ICommand MenuNoneCommand { get; }
 
-        /// <summary>参数是 AppSettings.StartPage 的页面编号（字符串）：1 空间分析、2 启动项、3 软件卸载、5 流氓软件…</summary>
+        /// <summary>参数是 AppSettings.StartPage 的页面编号（字符串）：0 垃圾清理、1 空间分析、2 启动项、3 软件卸载、4 软件拦截、5 流氓软件、6 右键菜单。</summary>
         public ICommand OpenPageCommand { get; }
 
-        public bool IsBusy => _main.IsBusy || Rogue.IsBusy;
+        public bool IsBusy => _main.IsBusy || Rogue.IsBusy || _working;
 
         // ---- 第几步 ----
 
         public bool IsWelcome => _step == WelcomeStep;
         public bool IsJunkStep => _step == JunkStep;
         public bool IsRogueStep => _step == RogueStep;
+        public bool IsCertStep => _step == CertStep;
+        public bool IsMenuStep => _step == MenuStep;
         public bool IsFinishStep => _step == FinishStep;
         public bool ShowStepBar => _step != WelcomeStep;
-        public bool ShowFooter => _step == JunkStep || _step == RogueStep;
+        public bool ShowFooter => _step > WelcomeStep && _step < FinishStep;
+
+        public string StepHint => ShowFooter ? "第 " + _step + " 步，共 " + ActionSteps + " 步" : null;
 
         /// <summary>这一步做完了（或者没什么可做的）。</summary>
-        private bool StepFinished => _step == JunkStep ? JunkFinished : _step == RogueStep && RogueFinished;
+        private bool StepFinished
+        {
+            get
+            {
+                switch (_step)
+                {
+                    case JunkStep: return JunkFinished;
+                    case RogueStep: return RogueFinished;
+                    case CertStep: return CertFinished;
+                    case MenuStep: return MenuFinished;
+                    default: return false;
+                }
+            }
+        }
 
         /// <summary>底部按钮：没做完是次要的“跳过这一步”，有结果时主按钮是“清理 / 处理”，做完了主按钮变成“下一步”。</summary>
         public bool ShowSkip => ShowFooter && !StepFinished;
         public bool ShowNext => ShowFooter && StepFinished;
-        public string NextText => _step == RogueStep ? "完成" : "下一步";
+        public string NextText => _step == MenuStep ? "完成" : "下一步";
         public bool ShowJunkAction => _step == JunkStep && JunkResults;
         public bool ShowRogueAction => _step == RogueStep && RogueResults;
+        public bool ShowCertAction => _step == CertStep && CertResults;
+        public bool ShowMenuAction => _step == MenuStep && MenuResults;
 
-        public string StepHint => _step == JunkStep ? "第 1 步，共 2 步" : _step == RogueStep ? "第 2 步，共 2 步" : null;
+        /// <summary>软件拦截、右键菜单两步读取和处理时的进度说明。</summary>
+        public bool IsWorking => _working;
+        public string WorkingText => _workingText;
 
         private void GoTo(int step)
         {
@@ -126,19 +232,24 @@ namespace YCBox.App.ViewModels
             UpdateSteps();
             RaiseAll();
 
-            // 进到哪一步就自动开始扫描：扫描只读取信息，不会改动任何东西
+            // 进到哪一步就自动开始检查：检查只读取信息，不会改动任何东西
             if (step == JunkStep && !_main.IsBusy)
                 JunkScanCommand.Execute(null);
             else if (step == RogueStep && !Rogue.IsBusy)
                 RogueScanCommand.Execute(null);
+            else if (step == CertStep)
+                CertLoadCommand.Execute(null);
+            else if (step == MenuStep)
+                MenuLoadCommand.Execute(null);
         }
 
         private void Restart()
         {
-            _junkResult = null;
-            _rogueResult = null;
-            _rogueScanned = false;
+            _junkResult = _rogueResult = _certResult = _menuResult = null;
+            _rogueScanned = _certLoaded = _menuLoaded = false;
             LowRows.Clear();
+            CertRows.Clear();
+            MenuRows.Clear();
             _step = WelcomeStep;
             UpdateSteps();
             RaiseAll();
@@ -152,6 +263,21 @@ namespace YCBox.App.ViewModels
                 Steps[i].IsCurrent = number == _step;
                 Steps[i].IsDone = number < _step || (_step == FinishStep && number == FinishStep);
             }
+        }
+
+        private void SetWorking(bool working, string text = null)
+        {
+            _working = working;
+            _workingText = text;
+            OnPropertyChanged(nameof(IsWorking));
+            OnPropertyChanged(nameof(WorkingText));
+            RaiseAll();
+        }
+
+        private void SetAll(IEnumerable<QuickPickViewModel> rows, bool value)
+        {
+            foreach (var row in rows)
+                row.IsChecked = value;
         }
 
         // ---- 第 1 步：垃圾清理 ----
@@ -209,7 +335,6 @@ namespace YCBox.App.ViewModels
 
         private async Task CleanRogueAsync()
         {
-            // 向导里取消勾选的低风险项目，在流氓软件页那份列表里也跟着取消了（是同一行），这里只需确认没有别的
             await Rogue.CleanForQuickStartAsync();
             if (Rogue.LastCleanedCount >= 0)
                 _rogueResult = Rogue.StatusText;
@@ -224,12 +349,158 @@ namespace YCBox.App.ViewModels
             RaiseRogue();
         }
 
+        // ---- 第 3 步：软件拦截 ----
+
+        /// <summary>还没拦截的厂商：以捆绑、弹广告为主、本机又没装的默认勾选，其余列出来不勾。</summary>
+        public ObservableCollection<QuickPickViewModel> CertRows { get; } = new ObservableCollection<QuickPickViewModel>();
+
+        public bool CertWorking => _step == CertStep && _working;
+        public bool CertResults => _certLoaded && !_working && _certResult == null && CertRows.Count > 0;
+        public bool CertNone => _certLoaded && !_working && _certResult == null && CertRows.Count == 0;
+        public bool CertDone => _certResult != null && !_working;
+        private bool CertFinished => CertNone || CertDone;
+
+        public int CertSelectedCount => CertRows.Count(r => r.IsChecked);
+        public string CertActionText => "拦截 " + CertSelectedCount + " 个厂商";
+        public string CertResultText => _certResult;
+        public string CertNoneText => _certAlreadyBlocked > 0 ? "名单里的 " + _certAlreadyBlocked + " 个厂商都已经拦截了。" : "没有读到厂商名单。";
+        public string CertNotice => _main.CertBlock.NoticeText;
+        public bool HasCertNotice => _step == CertStep && !string.IsNullOrEmpty(CertNotice);
+
+        private async Task LoadCertAsync()
+        {
+            _certResult = null;
+            SetWorking(true, "正在读取厂商名单和本机装的软件…");
+            try
+            {
+                await _main.CertBlock.LoadForQuickStartAsync();
+                FillCertRows();
+            }
+            finally
+            {
+                SetWorking(false);
+            }
+        }
+
+        private void FillCertRows()
+        {
+            CertRows.Clear();
+            var vendors = _main.CertBlock.Vendors;
+            _certAlreadyBlocked = vendors.Count(v => v.IsBlocked);
+            var rows = vendors.Where(v => !v.IsBlocked)
+                .Select(v => new { Row = v, Default = CertBlockViewModel.IsQuickStartDefault(v) })
+                .OrderByDescending(x => x.Default)
+                .ThenBy(x => x.Row.InstalledCount > 0)
+                .ThenBy(x => x.Row.Name, StringComparer.CurrentCulture);
+            foreach (var x in rows)
+            {
+                var installed = x.Row.InstalledCount;
+                var detail = x.Default ? "以捆绑安装、弹广告为主，本机没装它的软件"
+                    : installed > 0 ? "本机装了 " + installed + " 个它的软件，拦截后可能没法升级"
+                    : "本机没装它的软件";
+                CertRows.Add(new QuickPickViewModel(x.Row, x.Row.Name, detail, x.Row.IsPartial ? "已拦截一部分" : null, x.Default, RaiseCert));
+            }
+            _certLoaded = true;
+            RaiseCert();
+        }
+
+        private async Task BlockCertAsync()
+        {
+            var rows = CertRows.Where(r => r.IsChecked).Select(r => (BlockVendorViewModel)r.Source).ToList();
+            SetWorking(true, "正在拦截 " + rows.Count + " 个厂商…");
+            int blocked;
+            try
+            {
+                blocked = await _main.CertBlock.BlockForQuickStartAsync(rows);
+            }
+            finally
+            {
+                SetWorking(false);
+            }
+            if (blocked < 0)
+                return;
+            _certResult = blocked == rows.Count
+                ? "拦截了 " + blocked + " 个厂商"
+                : "拦截了 " + blocked + " 个厂商，" + (rows.Count - blocked) + " 个没有成功";
+            FillCertRows();
+        }
+
+        // ---- 第 4 步：右键菜单 ----
+
+        /// <summary>还显示着的“此电脑”/导航栏图标和第三方右键菜单：失效的、流氓厂商的图标默认勾选。</summary>
+        public ObservableCollection<QuickPickViewModel> MenuRows { get; } = new ObservableCollection<QuickPickViewModel>();
+
+        public bool MenuWorking => _step == MenuStep && _working;
+        public bool MenuResults => _menuLoaded && !_working && _menuResult == null && MenuRows.Count > 0;
+        public bool MenuNone => _menuLoaded && !_working && _menuResult == null && MenuRows.Count == 0;
+        public bool MenuDone => _menuResult != null && !_working;
+        private bool MenuFinished => MenuNone || MenuDone;
+
+        public int MenuSelectedCount => MenuRows.Count(r => r.IsChecked);
+        public string MenuActionText => "隐藏 " + MenuSelectedCount + " 项";
+        public string MenuResultText => _menuResult;
+
+        private async Task LoadMenuAsync()
+        {
+            _menuResult = null;
+            SetWorking(true, "正在读取右键菜单和“此电脑”里的图标…");
+            try
+            {
+                FillMenuRows(await _main.ContextMenu.LoadForQuickStartAsync());
+            }
+            finally
+            {
+                SetWorking(false);
+            }
+        }
+
+        private void FillMenuRows(IEnumerable<MenuItemViewModel> rows)
+        {
+            MenuRows.Clear();
+            var ordered = rows.Select(r => new { Row = r, Default = ContextMenuViewModel.IsQuickStartDefault(r) })
+                .OrderByDescending(x => x.Default)
+                .ThenBy(x => x.Row.Entry is ShellIconEntry ? 0 : 1)
+                .ThenBy(x => x.Row.Name, StringComparer.CurrentCulture);
+            foreach (var x in ordered)
+            {
+                string tag = null;
+                if (x.Row.Entry is ShellIconEntry shell)
+                    tag = shell.IsBroken ? "已失效" : !string.IsNullOrEmpty(shell.Vendor) ? "流氓软件" : null;
+                MenuRows.Add(new QuickPickViewModel(x.Row, x.Row.Name, x.Row.GroupName + " · " + x.Row.SoftwareText, tag, x.Default, RaiseMenu));
+            }
+            _menuLoaded = true;
+            RaiseMenu();
+        }
+
+        private async Task HideMenuAsync()
+        {
+            var rows = MenuRows.Where(r => r.IsChecked).Select(r => (MenuItemViewModel)r.Source).ToList();
+            SetWorking(true, "正在备份并隐藏 " + rows.Count + " 项…");
+            (int Done, int Failed)? result;
+            try
+            {
+                result = await _main.ContextMenu.HideForQuickStartAsync(rows);
+            }
+            finally
+            {
+                SetWorking(false);
+            }
+            if (result == null)
+                return;
+            var (done, failed) = result.Value;
+            _menuResult = "隐藏了 " + done + " 项" + (failed > 0 ? "，" + failed + " 项没有成功" : "");
+            RaiseMenu();
+        }
+
         // ---- 完成 ----
 
-        public string JunkSummary => _junkResult ?? (JunkEmpty ? "没有发现需要清理的垃圾文件" : "跳过了");
-        public bool JunkSummaryGood => _junkResult != null || JunkEmpty;
-        public string RogueSummary => _rogueResult ?? (RogueNone ? "没有发现可以放心处理的项目" : "跳过了");
-        public bool RogueSummaryGood => _rogueResult != null || RogueNone;
+        public IReadOnlyList<QuickSummaryViewModel> Summary => new[]
+        {
+            new QuickSummaryViewModel("清理垃圾文件", _junkResult ?? (JunkEmpty ? "没有发现需要清理的垃圾文件" : "跳过了"), _junkResult != null || JunkEmpty),
+            new QuickSummaryViewModel("清除流氓软件", _rogueResult ?? (RogueNone ? "没有发现可以放心处理的项目" : "跳过了"), _rogueResult != null || RogueNone),
+            new QuickSummaryViewModel("软件拦截", _certResult ?? (CertNone ? "名单里的厂商都已经拦截了" : "跳过了"), _certResult != null || CertNone),
+            new QuickSummaryViewModel("右键菜单", _menuResult ?? (MenuNone ? "没有需要整理的项目" : "跳过了"), _menuResult != null || MenuNone),
+        };
 
         // ---- 通知 ----
 
@@ -269,10 +540,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(JunkDone));
             OnPropertyChanged(nameof(JunkWorkingTitle));
             OnPropertyChanged(nameof(JunkCleanText));
-            OnPropertyChanged(nameof(JunkSummary));
-            OnPropertyChanged(nameof(JunkSummaryGood));
             RaiseFooter();
-            CommandManager.InvalidateRequerySuggested();
         }
 
         private void RaiseRogue()
@@ -290,10 +558,34 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(RogueResultText));
             OnPropertyChanged(nameof(RogueOtherCount));
             OnPropertyChanged(nameof(HasRogueOther));
-            OnPropertyChanged(nameof(RogueSummary));
-            OnPropertyChanged(nameof(RogueSummaryGood));
             RaiseFooter();
-            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private void RaiseCert()
+        {
+            OnPropertyChanged(nameof(CertWorking));
+            OnPropertyChanged(nameof(CertResults));
+            OnPropertyChanged(nameof(CertNone));
+            OnPropertyChanged(nameof(CertDone));
+            OnPropertyChanged(nameof(CertSelectedCount));
+            OnPropertyChanged(nameof(CertActionText));
+            OnPropertyChanged(nameof(CertResultText));
+            OnPropertyChanged(nameof(CertNoneText));
+            OnPropertyChanged(nameof(CertNotice));
+            OnPropertyChanged(nameof(HasCertNotice));
+            RaiseFooter();
+        }
+
+        private void RaiseMenu()
+        {
+            OnPropertyChanged(nameof(MenuWorking));
+            OnPropertyChanged(nameof(MenuResults));
+            OnPropertyChanged(nameof(MenuNone));
+            OnPropertyChanged(nameof(MenuDone));
+            OnPropertyChanged(nameof(MenuSelectedCount));
+            OnPropertyChanged(nameof(MenuActionText));
+            OnPropertyChanged(nameof(MenuResultText));
+            RaiseFooter();
         }
 
         private void RaiseFooter()
@@ -303,6 +595,10 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(NextText));
             OnPropertyChanged(nameof(ShowJunkAction));
             OnPropertyChanged(nameof(ShowRogueAction));
+            OnPropertyChanged(nameof(ShowCertAction));
+            OnPropertyChanged(nameof(ShowMenuAction));
+            OnPropertyChanged(nameof(Summary));
+            CommandManager.InvalidateRequerySuggested();
         }
 
         private void RaiseAll()
@@ -310,27 +606,48 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsWelcome));
             OnPropertyChanged(nameof(IsJunkStep));
             OnPropertyChanged(nameof(IsRogueStep));
+            OnPropertyChanged(nameof(IsCertStep));
+            OnPropertyChanged(nameof(IsMenuStep));
             OnPropertyChanged(nameof(IsFinishStep));
             OnPropertyChanged(nameof(ShowStepBar));
             OnPropertyChanged(nameof(ShowFooter));
             OnPropertyChanged(nameof(StepHint));
             RaiseJunk();
             RaiseRogue();
+            RaiseCert();
+            RaiseMenu();
         }
 
         // ---- 截图模式 ----
 
-        /// <summary>直接摆到某一步（示例数据由调用方先放进垃圾清理页 / 流氓软件页）。</summary>
-        internal void ShowPreview(int step, bool rogueScanned = false, string junkResult = null, string rogueResult = null)
+        /// <summary>直接摆到某一步（示例数据由调用方先放进对应页面）。</summary>
+        internal void ShowPreview(int step, bool rogueScanned = false, bool certLoaded = false, bool menuLoaded = false,
+            string junkResult = null, string rogueResult = null, string certResult = null, string menuResult = null)
         {
             _step = step;
             _rogueScanned = rogueScanned;
             _junkResult = junkResult;
             _rogueResult = rogueResult;
+            _certResult = certResult;
+            _menuResult = menuResult;
             if (rogueScanned)
                 FillLowRows();
             else
                 LowRows.Clear();
+            if (certLoaded)
+                FillCertRows();
+            else
+            {
+                CertRows.Clear();
+                _certLoaded = false;
+            }
+            if (menuLoaded)
+                FillMenuRows(_main.ContextMenu.RowsForQuickStart());
+            else
+            {
+                MenuRows.Clear();
+                _menuLoaded = false;
+            }
             UpdateSteps();
             RaiseAll();
         }

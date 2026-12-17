@@ -120,7 +120,8 @@ namespace YCBox.App.Capture
             });
             await Shot("quickstart-rogue-min", 860, 540, () => { });
             await Shot("quickstart-finish", 1100, 720, () => quick.ShowPreview(QuickStartViewModel.FinishStep, rogueScanned: true,
-                junkResult: "释放了 5.10 GB 空间", rogueResult: "已处理 3 项。已自动重新扫描，可在恢复中心还原。"));
+                junkResult: "释放了 5.10 GB 空间", rogueResult: "已处理 3 项。已自动重新扫描，可在恢复中心还原。",
+                certResult: "拦截了 12 个厂商"));
             await Shot("quickstart-finish-min", 860, 540, () => { });
             quick.ShowPreview(QuickStartViewModel.WelcomeStep);
             vm.Rogue.ShowPreview(RoguePhase.Idle, null, "扫描只读取注册表、服务和计划任务，不会改动任何东西。");
@@ -293,6 +294,25 @@ namespace YCBox.App.Capture
             await Shot("contextmenu-advanced", 1100, 720, () => menus.ShowPreview(MenuSection.Advanced, SampleAdvancedMenus(), null));
             await Shot("contextmenu-shell", 1100, 720, () => menus.ShowPreview(MenuSection.Shell, SampleShellIcons(), "已隐藏 9 个 Windows 自带的图标（不能处理）。"));
             await Shot("contextmenu-shell-min", 860, 540, () => { });
+
+            // 快速开始第 3、4 步（用上面软件拦截和右键菜单的示例数据）
+            await Shot("quickstart-cert", 1100, 720, () =>
+            {
+                certBlock.ShowPreview(vendors, matches, null, loading: false);
+                vm.IsQuickStartTab = true;
+                quick.ShowPreview(QuickStartViewModel.CertStep, certLoaded: true);
+            });
+            await Shot("quickstart-cert-min", 860, 540, () => { });
+            await Shot("quickstart-menu", 1100, 720, () =>
+            {
+                menus.ShowPreview(MenuSection.ThirdParty, SampleMenus(), null);
+                menus.ShowPreview(MenuSection.Shell, SampleShellIcons(), null);
+                quick.ShowPreview(QuickStartViewModel.MenuStep, menuLoaded: true);
+            });
+            await Shot("quickstart-menu-min", 860, 540, () => { });
+            quick.ShowPreview(QuickStartViewModel.WelcomeStep);
+            vm.IsContextMenuTab = true;
+            menus.ShowPreview(MenuSection.Shell, SampleShellIcons(), "已隐藏 9 个 Windows 自带的图标（不能处理）。");
 
             var rules = RogueRulesViewModel.Shared;
             var updated = new YCBox.Core.Rogue.RogueRuleSource

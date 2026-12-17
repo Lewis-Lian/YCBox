@@ -425,6 +425,52 @@ namespace YCBox.App.ViewModels
             return text;
         }
 
+        // ---- 快速开始 ----
+
+        /// <summary>
+        /// 快速开始默认勾选的厂商：以捆绑安装、弹广告为主，正常用户很少主动装（名单 id 见 Malware-Patch 的 certificate-map.json）。
+        /// 腾讯、金山、百度、360、迅雷、爱奇艺等常用软件的厂商不在这里。
+        /// </summary>
+        internal static readonly HashSet<string> QuickStartVendorIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "2345", "6789", "Aogewei", "Baishengtong", "DongfangToutiao", "HeiNote", "Higeshi", "KuaiZip",
+            "Qidian", "Riyue", "Shaji", "WindSoul", "Xundu", "Yunbiao", "ZhongCheng",
+        };
+
+        /// <summary>默认勾选：上面名单里的、本机没装它的软件、还没拦截，而且没有和名单外的厂商共用证书（不然会连带拦掉别人）。</summary>
+        internal static bool IsQuickStartDefault(BlockVendorViewModel row) =>
+            QuickStartVendorIds.Contains(row.Vendor.Id) && row.InstalledCount == 0 && !row.IsBlocked
+            && row.Vendor.SharesCertificatesWith.All(v => QuickStartVendorIds.Contains(v.Id));
+
+        /// <summary>快速开始：重新读一遍名单、拦截状态和本机软件，等读完再返回。</summary>
+        internal Task LoadForQuickStartAsync()
+        {
+            _loadStarted = true;
+            return LoadAsync();
+        }
+
+        /// <summary>快速开始：确认后拦截这些厂商，返回拦截成功的个数；用户取消返回 -1。</summary>
+        internal async Task<int> BlockForQuickStartAsync(IList<BlockVendorViewModel> rows)
+        {
+            if (rows.Count == 0)
+                return -1;
+            var installed = rows.Where(r => r.InstalledCount > 0)
+                .SelectMany(r => Found.Where(f => f.Vendor == r).Select(f => f.Name)).ToList();
+            var shared = rows.SelectMany(r => r.Vendor.SharesCertificatesWith).Where(v => rows.All(r => r.Vendor != v))
+                .Select(v => v.Name).Distinct().ToList();
+            var ask = "拦截这 " + rows.Count + " 个厂商？\n\n" + string.Join("、", rows.Select(r => r.Name)) + "\n\n" +
+                      "YCBox 会把它们的数字证书加入系统的“不信任的证书”，之后它们的安装程序和升级程序都会被 Windows 拦下。\n" +
+                      (installed.Count > 0
+                          ? "\n本机这些软件可能没法再升级或修复：" + string.Join("、", installed.Take(5)) + (installed.Count > 5 ? " 等" : "") + "。\n"
+                          : "") +
+                      (shared.Count > 0 ? "\n注意：有的证书也属于“" + string.Join("、", shared) + "”，它们的程序也会一起被拦。\n" : "") +
+                      "\n随时可以在“软件拦截”页取消拦截。";
+            if (MessageBox.Show(ask, "拦截厂商", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+                return -1;
+            await RunAsync(rows, true);
+            return rows.Count(r => r.IsBlocked);
+        }
+
         /// <summary>软件卸载页卸载了软件后，让本页下次重新检查。</summary>
         internal void Invalidate()
         {
