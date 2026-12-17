@@ -128,6 +128,7 @@ namespace YCBox.App.ViewModels
     {
         private UninstallPhase _phase = UninstallPhase.Loading;
         private bool _hasLoaded;
+        private bool _loadStarted;
         private string _searchText;
         private int _sortIndex;
         private string _noticeText;
@@ -329,10 +330,16 @@ namespace YCBox.App.ViewModels
 
         // ---- 列表 ----
 
+        /// <summary>
+        /// 第一次切到这一页时读取列表。不能走 RefreshCommand：页面初始状态就是 Loading，IsBusy 为真，
+        /// 命令的 CanExecute 是 false，Execute 会直接返回，列表就永远停在“正在读取”。
+        /// </summary>
         public void OnShown()
         {
-            if (!_hasLoaded && _phase == UninstallPhase.Loading)
-                RefreshCommand.Execute(null);
+            if (_hasLoaded || _loadStarted)
+                return;
+            _loadStarted = true;
+            _ = LoadAsync();
         }
 
         private bool Matches(InstalledAppViewModel vm)
