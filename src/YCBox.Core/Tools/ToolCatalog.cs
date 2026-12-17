@@ -25,8 +25,29 @@ namespace YCBox.Core.Tools
     public sealed class ToolRelease
     {
         public string Version { get; internal set; }
+
+        /// <summary>官方下载地址。</summary>
         public Uri Url { get; internal set; }
+
+        /// <summary>
+        /// 同一个文件在国内开源镜像站上的地址（山东大学、南京大学的 GitHub Release 镜像）。
+        /// 镜像下载的文件和官方的一样要检查数字签名，签名对不上就当下载失败。
+        /// </summary>
+        public IReadOnlyList<Uri> Mirrors { get; internal set; } = new Uri[0];
+
         public PackageKind Kind { get; internal set; }
+
+        /// <summary>按顺序尝试的下载地址：优先镜像时先镜像后官方，否则先官方后镜像。</summary>
+        public IReadOnlyList<Uri> Sources(bool preferMirror)
+        {
+            var list = new List<Uri>();
+            if (preferMirror)
+                list.AddRange(Mirrors);
+            list.Add(Url);
+            if (!preferMirror)
+                list.AddRange(Mirrors);
+            return list;
+        }
     }
 
     /// <summary>
@@ -170,7 +191,11 @@ namespace YCBox.Core.Tools
         private static readonly string[] GitHubHosts =
         {
             "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
+            SduMirrorHost, NjuMirrorHost,
         };
+
+        /// <summary>GitHub 上的工具优先从国内镜像下载（设置里可以关）。App 启动时按设置赋值。</summary>
+        public static bool PreferMirror { get; set; } = true;
 
         /// <summary>按页面上的顺序。</summary>
         public static IReadOnlyList<ToolDefinition> All { get; } = Create();
@@ -357,7 +382,7 @@ namespace YCBox.Core.Tools
         {
             if (Environment.OSVersion.Version < new Version(6, 2))
                 return RufusRelease("v3.22", "x86");
-            return RufusRelease(await LatestTagAsync(RufusRepo, token).ConfigureAwait(false), Arch);
+            return RufusRelease(await LatestGitHubTagAsync(client, RufusRepo, token).ConfigureAwait(false), Arch);
         }
 
         internal static ToolRelease RufusRelease(string tag, string arch)
@@ -376,6 +401,8 @@ namespace YCBox.Core.Tools
             {
                 Version = version,
                 Url = new Uri("https://github.com/" + RufusRepo + "/releases/download/" + tag + "/" + file),
+                // 镜像站只留最新版，Win7 用的 3.22 只有官方有
+                Mirrors = version.StartsWith("3.", StringComparison.Ordinal) ? new Uri[0] : MirrorUrls(RufusRepo, tag, file),
                 Kind = PackageKind.Exe,
             };
         }
@@ -385,19 +412,95 @@ namespace YCBox.Core.Tools
         private const string OfficeToolRepo = "YerongAI/Office-Tool";
 
         private static async Task<ToolRelease> ResolveOfficeToolAsync(HttpClient client, CancellationToken token) =>
-            OfficeToolRelease(await LatestTagAsync(OfficeToolRepo, token).ConfigureAwait(false), Arch);
+            OfficeToolRelease(await LatestGitHubTagAsync(client, OfficeToolRepo, token).ConfigureAwait(false), Arch);
 
         internal static ToolRelease OfficeToolRelease(string tag, string arch)
         {
             if (!tag.StartsWith("v", StringComparison.Ordinal))
                 tag = "v" + tag;
+            var file = "Office_Tool_with_runtime_" + tag + "_" + (arch == "arm64" ? "arm64" : "x64") + ".zip";
             return new ToolRelease
             {
                 Version = tag.Substring(1),
-                Url = new Uri("https://github.com/" + OfficeToolRepo + "/releases/download/" + tag +
-                              "/Office_Tool_with_runtime_" + tag + "_" + (arch == "arm64" ? "arm64" : "x64") + ".zip"),
+                Url = new Uri("https://github.com/" + OfficeToolRepo + "/releases/download/" + tag + "/" + file),
+                Mirrors = MirrorUrls(OfficeToolRepo, tag, file),
                 Kind = PackageKind.Zip,
             };
+        }
+
+        // ---- 国内镜像：山东大学、南京大学开源镜像站同步了 Rufus 和 Office Tool Plus 的 GitHub Release ----
+
+        internal const string SduMirrorHost = "mirrors.sdu.edu.cn";
+        internal const string NjuMirrorHost = "mirror.nju.edu.cn";
+
+        /// <summary>
+        /// 山东大学：github-release/作者_仓库/tag/文件；南京大学：github-release/作者/仓库/LatestRelease/文件（只有最新版）。
+        /// 文件名里带版本号，镜像还没同步到这个版本时就是 404，自动换下一个地址。
+        /// </summary>
+        internal static Uri[] MirrorUrls(string repo, string tag, string file) => new[]
+        {
+            new Uri("https://" + SduMirrorHost + "/github-release/" + repo.Replace('/', '_') + "/" + tag + "/" + file),
+            new Uri("https://" + NjuMirrorHost + "/github-release/" + repo + "/LatestRelease/" + file),
+        };
+
+        /// <summary>查最新版本号：按设置先问 GitHub 或先看山东大学镜像的目录，一个不通换另一个。</summary>
+        internal static async Task<string> LatestGitHubTagAsync(HttpClient client, string repo, CancellationToken token)
+        {
+            var order = PreferMirror
+                ? new Func<Task<string>>[] { () => MirrorLatestTagAsync(client, repo, token), () => LatestTagAsync(repo, token) }
+                : new Func<Task<string>>[] { () => LatestTagAsync(repo, token), () => MirrorLatestTagAsync(client, repo, token) };
+            Exception first = null;
+            foreach (var step in order)
+            {
+                try
+                {
+                    return await step().ConfigureAwait(false);
+                }
+                catch (Exception ex) when (!token.IsCancellationRequested)
+                {
+                    first = first ?? ex;
+                }
+            }
+            throw first;
+        }
+
+        private static async Task<string> MirrorLatestTagAsync(HttpClient client, string repo, CancellationToken token)
+        {
+            var page = new Uri("https://" + SduMirrorHost + "/github-release/" + repo.Replace('/', '_') + "/");
+            using (var cts = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                cts.CancelAfter(TimeSpan.FromSeconds(20));
+                using (var response = await client.GetAsync(page, cts.Token).ConfigureAwait(false))
+                {
+                    response.EnsureSuccessStatusCode();
+                    ToolInstaller.EnsureHost(response, SduMirrorHost);
+                    var html = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    return ParseMirrorTags(html) ?? throw new InvalidDataException("镜像站上没找到版本目录。");
+                }
+            }
+        }
+
+        private static readonly Regex MirrorTagLink = new Regex(@"href\s*=\s*[""'](?:\./)?(?<tag>v?\d+(?:\.\d+){1,3})/[""']", RegexOptions.CultureInvariant);
+
+        /// <summary>从镜像站的目录页里取出版本号最大的那个文件夹名（比如 v4.16）。</summary>
+        internal static string ParseMirrorTags(string html)
+        {
+            if (string.IsNullOrEmpty(html))
+                return null;
+            string best = null;
+            Version bestVersion = null;
+            foreach (Match match in MirrorTagLink.Matches(html))
+            {
+                var tag = match.Groups["tag"].Value;
+                if (!Version.TryParse(tag.TrimStart('v'), out var version))
+                    continue;
+                if (bestVersion == null || version > bestVersion)
+                {
+                    best = tag;
+                    bestVersion = version;
+                }
+            }
+            return best;
         }
     }
 }

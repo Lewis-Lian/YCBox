@@ -273,6 +273,10 @@ namespace YCBox.App.ViewModels
 
         public ObservableCollection<DataFolderViewModel> Folders { get; } = new ObservableCollection<DataFolderViewModel>();
         public string DataRoot => DataFolders.Root;
+
+        public string DataHint => AppPaths.IsPortable
+            ? "设置、备份、日志都放在程序文件夹的 Data 里，下载的工具在 Tools 里。整个 YCBox 文件夹拷到别处或 U 盘，打开后一切照旧；更新 YCBox 不会动它们。"
+            : "程序文件夹写不进去（可能放在了只读的位置），数据暂时放在这里。";
         public ICommand OpenDataRootCommand { get; }
         public ICommand RefreshDataCommand { get; }
         public ICommand OpenRecoveryCommand { get; }

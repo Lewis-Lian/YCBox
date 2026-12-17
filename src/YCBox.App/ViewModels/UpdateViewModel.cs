@@ -278,8 +278,7 @@ namespace YCBox.App.ViewModels
 
         private ICommand _clearSkip;
 
-        private static string SkipFile => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "skipped-update.txt");
+        private static string SkipFile => Core.AppPaths.Data("skipped-update.txt");
 
         private static string SkippedVersion
         {

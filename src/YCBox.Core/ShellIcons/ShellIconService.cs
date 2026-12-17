@@ -115,9 +115,9 @@ namespace YCBox.Core.ShellIcons
         private readonly string _backupRoot;
         private readonly string _windowsDir;
 
-        /// <summary>真实注册表，备份放在 %LocalAppData%\YCBox\ShellIcons。</summary>
+        /// <summary>真实注册表，备份放在数据目录的 ShellIcons。</summary>
         public ShellIconService()
-            : this(OpenRealRoot, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "ShellIcons"),
+            : this(OpenRealRoot, AppPaths.Data("ShellIcons"),
                 Environment.GetFolderPath(Environment.SpecialFolder.Windows))
         {
         }

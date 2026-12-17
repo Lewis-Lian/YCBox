@@ -2,11 +2,26 @@
 
 [![Build](https://github.com/Lewis-Lian/YCBox/actions/workflows/build.yml/badge.svg)](https://github.com/Lewis-Lian/YCBox/actions/workflows/build.yml)
 
-免费、开源、安全的 Windows 电脑管家，支持 **Windows 7 SP1 ~ Windows 11**。
+免费、开源、安全的 Windows 电脑管家，支持 **Windows 7 SP1 ~ Windows 11**。作者：**Lewis**。
 
 第一次打开会进入 **快速开始**：一步一步带你做完垃圾清理、流氓软件清理、拦截捆绑软件厂商、整理右键菜单和“此电脑”图标，每一步只默认勾选没有风险的项目，动手前会再确认一次。
 
-**常用工具** 页可以按需下载 Everything、Rufus、Office Tool Plus、HiBit Uninstaller（YCBox 不附带它们，点下载才从开发者的官网或官方 GitHub 下载，并检查数字签名），下载的文件放在程序文件夹的 `Tools` 里。**打印修复** 页按微软公开的设置修复共享打印机常见的 0x0000011b、0x00000709、0x00000bcb 报错，按“在哪台电脑上做”分组，改前备份、可一键还原。
+**常用工具** 页可以按需下载 Everything、Rufus、Office Tool Plus、HiBit Uninstaller（YCBox 不附带它们，点下载才从开发者的官网或官方 GitHub 下载，放在 GitHub 上的默认先走山东大学、南京大学开源镜像站，不管从哪下载都检查数字签名），下载的文件放在程序文件夹的 `Tools` 里。**打印修复** 页按微软公开的设置修复共享打印机常见的 0x0000011b、0x00000709、0x00000bcb 报错，按“在哪台电脑上做”分组，改前备份、可一键还原。
+
+## 下载：安装版和便携版
+
+每个版本在 [Releases](https://github.com/Lewis-Lian/YCBox/releases) 发两个文件，程序完全一样，选一个就行：
+
+| 文件 | 说明 |
+|---|---|
+| `YCBox-Setup-版本号.exe` | 安装版：装到 `Program Files\YCBox`，有开始菜单快捷方式，可以在“应用和功能”里卸载 |
+| `YCBox-版本号.zip` | 便携版：解压到任意文件夹，双击 `YCBox.exe` 就能用，可以放在 U 盘里 |
+
+两个版本都把数据放在程序文件夹里：设置、备份、日志在 `Data`，下载的工具在 `Tools`。整个文件夹拷走，打开后一切照旧。
+程序文件夹写不进去时（比如放在只读的位置），数据才退回 `%LocalAppData%\YCBox`。0.1.0 放在 `%LocalAppData%\YCBox` 的数据，新版第一次打开时会自动搬过来。
+
+在线更新对两个版本是同一套：下载 zip、校验、覆盖程序文件，`Data` 和 `Tools` 不会动。安装版更新后，“应用和功能”里的版本号也会跟着改。
+卸载安装版时会问要不要连 `Data` 和 `Tools` 一起删，默认保留。
 
 当前版本聚焦 **C 盘垃圾清理**：
 - 使用社区维护的 **Winapp2 规则库**（4000+ 条规则，覆盖 Windows、浏览器和大量常用软件），支持一键在线更新；
@@ -50,7 +65,7 @@ dotnet test YCBox.sln
    git tag -a v0.2.0 -m "· 新增检测更新"
    git push origin v0.2.0
    ```
-3. `Release` 工作流会编译、测试，把程序打包成 `YCBox-0.2.0.zip`，连同版本信息 `latest.json`（版本号、更新内容、zip 的 SHA-256）一起发到 GitHub Releases。
+3. `Release` 工作流会编译、测试，把程序打包成便携版 `YCBox-0.2.0.zip`，用 [Inno Setup](https://jrsoftware.org/isinfo.php) 做成安装版 `YCBox-Setup-0.2.0.exe`（脚本在 `installer/`），连同版本信息 `latest.json`（版本号、更新内容、zip 的 SHA-256）一起发到 GitHub Releases。
 
 程序启动几秒后会读最新正式版（草稿和预发布版不算）的 `latest.json`，有新版本时在顶部提示。
 它走 github.com 的下载地址，不受 GitHub API 不登录时每个 IP 每小时 60 次的限制；以前的发布没有这个文件，读不到时才退回 API。

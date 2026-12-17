@@ -247,6 +247,7 @@ namespace YCBox.App.ViewModels
         public ToolsViewModel()
         {
             ToolCatalog.MigrateOldDownloads();
+            ToolCatalog.PreferMirror = Settings.Current.ToolsPreferMirror;
             foreach (var tool in ToolCatalog.All)
                 Tools.Add(new ToolItemViewModel(tool));
             OpenRootCommand = new RelayCommand(_ => OpenRoot());
@@ -258,6 +259,21 @@ namespace YCBox.App.ViewModels
         public string FolderText => "下载的工具放在 " + ToolCatalog.Root;
 
         public ICommand OpenRootCommand { get; }
+
+        /// <summary>GitHub 上的工具先从国内镜像下载。</summary>
+        public bool PreferMirror
+        {
+            get => ToolCatalog.PreferMirror;
+            set
+            {
+                if (ToolCatalog.PreferMirror == value)
+                    return;
+                ToolCatalog.PreferMirror = value;
+                Settings.Current.ToolsPreferMirror = value;
+                Settings.Save();
+                OnPropertyChanged();
+            }
+        }
 
         private static void OpenRoot()
         {

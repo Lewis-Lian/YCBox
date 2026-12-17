@@ -30,8 +30,8 @@ namespace YCBox.Core.Uninstall
     /// </summary>
     public static class LeftoverCleaner
     {
-        /// <summary>注册表备份放在 %LocalAppData%\YCBox\Backups。</summary>
-        public static string BackupFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "Backups");
+        /// <summary>注册表备份放在数据目录的 Backups。</summary>
+        public static string BackupFolder => AppPaths.Data("Backups");
 
         public static async Task<LeftoverCleanResult> DeleteAsync(IEnumerable<Leftover> items, string appName)
         {

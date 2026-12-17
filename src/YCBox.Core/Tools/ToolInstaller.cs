@@ -33,31 +33,40 @@ namespace YCBox.Core.Tools
                 using (var client = ToolCatalog.CreateClient(true))
                 {
                     release = await tool.Resolve(client, token).ConfigureAwait(false);
-                    if (release?.Url == null || release.Url.Scheme != Uri.UriSchemeHttps || !IsAllowed(release.Url, tool.Hosts))
-                        throw new InvalidDataException("找到的下载地址不是 " + tool.Name + " 的官方地址（" + release?.Url + "），已停止下载。");
-                    await DownloadFileAsync(client, release.Url, package, tool, progress, token).ConfigureAwait(false);
-                }
+                    var sources = release?.Url == null ? new Uri[0] : release.Sources(ToolCatalog.PreferMirror);
+                    foreach (var url in sources)
+                    {
+                        if (url.Scheme != Uri.UriSchemeHttps || !IsAllowed(url, tool.Hosts))
+                            throw new InvalidDataException("找到的下载地址不是 " + tool.Name + " 的官方地址（" + url + "），已停止下载。");
+                    }
+                    if (sources.Count == 0)
+                        throw new InvalidDataException("没找到 " + tool.Name + " 的下载地址。");
 
-                Directory.CreateDirectory(staging);
-                if (release.Kind == PackageKind.Zip)
-                    ExtractZip(package, staging);
-                else
-                    File.Copy(package, Path.Combine(staging, tool.ExeName));
-                TryDelete(package);
-
-                var exe = Path.Combine(staging, tool.ExeName);
-                if (!File.Exists(exe))
-                    throw new InvalidDataException("下载的文件里没有 " + tool.ExeName + "，可能是官网改版了。");
-                if (!HiBitTool.LooksLikeWindowsProgram(exe))
-                    throw new InvalidDataException("下载的 " + tool.ExeName + " 不是有效的 Windows 程序，已停止。");
-                if (tool.Signer != null)
-                {
-                    var problem = Authenticode.Check(exe, tool.Signer);
-                    if (problem != null)
-                        throw new InvalidDataException("下载的 " + tool.Name + " " + problem + "，可能被篡改，已停止。");
+                    // 一个地址不通（连不上、404、卡住不动、签名不对）就换下一个；都不行时报官方地址的错误
+                    Exception first = null, official = null;
+                    var done = false;
+                    foreach (var url in sources)
+                    {
+                        try
+                        {
+                            DeleteDir(staging);
+                            TryDelete(package);
+                            progress?.Report(0);
+                            await DownloadFileAsync(client, url, package, tool, progress, token).ConfigureAwait(false);
+                            Unpack(tool, release, url, package, staging);
+                            done = true;
+                            break;
+                        }
+                        catch (Exception ex) when (!token.IsCancellationRequested)
+                        {
+                            first = first ?? ex;
+                            if (url == release.Url)
+                                official = ex;
+                        }
+                    }
+                    if (!done)
+                        throw official ?? first;
                 }
-                tool.Prepare?.Invoke(staging);
-                File.WriteAllText(Path.Combine(staging, "version.txt"), release.Version + "\n" + release.Url + "\n");
 
                 Replace(tool, staging);
             }
@@ -70,6 +79,34 @@ namespace YCBox.Core.Tools
             return release.Version;
         }
 
+        /// <summary>解压（或复制 exe）到 staging，检查主程序和签名，写 version.txt。</summary>
+        private static void Unpack(ToolDefinition tool, ToolRelease release, Uri url, string package, string staging)
+        {
+            Directory.CreateDirectory(staging);
+            if (release.Kind == PackageKind.Zip)
+                ExtractZip(package, staging);
+            else
+                File.Copy(package, Path.Combine(staging, tool.ExeName));
+            TryDelete(package);
+
+            var exe = Path.Combine(staging, tool.ExeName);
+            if (!File.Exists(exe))
+                throw new InvalidDataException("下载的文件里没有 " + tool.ExeName + "，可能是官网改版了。");
+            if (!HiBitTool.LooksLikeWindowsProgram(exe))
+                throw new InvalidDataException("下载的 " + tool.ExeName + " 不是有效的 Windows 程序，已停止。");
+            if (tool.Signer != null)
+            {
+                var problem = Authenticode.Check(exe, tool.Signer);
+                if (problem != null)
+                    throw new InvalidDataException("下载的 " + tool.Name + " " + problem + "，可能被篡改，已停止。");
+            }
+            tool.Prepare?.Invoke(staging);
+            File.WriteAllText(Path.Combine(staging, "version.txt"), release.Version + "\n" + url + "\n");
+        }
+
+        /// <summary>这么久一个字节都没收到，就当这个地址卡住了，换下一个。</summary>
+        internal static TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
+
         internal static bool IsAllowed(Uri url, string[] hosts) =>
             url != null && hosts.Any(h => string.Equals(url.Host, h, StringComparison.OrdinalIgnoreCase));
 
@@ -80,9 +117,29 @@ namespace YCBox.Core.Tools
                 throw new InvalidDataException("下载地址被转到了官方以外的地方（" + final + "），已停止下载。");
         }
 
-        private static async Task DownloadFileAsync(HttpClient client, Uri url, string path, ToolDefinition tool, IProgress<int> progress, CancellationToken token)
+        private static async Task DownloadFileAsync(HttpClient client, Uri url, string path, ToolDefinition tool, IProgress<int> progress, CancellationToken outer)
         {
+            using (var stall = CancellationTokenSource.CreateLinkedTokenSource(outer))
+            {
+                try
+                {
+                    await DownloadFileAsync(client, url, path, tool, progress, stall).ConfigureAwait(false);
+                }
+                catch (Exception) when (stall.IsCancellationRequested && !outer.IsCancellationRequested)
+                {
+                    // 卡住被取消（或响应被关掉）
+                    throw new TimeoutException(url.Host + " 长时间没有响应。");
+                }
+            }
+        }
+
+        private static async Task DownloadFileAsync(HttpClient client, Uri url, string path, ToolDefinition tool, IProgress<int> progress, CancellationTokenSource stall)
+        {
+            var token = stall.Token;
+            stall.CancelAfter(StallTimeout);
             using (var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false))
+            // .NET Framework 读响应流时不一定理会取消，卡住时直接关掉响应
+            using (token.Register(response.Dispose))
             {
                 response.EnsureSuccessStatusCode();
                 EnsureHost(response, tool.Hosts);
@@ -98,6 +155,7 @@ namespace YCBox.Core.Tools
                     var last = -1;
                     while ((read = await input.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) > 0)
                     {
+                        stall.CancelAfter(StallTimeout);
                         done += read;
                         if (done > tool.MaxBytes)
                             throw new InvalidDataException("下载的文件太大，不像是 " + tool.Name + "。");

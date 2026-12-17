@@ -83,7 +83,7 @@ namespace YCBox.Core.Printing
     /// 共享打印常见报错的修复。按微软公开的资料改：
     /// KB4599464（RpcAuthnLevelPrivacyEnabled）、“Windows 11 打印的 RPC 连接更新”（RpcUseNamedPipeProtocol、RpcProtocols）、
     /// KB5005652（RestrictDriverInstallationToAdministrators）。
-    /// 改之前把原来的值记在 %LocalAppData%\YCBox\PrinterFix\backup.txt，可以一键还原。
+    /// 改之前把原来的值记在 数据目录的 PrinterFix\backup.txt，可以一键还原。
     /// </summary>
     public static class PrinterFixes
     {
@@ -94,8 +94,7 @@ namespace YCBox.Core.Printing
 
         public const string SpoolerId = "spooler";
 
-        public static string BackupFile => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "PrinterFix", "backup.txt");
+        public static string BackupFile => AppPaths.Data("PrinterFix", "backup.txt");
 
         internal static RegistryKey Hklm() =>
             RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, Environment.Is64BitOperatingSystem ? RegistryView.Registry64 : RegistryView.Default);

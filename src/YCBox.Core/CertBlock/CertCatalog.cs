@@ -96,7 +96,7 @@ namespace YCBox.Core.CertBlock
     /// <summary>
     /// 读取厂商证书名单（数据来自 Malware-Patch，MIT，见 third_party/Malware-Patch）。
     /// 目录结构：certificate-map.json、display-names.json、Certificates\*.cer。
-    /// 下载过更新、并且比随程序发布的新，就用 %LocalAppData%\YCBox\CertBlock 里的；否则用程序目录里的。
+    /// 下载过更新、并且比随程序发布的新，就用 数据目录的 CertBlock 里的；否则用程序目录里的。
     /// </summary>
     public static class CertCatalog
     {
@@ -109,8 +109,7 @@ namespace YCBox.Core.CertBlock
 
         public static string BundledDir => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, FolderName);
 
-        public static string DownloadedDir => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", FolderName);
+        public static string DownloadedDir => AppPaths.Data(FolderName);
 
         public static string DefaultDir => CurrentSource().Dir;
 

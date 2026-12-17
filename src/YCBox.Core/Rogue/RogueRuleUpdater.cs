@@ -28,7 +28,7 @@ namespace YCBox.Core.Rogue
 
     /// <summary>
     /// 从流氓软件克星的 GitHub 仓库获取最新的厂商规则：查 main 分支最新提交（见 GitHubCommits，不走 API），下载这个提交的 src/v2/RogueCleanerV2.cs，
-    /// 只把里面的规则表读成数据（不执行下载的代码），检查通过后换上，并存到 %LocalAppData%\YCBox\RogueRules。
+    /// 只把里面的规则表读成数据（不执行下载的代码），检查通过后换上，并存到 数据目录的 RogueRules。
     /// 上游许可证不再是 MIT 就不用。
     /// </summary>
     public static class RogueRuleUpdater

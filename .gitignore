@@ -490,3 +490,7 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
+
+# ---- 本地编译安装版的输出 ----
+dist/
+dist-installer/

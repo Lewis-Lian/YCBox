@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace YCBox.Core
 {
-    /// <summary>设置页“数据与备份”里的一项：YCBox 在 %LocalAppData%\YCBox 下存的一类东西。</summary>
+    /// <summary>设置页“数据与备份”里的一项：YCBox 在数据目录（默认是程序文件夹的 Data）下存的一类东西。</summary>
     public sealed class DataFolder
     {
         public string Key { get; internal set; }
@@ -28,7 +28,7 @@ namespace YCBox.Core
     /// <summary>YCBox 自己的数据：大小统计、打开、清除。</summary>
     public static class DataFolders
     {
-        public static string Root => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox");
+        public static string Root => AppPaths.DataRoot;
 
         public static List<DataFolder> All(string root = null)
         {

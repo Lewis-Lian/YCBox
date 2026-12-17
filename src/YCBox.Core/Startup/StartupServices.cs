@@ -19,8 +19,7 @@ namespace YCBox.Core.Startup
         private const string ServicesPath = @"SYSTEM\CurrentControlSet\Services";
 
         /// <summary>记录被 YCBox 改成手动的服务（每行一个服务名）。</summary>
-        internal static string RecordFile { get; set; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "startup-services.txt");
+        internal static string RecordFile { get; set; } = AppPaths.Data("startup-services.txt");
 
         public static List<StartupItem> Scan()
         {

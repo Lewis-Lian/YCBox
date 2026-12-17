@@ -48,6 +48,12 @@ namespace YCBox.App
                 return;
             }
 
+            // 0.1.0 的数据在 %LocalAppData%\YCBox，搬进程序文件夹的 Data（要在读设置之前）
+            Core.AppPaths.MigrateLegacyData();
+            // 安装版在线更新后，把“应用和功能”里的版本号改成当前版本
+            Core.Update.InstallRegistration.SyncVersion(Core.AppPaths.AppDir,
+                Core.Update.UpdateChecker.Format(Core.Update.UpdateChecker.CurrentVersion));
+
             MainWindow = new MainWindow();
             var main = (ViewModels.MainViewModel)MainWindow.DataContext;
             main.OpenPage(Infrastructure.Settings.Current.StartPage);

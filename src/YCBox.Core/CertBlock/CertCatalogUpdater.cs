@@ -31,7 +31,7 @@ namespace YCBox.Core.CertBlock
     }
 
     /// <summary>
-    /// 从 Malware-Patch 的 GitHub 仓库获取最新的厂商证书名单，存到 %LocalAppData%\YCBox\CertBlock。
+    /// 从 Malware-Patch 的 GitHub 仓库获取最新的厂商证书名单，存到 数据目录的 CertBlock。
     /// 先查 master 分支最新提交（见 GitHubCommits，不走 API），再从这个提交下载 certificate-map.json、display-names.json、LICENSE 和用到的证书。
     /// 已有的同名证书直接复用（上游证书文件名带年份，换证书会用新名字），只下载新增的。
     /// 每张证书都要能读出来、不带私钥、不是微软的证书（拦了微软的证书会让 Windows 自己的程序出问题），否则整次更新作废。

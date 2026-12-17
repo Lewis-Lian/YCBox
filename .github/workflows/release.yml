@@ -1,6 +1,7 @@
 name: Release
 
-# 推送 v1.2.3 这样的 tag 时：编译、测试，把程序目录打包成 YCBox-1.2.3.zip 发到 GitHub Releases。
+# 推送 v1.2.3 这样的 tag 时：编译、测试，把程序目录打包成便携版 YCBox-1.2.3.zip，再做一个安装版 YCBox-Setup-1.2.3.exe，
+# 一起发到 GitHub Releases。两个版本的程序文件完全一样，在线更新都用 zip。
 # 程序里的“检查更新”读的就是这里的最新正式版：先读同时上传的 latest.json（版本号、更新内容、压缩包的 SHA-256），
 # 它走 github.com 的下载地址，不受 GitHub API 每小时 60 次的限制；读不到才退回 API（GitHub 给每个文件算好的 digest）。
 # 发布说明取自 tag 的注释（git tag -a v1.2.3 -m "更新内容"）。
@@ -46,9 +47,17 @@ jobs:
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item "$out/*" $stage -Recurse
           Get-ChildItem $stage -Recurse -Include *.pdb | Remove-Item
+          # 用户的数据和工具不进安装包（正常编译不会有，以防万一）
+          foreach ($d in 'Data', 'Tools', '_update') { if (Test-Path "$stage/$d") { Remove-Item "$stage/$d" -Recurse -Force } }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path dist).Path, "$PWD/YCBox-$ver.zip")
           Get-FileHash "YCBox-$ver.zip" -Algorithm SHA256
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          ./installer/build-installer.ps1 -Version "${{ steps.ver.outputs.version }}" -SourceDir dist/YCBox -OutDir .
+          Get-FileHash "YCBox-Setup-${{ steps.ver.outputs.version }}.exe" -Algorithm SHA256
 
       - name: Publish
         env:
@@ -78,4 +87,4 @@ jobs:
           $manifest | ConvertTo-Json -Depth 3 | Set-Content latest.json -Encoding utf8NoBOM
           Get-Content latest.json
 
-          gh release create $tag $zip.Name latest.json --verify-tag --title "YCBox $ver" --notes-from-tag
+          gh release create $tag $zip.Name "YCBox-Setup-$ver.exe" latest.json --verify-tag --title "YCBox $ver" --notes-from-tag

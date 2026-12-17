@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace YCBox.Core
 {
     /// <summary>
-    /// YCBox 的设置，存在 %LocalAppData%\YCBox\settings.json。文件坏了、版本不认识都按默认值来，不影响使用。
+    /// YCBox 的设置，存在 数据目录的 settings.json。文件坏了、版本不认识都按默认值来，不影响使用。
     /// </summary>
     public sealed class AppSettings
     {
@@ -30,6 +30,9 @@ namespace YCBox.Core
         /// <summary>每周自动更新一次三套规则（垃圾清理规则、软件拦截名单、流氓软件识别规则）。</summary>
         public bool AutoUpdateRules { get; set; }
 
+        /// <summary>常用工具里放在 GitHub 上的工具（Rufus、Office Tool Plus）先从国内开源镜像站下载。</summary>
+        public bool ToolsPreferMirror { get; set; } = true;
+
         /// <summary>上次自动更新规则的时间。</summary>
         public DateTimeOffset? LastRulesUpdate { get; set; }
 
@@ -44,8 +47,7 @@ namespace YCBox.Core
         /// <summary>StartPage 里“打印修复”的编号。</summary>
         public const int PrinterPage = 9;
 
-        public static string DefaultPath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "settings.json");
+        public static string DefaultPath => AppPaths.Data("settings.json");
 
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions { WriteIndented = true };
 

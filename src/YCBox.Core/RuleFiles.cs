@@ -13,8 +13,7 @@ namespace YCBox.Core
 
         public static string BundledDir { get; set; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Rules");
 
-        public static string UserDir { get; set; } = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "Rules");
+        public static string UserDir { get; set; } = AppPaths.Data("Rules");
 
         public static string ResolveWinapp2()
         {

@@ -22,7 +22,8 @@ namespace YCBox.Core.Update
     /// 3. 新版等旧进程退出，把 payload 里的文件逐个覆盖到程序目录（被覆盖的旧文件先挪到 backup\，
     ///    中途出错就全部挪回去），再打开程序目录里的新版 YCBox.exe。
     /// 4. 新版正常启动后删掉 _update。
-    /// 程序目录里 payload 没有的文件（比如旧版用过、新版不要了的）保持不动。
+    /// 程序目录里 payload 没有的文件（比如旧版用过、新版不要了的）保持不动；Data、Tools 永远不覆盖。
+    /// 安装版（Inno Setup）也走这套流程，YCBox 启动时再把“应用和功能”里的版本号改成新版（见 InstallRegistration）。
     /// </summary>
     public static class UpdateInstaller
     {
@@ -42,8 +43,7 @@ namespace YCBox.Core.Update
 
         public static string StagingRoot(string appDir) => Path.Combine(appDir, StagingFolder);
 
-        public static string LogPath => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "update.log");
+        public static string LogPath => AppPaths.Data("update.log");
 
         /// <summary>下载、校验、解压，返回解压出的程序目录（里面有新版 YCBox.exe）。progress 报告 0–100。</summary>
         public static async Task<string> DownloadAsync(ReleaseInfo release, string appDir, IProgress<int> progress, CancellationToken token = default)
@@ -243,6 +243,8 @@ namespace YCBox.Core.Update
                 foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories).ToList())
                 {
                     var rel = file.Substring(source.Length + 1);
+                    if (IsUserFolder(rel))
+                        continue;
                     var dest = Path.Combine(target, rel);
                     string saved = null;
                     if (File.Exists(dest))
@@ -276,6 +278,18 @@ namespace YCBox.Core.Update
                 }
                 throw;
             }
+        }
+
+        /// <summary>
+        /// 程序文件夹里属于用户的文件夹：数据（Data）、下载的工具（Tools）、更新暂存（_update）。
+        /// 更新包里万一带了它们也不覆盖，免得冲掉用户的设置和备份。
+        /// </summary>
+        internal static bool IsUserFolder(string relativePath)
+        {
+            var top = relativePath.Split('\\', '/')[0];
+            return string.Equals(top, AppPaths.DataFolderName, StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(top, "Tools", StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(top, StagingFolder, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>杀毒软件扫描等会短暂占用文件，等一会儿再试。</summary>

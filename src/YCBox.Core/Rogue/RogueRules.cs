@@ -29,7 +29,7 @@ namespace YCBox.Core.Rogue
     /// 流氓软件克星的厂商规则（RuleCatalog.Vendors）：“流氓软件”扫描靠它认厂商，“右键菜单”判断是不是第三方也靠它。
     /// 上游把规则写死在源码里；YCBox 不改上游源码，而是用反射把规则表换成下载的新规则。
     /// 换之前都要过一遍检查（上游自带的识别自检 + 常见正规软件不能被认成流氓厂商），不通过就退回原来的规则。
-    /// 下载的规则存在 %LocalAppData%\YCBox\RogueRules，比随程序发布的新才用。
+    /// 下载的规则存在 数据目录的 RogueRules，比随程序发布的新才用。
     /// </summary>
     public static class RogueRules
     {
@@ -46,8 +46,7 @@ namespace YCBox.Core.Rogue
         internal const int MinRules = 15;
         internal const int MaxPatterns = 5000;
 
-        public static string DownloadedDir => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", FolderName);
+        public static string DownloadedDir => AppPaths.Data(FolderName);
 
         private static readonly object Gate = new object();
         private static readonly FieldInfo VendorsField = typeof(RuleCatalog).GetField("Vendors", BindingFlags.NonPublic | BindingFlags.Static);
