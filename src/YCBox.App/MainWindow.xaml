@@ -634,6 +634,10 @@
                     <!-- 快速优化 -->
                     <Border Style="{StaticResource Card}" Padding="24,20,24,20" DataContext="{Binding Quick}">
                         <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -644,30 +648,30 @@
                                 <TextBlock Text="快速优化" FontSize="20" FontWeight="SemiBold" />
                                 <TextBlock Margin="0,4,0,0" FontSize="13" LineHeight="20" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}"
                                            Text="五步把电脑整理一遍：每一步先检查，只默认勾选没有风险的项目，你确认后才动手；不想做的步骤可以跳过。" />
-                                <ItemsControl ItemsSource="{Binding WelcomeSteps}" Focusable="False" Margin="0,12,0,0">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel Orientation="Horizontal" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" Margin="0,4,18,4" ToolTip="{Binding Description}">
-                                                <Grid Width="20" Height="20">
-                                                    <Ellipse Fill="{StaticResource AccentTintBrush}" />
-                                                    <TextBlock Text="{Binding Number}" FontFamily="{StaticResource NumberFont}" FontSize="12" FontWeight="SemiBold"
-                                                               Foreground="{StaticResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                </Grid>
-                                                <TextBlock Text="{Binding Title}" FontSize="13" Margin="6,0,0,0" VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
                                 <TextBlock Text="{Binding HomeStatus}" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}"
                                            Visibility="{Binding HasHomeStatus, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                             <Button Grid.Column="2" Content="{Binding StartText}" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButtonLarge}"
                                     MinWidth="148" VerticalAlignment="Center" Margin="24,0,0,0" />
+                            <ItemsControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding WelcomeSteps}" Focusable="False" Margin="0,12,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,4,18,4" ToolTip="{Binding Description}">
+                                            <Grid Width="20" Height="20">
+                                                <Ellipse Fill="{StaticResource AccentTintBrush}" />
+                                                <TextBlock Text="{Binding Number}" FontFamily="{StaticResource NumberFont}" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding Title}" FontSize="13" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </Grid>
                     </Border>
 
