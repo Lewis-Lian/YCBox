@@ -23,6 +23,12 @@ YCBox 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。以下第三�
 - 许可证：Apache License 2.0，Copyright (c) Marcin Szeniak，全文见 https://www.apache.org/licenses/LICENSE-2.0
 - 说明：YCBox 的残留扫描参考了它的做法：按软件名、厂商名在常见位置找同名文件夹和注册表键，每条线索加减分，分数够高才默认勾选；以及公共文件夹 / 注册表键的排除名单。代码是 YCBox 自己重新编写的，没有复制它的源代码。
 
+## HiBit Uninstaller（不随 YCBox 分发）
+
+- 出品：HiBitSoft，https://www.hibitsoft.ir/Uninstaller.html
+- 许可：闭源免费软件，版权归 HiBitSoft 所有
+- 说明：YCBox 不包含、也不分发它的任何文件。用户在“软件卸载”页点“HiBit Uninstaller”并确认后，YCBox 才从官网（只接受 `https://www.hibitsoft.ir`）下载最新的便携版 zip，解压出 `HiBitUninstaller-Portable.exe` 到 `%LOCALAPPDATA%\YCBox\Tools\HiBitUninstaller` 并运行。YCBox 和 HiBitSoft 没有关联。
+
 ## NuGet 依赖
 
 | 包 | 许可证 |

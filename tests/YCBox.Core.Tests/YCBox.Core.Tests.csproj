@@ -16,6 +16,9 @@
   <ItemGroup>
     <!-- 启动项测试：服务、计划任务（COM，dynamic 调用） -->
     <Reference Include="System.ServiceProcess" />
+    <!-- HiBit Uninstaller 便携版是 zip -->
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="Microsoft.CSharp" />
   </ItemGroup>
   <ItemGroup>
