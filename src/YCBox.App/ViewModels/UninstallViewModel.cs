@@ -260,17 +260,13 @@ namespace YCBox.App.ViewModels
         {
             Categories.Add(new AppCategoryViewModel(AppCategory.All, "已安装的软件", true, null));
             Categories.Add(new AppCategoryViewModel(AppCategory.Recent, "最近安装", false,
-                "最近 " + AppCategories.RecentDays + " 天装上的。看看有没有不是你自己装的，常是安装别的软件时被捆绑装上的。"));
-            Categories.Add(new AppCategoryViewModel(AppCategory.Large, "占用较大", false, "软件自己登记占用 500 MB 以上的，不含它保存的用户数据。"));
-            Categories.Add(new AppCategoryViewModel(AppCategory.Vendor, "拦截名单厂商", false,
-                "数字签名属于“软件拦截”名单里的厂商，这些厂商常捆绑安装、弹广告。"));
-            Categories.Add(new AppCategoryViewModel(AppCategory.DriverOrRuntime, "驱动和运行库", false,
-                "硬件驱动和别的软件要用到的运行库。不认识的不要卸载，卸载后可能有软件打不开、硬件不能用。"));
-            Categories.Add(new AppCategoryViewModel(AppCategory.Broken, "卸载程序已不在", false,
-                "软件文件已经被删掉了，只剩登记和残留。点“清理残留”扫描它留下的东西。"));
+                "最近 " + AppCategories.RecentDays + " 天装上的，看看有没有被捆绑装上的。"));
+            Categories.Add(new AppCategoryViewModel(AppCategory.Large, "占用较大", false, "软件自己登记占用 500 MB 以上的。"));
+            Categories.Add(new AppCategoryViewModel(AppCategory.Vendor, "拦截名单厂商", false, "数字签名属于“软件拦截”名单里的厂商。"));
+            Categories.Add(new AppCategoryViewModel(AppCategory.DriverOrRuntime, "驱动和运行库", false, "别的软件和硬件要用到，不认识的别卸载。"));
+            Categories.Add(new AppCategoryViewModel(AppCategory.Broken, "卸载程序已不在", false, "软件文件已被删掉，只能清理它留下的残留。"));
             if (StoreApps.Supported)
-                Categories.Add(new AppCategoryViewModel(AppCategory.Store, "Windows 预装应用", true,
-                    "Windows 自带的应用。只对当前用户卸载，以后想用可以在微软商店重新安装。标着“建议保留”的最好别动。"));
+                Categories.Add(StoreCategory());
             _selectedCategory = Categories[0];
 
             AppsView = CollectionViewSource.GetDefaultView(Apps);
@@ -293,6 +289,9 @@ namespace YCBox.App.ViewModels
             UninstallCheckedCommand = new RelayCommand(_ => UninstallChecked(), _ => _phase == UninstallPhase.List && CheckedCount > 0);
             ClearChecksCommand = new RelayCommand(_ => ClearChecks(), _ => CheckedCount > 0);
         }
+
+        private static AppCategoryViewModel StoreCategory() =>
+            new AppCategoryViewModel(AppCategory.Store, "Windows 预装应用", true, "只对当前用户卸载，可以在微软商店装回来。");
 
         public ObservableCollection<InstalledAppViewModel> Apps { get; } = new ObservableCollection<InstalledAppViewModel>();
         public ICollectionView AppsView { get; }
@@ -1238,8 +1237,7 @@ namespace YCBox.App.ViewModels
         {
             Today = new DateTime(2025, 12, 10);
             if (storeApps != null && Categories.All(c => c.Id != AppCategory.Store))
-                Categories.Add(new AppCategoryViewModel(AppCategory.Store, "Windows 预装应用", true,
-                    "Windows 自带的应用。只对当前用户卸载，以后想用可以在微软商店重新安装。标着“建议保留”的最好别动。"));
+                Categories.Add(StoreCategory());
             var all = apps.Concat(storeApps ?? Enumerable.Empty<InstalledApp>());
             FillApps(all.Select(a => new InstalledAppViewModel(this, a, ShellIcons.ForProgram(a.IsStoreApp ? null : a.IconFile))));
             StatusText = "软件自己登记的大小合计 38.6 GB（不含用户数据）。";

@@ -2287,7 +2287,7 @@
                 <!-- 软件列表：左边分类，右边软件 -->
                 <Grid Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="196" />
+                        <ColumnDefinition Width="184" />
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
@@ -2319,16 +2319,14 @@
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <DockPanel>
                         <!-- 栏目标题 -->
-                        <Grid DockPanel.Dock="Top" Margin="102,12,20,6">
+                        <Grid DockPanel.Dock="Top" Margin="84,12,20,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="88" />
-                                <ColumnDefinition Width="104" />
-                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="80" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="软件" Style="{StaticResource ColumnHead}" />
-                            <TextBlock Grid.Column="1" Text="占用" Style="{StaticResource ColumnHead}" TextAlignment="Right" />
-                            <TextBlock Grid.Column="2" Text="安装日期" Style="{StaticResource ColumnHead}" TextAlignment="Right" />
+                            <TextBlock Grid.Column="1" Text="占用 · 安装日期" Style="{StaticResource ColumnHead}" TextAlignment="Right" />
                         </Grid>
                         <Grid>
                             <TextBlock Text="{Binding EmptyText}" Foreground="{StaticResource InkSoftBrush}" Margin="16,16,20,0" TextWrapping="Wrap"
@@ -2344,12 +2342,11 @@
                                     <DataTemplate>
                                         <Grid Background="Transparent" ToolTip="{Binding ToolTipText}" ToolTipService.ShowDuration="20000">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="32" />
-                                                <ColumnDefinition Width="48" />
+                                                <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="40" />
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="88" />
-                                                <ColumnDefinition Width="104" />
-                                                <ColumnDefinition Width="96" />
+                                                <ColumnDefinition Width="100" />
+                                                <ColumnDefinition Width="80" />
                                             </Grid.ColumnDefinitions>
                                             <Grid.ContextMenu>
                                                 <ContextMenu>
@@ -2366,32 +2363,36 @@
                                             <Image Grid.Column="1" Source="{Binding Icon}" Width="32" Height="32" VerticalAlignment="Center" HorizontalAlignment="Left"
                                                    RenderOptions.BitmapScalingMode="HighQuality" />
 
-                                            <StackPanel Grid.Column="2" Margin="0,0,16,0" VerticalAlignment="Center">
-                                                <DockPanel HorizontalAlignment="Left" LastChildFill="True">
-                                                    <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}"
-                                                            Visibility="{Binding IsBroken, Converter={StaticResource BoolToVisibility}}">
-                                                        <TextBlock Style="{StaticResource TagText}" Text="卸载程序已不在" Foreground="{StaticResource InkSoftBrush}" />
-                                                    </Border>
-                                                    <!-- 卸载了会影响别的功能（商店、运行库、解码器等） -->
-                                                    <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
-                                                            Visibility="{Binding HasKeepReason, Converter={StaticResource BoolToVisibility}}">
-                                                        <TextBlock Style="{StaticResource TagText}" Text="建议保留" Foreground="{StaticResource WarnBrush}" />
-                                                    </Border>
+                                            <!-- 第一行只放名字（尽量显示全）；标签放第二行最前面 -->
+                                            <StackPanel Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <DockPanel Margin="0,3,0,0" LastChildFill="True">
                                                     <!-- 软件拦截名单里厂商的软件（按数字签名认出） -->
-                                                    <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
+                                                    <Border DockPanel.Dock="Left" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}" Margin="0,0,6,0"
                                                             Visibility="{Binding HasVendor, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Style="{StaticResource TagText}" Text="{Binding VendorTag}" Foreground="{StaticResource WarnBrush}" />
                                                     </Border>
-                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <!-- 卸载了会影响别的功能（商店、运行库、解码器等） -->
+                                                    <Border DockPanel.Dock="Left" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}" Margin="0,0,6,0"
+                                                            Visibility="{Binding HasKeepReason, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="建议保留" Foreground="{StaticResource WarnBrush}" />
+                                                    </Border>
+                                                    <Border DockPanel.Dock="Left" Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}" Margin="0,0,6,0"
+                                                            Visibility="{Binding IsBroken, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="卸载程序已不在" Foreground="{StaticResource InkSoftBrush}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
                                                 </DockPanel>
-                                                <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
-                                                           TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
 
-                                            <TextBlock Grid.Column="3" Text="{Binding SizeText}" Style="{StaticResource Amount}" />
-                                            <TextBlock Grid.Column="4" Text="{Binding DateText}" Style="{StaticResource Amount}" Foreground="{StaticResource InkSoftBrush}" />
-                                            <Button Grid.Column="5" Content="{Binding ActionText}" Command="{Binding UninstallCommand}" Style="{StaticResource SecondaryButton}"
-                                                    HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="72"
+                                            <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding SizeText}" Style="{StaticResource Amount}" />
+                                                <TextBlock Text="{Binding DateText}" Style="{StaticResource Amount}" FontSize="12" Margin="0,3,0,0"
+                                                           Foreground="{StaticResource InkSoftBrush}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="4" Content="{Binding ActionText}" Command="{Binding UninstallCommand}" Style="{StaticResource SecondaryButton}"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="64"
                                                     AutomationProperties.Name="{Binding Name, StringFormat='卸载 {0}'}" />
                                         </Grid>
                                     </DataTemplate>
