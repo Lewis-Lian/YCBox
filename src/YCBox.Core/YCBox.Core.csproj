@@ -18,5 +18,7 @@
   <ItemGroup>
     <!-- 清理引擎：FluentCleaner.Core（MIT），原样引用，见 third_party/FluentCleaner/UPSTREAM.md -->
     <ProjectReference Include="..\..\third_party\FluentCleaner\FluentCleaner.Core\FluentCleaner.Core.csproj" />
+    <!-- 流氓软件克星（MIT）：规则更新要换它的厂商规则表，见 third_party/RogueCleaner/UPSTREAM.md -->
+    <ProjectReference Include="..\..\third_party\RogueCleaner\RogueCleaner.Core.csproj" />
   </ItemGroup>
 </Project>

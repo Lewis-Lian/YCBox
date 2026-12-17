@@ -8,6 +8,7 @@ namespace YCBox.Core.Tests
     /// <summary>
     /// 流氓软件克星（third_party/RogueCleaner）编成库以后在 YCBox 里能正常跑：只读扫描和读取右键菜单，不做任何修改。
     /// </summary>
+    [Collection("RogueRules")]
     public class RogueCleanerTests
     {
         private static DataStore TempStore(TempDirectory temp)

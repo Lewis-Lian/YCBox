@@ -46,6 +46,7 @@
   <ItemGroup>
     <!-- 上游类型都是 internal，YCBox 的界面和测试要直接用 -->
     <InternalsVisibleTo Include="YCBox" />
+    <InternalsVisibleTo Include="YCBox.Core" />
     <InternalsVisibleTo Include="YCBox.Core.Tests" />
   </ItemGroup>
 

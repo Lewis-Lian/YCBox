@@ -23,8 +23,12 @@ namespace YCBox.App.Capture
         private const long GB = 1024L * 1024 * 1024;
         private const long MB = 1024L * 1024;
 
+        /// <summary>正在截图（不要在后台加载真实数据覆盖示例）。</summary>
+        public static bool IsActive { get; private set; }
+
         public static async void Run(string outDir)
         {
+            IsActive = true;
             var exit = 0;
             try
             {
@@ -260,6 +264,23 @@ namespace YCBox.App.Capture
             await Shot("contextmenu-min", 860, 540, () => { });
             await Shot("contextmenu-special", 1100, 720, () => menus.ShowPreview(MenuSection.Special, SampleSpecialMenus(), null));
             await Shot("contextmenu-advanced", 1100, 720, () => menus.ShowPreview(MenuSection.Advanced, SampleAdvancedMenus(), null));
+            var rules = RogueRulesViewModel.Shared;
+            var updated = new YCBox.Core.Rogue.RogueRuleSource
+            {
+                Commit = "9f3c2a1", Date = new DateTimeOffset(2026, 12, 10, 8, 0, 0, TimeSpan.Zero), Version = "2.0.18", IsDownloaded = true,
+            };
+            await Shot("contextmenu-rules-failed", 1100, 720, () => rules.ShowPreview(null,
+                "没能更新规则：新规则没通过检查，仍用原来的规则：正规软件 Google Chrome 被认成了“国产浏览器/导航”。", true));
+            await Shot("contextmenu-rules-min", 860, 540, () => { });
+            await Shot("rogue-rules-updated", 1100, 720, () =>
+            {
+                vm.IsRogueTab = true;
+                rules.ShowPreview(updated, "规则已更新到 v2.0.18（2026-12-10）：22 类厂商、1486 个关键词，新增 37 个关键词（新厂商：示例厂商）。重新扫描后生效。", false);
+            });
+            await Shot("rogue-rules-min", 860, 540, () => { });
+            rules.ShowPreview(null, null, false);
+            vm.IsContextMenuTab = true;
+
             await Shot("contextmenu-loading", 1100, 720, () => menus.ShowPreview(MenuSection.ThirdParty, new List<object>(), "正在读取当前用户、所有用户以及 32/64 位的右键菜单…", loading: true));
 
             // ---- 检测更新（示例版本号）----

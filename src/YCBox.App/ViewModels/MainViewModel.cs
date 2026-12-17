@@ -76,6 +76,7 @@ namespace YCBox.App.ViewModels
                 IsRogueTab = true;
                 await Rogue.OpenRecoveryAsync();
             });
+            RogueRulesViewModel.Shared.IsPageBusy = () => Rogue.IsBusy || ContextMenu.IsBusy;
         }
 
         /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单。</summary>

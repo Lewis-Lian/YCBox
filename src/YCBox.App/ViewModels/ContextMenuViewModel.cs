@@ -209,12 +209,25 @@ namespace YCBox.App.ViewModels
             ItemsView.SortDescriptions.Add(new SortDescription(nameof(MenuItemViewModel.GroupName), ListSortDirection.Ascending));
             ItemsView.SortDescriptions.Add(new SortDescription(nameof(MenuItemViewModel.Name), ListSortDirection.Ascending));
             ItemsView.Filter = o => MatchesSearch((MenuItemViewModel)o);
-            RefreshCommand = new AsyncCommand(() => LoadAsync(_section), () => !IsBusy);
+            RefreshCommand = new AsyncCommand(() => LoadAsync(_section), () => !IsBusy && !Rules.IsUpdating);
+            Rules.Updated += async (_, __) =>
+            {
+                // 换了规则，“是不是第三方”要重新识别
+                _presentations.Clear();
+                if (_loaded.Count == 0 || IsBusy)
+                    return;
+                _loaded.Clear();
+                _rows.Clear();
+                await LoadAsync(_section);
+            };
             RecoveryCommand = new AsyncCommand(() => _openRecovery(), () => !IsBusy);
         }
 
         public ObservableCollection<MenuItemViewModel> Items { get; } = new ObservableCollection<MenuItemViewModel>();
         public ICollectionView ItemsView { get; }
+
+        /// <summary>厂商规则（和流氓软件页共用）。</summary>
+        public RogueRulesViewModel Rules => RogueRulesViewModel.Shared;
 
         public ICommand RefreshCommand { get; }
         public ICommand RecoveryCommand { get; }
@@ -464,6 +477,7 @@ namespace YCBox.App.ViewModels
 
         private static (List<object> Entries, int Warnings) Enumerate(DataStore store, MenuSection section)
         {
+            YCBox.Core.Rogue.RogueRules.EnsureLoaded();
             switch (section)
             {
                 case MenuSection.Special:

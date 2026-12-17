@@ -187,7 +187,12 @@ namespace YCBox.App.ViewModels
             ItemsView = CollectionViewSource.GetDefaultView(Items);
             ItemsView.Filter = o => Matches(((FindingRowViewModel)o).Finding, _filter);
 
-            ScanCommand = new AsyncCommand(ScanAsync, () => !IsBusy);
+            ScanCommand = new AsyncCommand(ScanAsync, () => !IsBusy && !Rules.IsUpdating);
+            Rules.Updated += (_, __) =>
+            {
+                if (_phase == RoguePhase.Results && Items.Count > 0)
+                    StatusText = "规则已更新，点“重新扫描”用新规则再查一遍。";
+            };
             CleanCommand = new AsyncCommand(CleanAsync, () => !IsBusy && SelectedCount > 0);
             SelectCleanableCommand = new RelayCommand(_ => SetAll(f => f.BulkSelectable), _ => !IsBusy && Items.Count > 0);
             SelectLowCommand = new RelayCommand(_ => SetAll(f => f.BulkSelectable && f.Risk == "低"), _ => !IsBusy && Items.Count > 0);
@@ -205,6 +210,9 @@ namespace YCBox.App.ViewModels
         public ObservableCollection<FindingRowViewModel> Items { get; } = new ObservableCollection<FindingRowViewModel>();
         public ICollectionView ItemsView { get; }
         public ObservableCollection<RecoveryBatchViewModel> Batches { get; } = new ObservableCollection<RecoveryBatchViewModel>();
+
+        /// <summary>厂商规则（和右键菜单页共用）。</summary>
+        public RogueRulesViewModel Rules => RogueRulesViewModel.Shared;
 
         public ICommand ScanCommand { get; }
         public ICommand CleanCommand { get; }
@@ -399,6 +407,7 @@ namespace YCBox.App.ViewModels
                 var sink = new StageSink(text => dispatcher.BeginInvoke(new Action(() => StageText = text)));
                 var (findings, warnings) = await Task.Run(() =>
                 {
+                    YCBox.Core.Rogue.RogueRules.EnsureLoaded();
                     var engine = new ScannerEngine();
                     var result = engine.ScanAll(sink);
                     return (result, engine.Warnings);
