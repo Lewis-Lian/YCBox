@@ -767,6 +767,9 @@ namespace YCBox.App.ViewModels
 
         // ---- HiBit Uninstaller（按需下载） ----
 
+        /// <summary>常用工具页下载或删除了 HiBit Uninstaller。</summary>
+        internal void RefreshHiBit() => OnPropertyChanged(nameof(HiBitToolTip));
+
         private async Task RunHiBitAsync()
         {
             NoticeText = null;

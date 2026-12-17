@@ -335,6 +335,10 @@ namespace YCBox.App.Capture
             await Shot("contextmenu-loading", 1100, 720, () => menus.ShowPreview(MenuSection.ThirdParty, new List<object>(), "正在读取当前用户、所有用户以及 32/64 位的右键菜单…", loading: true));
 
             // ---- 设置 ----
+            await Shot("tools", 1100, 720, () => { vm.Tools.ShowPreview(); vm.IsToolsTab = true; });
+            await Shot("tools-min", 860, 540, () => { });
+            await Shot("tools-printer", 1100, 720, () => window.ToolsScroll.ScrollToEnd());
+            await Shot("tools-printer-min", 860, 540, () => window.ToolsScroll.ScrollToEnd());
             await Shot("settings", 1100, 720, () => vm.IsSettingsTab = true);
             await Shot("settings-min", 860, 540, () => { });
             await Shot("settings-rules", 1100, 720, () => { menus.ShowPreview(MenuSection.ThirdParty, SampleMenus(), null); vm.IsSettingsTab = true; window.SettingsScroll.ScrollToVerticalOffset(380); });

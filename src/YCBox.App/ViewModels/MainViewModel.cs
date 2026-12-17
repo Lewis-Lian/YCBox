@@ -79,12 +79,17 @@ namespace YCBox.App.ViewModels
             RogueRulesViewModel.Shared.IsPageBusy = () => Rogue.IsBusy || ContextMenu.IsBusy;
             Settings = new SettingsViewModel(this);
             QuickStart = new QuickStartViewModel(this);
+            Tools.Changed += (_, __) => Uninstall.RefreshHiBit();
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 快速开始。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 快速开始，9 = 常用工具。</summary>
         private int _tab;
 
         private const int QuickStartTab = 8;
+        private const int ToolsTab = 9;
+
+        /// <summary>常用工具页：按需下载第三方工具、共享打印修复。</summary>
+        public ToolsViewModel Tools { get; } = new ToolsViewModel();
 
         /// <summary>快速开始：一步一步带新手做完垃圾清理和流氓软件清理。</summary>
         public QuickStartViewModel QuickStart { get; }
@@ -127,10 +132,13 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsContextMenuTab));
             OnPropertyChanged(nameof(IsSettingsTab));
             OnPropertyChanged(nameof(IsQuickStartTab));
+            OnPropertyChanged(nameof(IsToolsTab));
             OnPropertyChanged(nameof(ShowAfterClean));
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
             OnPropertyChanged(nameof(BarReclaim));
+            if (tab == ToolsTab)
+                Tools.OnShown();
             if (tab == 2)
                 Startup.OnShown();
             if (tab == 3)
@@ -198,11 +206,19 @@ namespace YCBox.App.ViewModels
             set { if (value) SetTab(QuickStartTab); }
         }
 
-        /// <summary>打开某一页（启动页设置、快速开始里的链接用）：0 垃圾清理 … 6 右键菜单，7 快速开始。</summary>
+        public bool IsToolsTab
+        {
+            get => _tab == ToolsTab;
+            set { if (value) SetTab(ToolsTab); }
+        }
+
+        /// <summary>打开某一页（启动页设置、快速开始里的链接用）：0 垃圾清理 … 6 右键菜单，7 快速开始，8 常用工具。</summary>
         internal void OpenPage(int page)
         {
             if (page == Core.AppSettings.QuickStartPage)
                 SetTab(QuickStartTab);
+            else if (page == Core.AppSettings.ToolsPage)
+                SetTab(ToolsTab);
             else if (page >= 0 && page < Core.AppSettings.PageCount)
                 SetTab(page);
         }

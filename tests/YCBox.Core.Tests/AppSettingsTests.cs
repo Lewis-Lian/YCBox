@@ -100,7 +100,7 @@ namespace YCBox.Core.Tests
                 Assert.Equal(100, DataFolders.Size(shell));
                 Assert.Equal(50, DataFolders.Size(rogue));
                 Assert.Equal(50, DataFolders.Size(logs)); // 目录 + 单个文件
-                Assert.Equal(0, DataFolders.Size(all.Single(f => f.Key == "hibit")));
+                Assert.Equal(0, DataFolders.Size(all.Single(f => f.Key == "tools")));
 
                 Assert.Equal(0, DataFolders.Clear(logs));
                 Assert.Equal(0, DataFolders.Size(logs));

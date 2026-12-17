@@ -93,17 +93,7 @@ namespace YCBox.Core.Uninstall
             using (var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
             {
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) YCBox");
-
-                var page = new Uri(PageUrl);
-                string html;
-                using (var response = await client.GetAsync(page, token).ConfigureAwait(false))
-                {
-                    response.EnsureSuccessStatusCode();
-                    EnsureOfficial(response);
-                    html = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                }
-                release = ParseRelease(html, page)
-                          ?? throw new InvalidDataException("官网页面上没找到便携版的下载链接，可能是官网改版了。");
+                release = await FetchReleaseAsync(client, token).ConfigureAwait(false);
 
                 using (var response = await client.GetAsync(release.ZipUrl, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false))
                 {
@@ -142,6 +132,21 @@ namespace YCBox.Core.Uninstall
             }
             progress?.Report(100);
             return release.Version;
+        }
+
+        /// <summary>读官网页面，找到最新便携版的版本号和下载地址。</summary>
+        internal static async Task<HiBitRelease> FetchReleaseAsync(HttpClient client, CancellationToken token)
+        {
+            var page = new Uri(PageUrl);
+            string html;
+            using (var response = await client.GetAsync(page, token).ConfigureAwait(false))
+            {
+                response.EnsureSuccessStatusCode();
+                EnsureOfficial(response);
+                html = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            }
+            return ParseRelease(html, page)
+                   ?? throw new InvalidDataException("官网页面上没找到便携版的下载链接，可能是官网改版了。");
         }
 
         /// <summary>重定向到别处（或降为 HTTP）都不接受。</summary>

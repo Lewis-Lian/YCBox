@@ -43,6 +43,17 @@ YCBox 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。以下第三�
 - 许可：闭源免费软件，版权归 HiBitSoft 所有
 - 说明：YCBox 不包含、也不分发它的任何文件。用户在“软件卸载”页点“HiBit Uninstaller”并确认后，YCBox 才从官网（只接受 `https://www.hibitsoft.ir`）下载最新的便携版 zip，解压出 `HiBitUninstaller-Portable.exe` 到 `%LOCALAPPDATA%\YCBox\Tools\HiBitUninstaller` 并运行。YCBox 和 HiBitSoft 没有关联。
 
+## 常用工具页按需下载的工具（不随 YCBox 分发）
+
+YCBox 不包含、也不分发下面这些工具的任何文件。用户在“常用工具”页点“下载”并确认后，YCBox 才从开发者的官网或官方 GitHub 发布页下载最新版到 `%LOCALAPPDATA%\YCBox\Tools\名字`，并检查主程序的数字签名（签名者不对就不用）。YCBox 和这些开发者都没有关联。
+
+| 工具 | 出品 | 许可 | 下载自 | 签名者 |
+|---|---|---|---|---|
+| Everything | voidtools，https://www.voidtools.com | 免费软件 | `https://www.voidtools.com/downloads/` 的便携版 zip | voidtools PTY LTD |
+| Rufus | Pete Batard / Akeo Consulting，https://rufus.ie | GPL-3.0 | https://github.com/pbatard/rufus/releases （Win7 用 3.22） | Akeo Consulting |
+| Office Tool Plus | Yerong，https://otp.landian.vip | 免费软件 | https://github.com/YerongAI/Office-Tool/releases （带运行库的版本） | Yerong Lai |
+| HiBit Uninstaller | 见上一节 | 闭源免费软件 | 见上一节 | 没有签名 |
+
 ## NuGet 依赖
 
 | 包 | 许可证 |

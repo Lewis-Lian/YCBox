@@ -78,9 +78,10 @@ namespace YCBox.Core
                 },
                 new DataFolder
                 {
-                    Key = "hibit", Title = "HiBit Uninstaller",
-                    Description = "在软件卸载页按需下载的 HiBit Uninstaller 便携版。清除后需要时再下载。",
-                    Paths = new[] { P("Tools", "HiBitUninstaller") }, CanClear = true,
+                    Key = "tools", Title = "下载的工具",
+                    Description = "在常用工具页（和软件卸载页）下载的 Everything、Rufus、Office Tool Plus、HiBit Uninstaller，连同它们自己的设置。清除后需要时再下载。",
+                    Paths = new[] { P("Tools") }, CanClear = true,
+                    ClearWarning = "工具正在运行时它的文件删不掉，先关掉它们。",
                 },
             };
         }
