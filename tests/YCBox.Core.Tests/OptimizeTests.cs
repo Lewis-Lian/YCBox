@@ -195,6 +195,87 @@ namespace YCBox.Core.Tests
             }
         }
 
+        [Fact]
+        public void Each_windows_account_keeps_its_own_backup_of_user_settings()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var file = Path.Combine(temp.Path, "backup.json");
+                var item = ById("perf-menu-delay");
+                var s = item.Settings[0];
+                var regA = new MemoryRegistryAccess();
+                var regB = new MemoryRegistryAccess();
+                regA.SetValue(s.Hive, s.Path, s.Name, "250", RegistryValueKind.String);
+                regB.SetValue(s.Hive, s.Path, s.Name, "300", RegistryValueKind.String);
+
+                // 两个账号同时开着 YCBox（快速切换用户），共用程序目录里的一个备份文件
+                var a = new Optimizer(regA, file, "S-A");
+                var b = new Optimizer(regB, file, "S-B");
+                a.Apply(item);
+                b.Apply(item);
+                Assert.True(a.HasBackup(item));
+                Assert.True(b.HasBackup(item));
+
+                b.Restore(item);
+                Assert.True(regB.TryGetValue(s.Hive, s.Path, s.Name, out var valueB, out _));
+                Assert.Equal("300", valueB);
+
+                a.Restore(item);
+                Assert.True(regA.TryGetValue(s.Hive, s.Path, s.Name, out var valueA, out _));
+                Assert.Equal("250", valueA);
+            }
+        }
+
+        [Fact]
+        public void Machine_settings_share_one_backup_between_accounts()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var file = Path.Combine(temp.Path, "backup.json");
+                var item = ById("edge-startup-boost");
+                var reg = new MemoryRegistryAccess();
+                new Optimizer(reg, file, "S-A").Apply(item);
+                var b = new Optimizer(reg, file, "S-B");
+                Assert.True(b.HasBackup(item));
+                b.Restore(item);
+                Assert.False(reg.TryGetValue(item.Settings[0].Hive, item.Settings[0].Path, item.Settings[0].Name, out _, out _));
+            }
+        }
+
+        [Fact]
+        public void Edge_items_are_hidden_when_edge_is_not_installed()
+        {
+            var os = new Version(10, 0, 19045);
+            Assert.Contains(OptimizeCatalog.For(os, true), i => i.Category == OptimizeCatalog.Edge);
+            Assert.DoesNotContain(OptimizeCatalog.For(os, false), i => i.Category == OptimizeCatalog.Edge);
+            Assert.All(OptimizeCatalog.All.Where(i => i.Category == OptimizeCatalog.Edge), i => Assert.True(i.NeedsEdge));
+        }
+
+        [Theory]
+        [InlineData("10.0.19045", true, false)]
+        [InlineData("10.0.22000", false, false)]
+        [InlineData("10.0.22621", true, true)]
+        [InlineData("10.0.22631", true, false)]
+        [InlineData("10.0.26100", true, false)]
+        public void Clock_seconds_only_where_windows_supports_it(string version, bool applies, bool hasNote)
+        {
+            var item = ById("taskbar-seconds");
+            var os = new Version(version);
+            Assert.Equal(applies, item.AppliesTo(os));
+            Assert.Equal(hasNote, item.NoteFor(os) != null);
+        }
+
+        [Fact]
+        public void Session_user_mismatch_is_reported_only_for_a_different_account()
+        {
+            Assert.Null(SessionUser.MismatchWarning(@"PC\Lewis", @"pc\lewis"));
+            Assert.Null(SessionUser.MismatchWarning(@"PC\Lewis", null));
+            var warning = SessionUser.MismatchWarning(@"PC\Admin", @"PC\小明");
+            Assert.Contains("Admin", warning);
+            Assert.Contains("小明", warning);
+            Assert.DoesNotContain("PC\\", warning);
+        }
+
         [Theory]
         [InlineData(RegistryValueKind.DWord)]
         [InlineData(RegistryValueKind.QWord)]

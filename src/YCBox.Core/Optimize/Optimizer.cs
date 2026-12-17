@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Win32;
 
@@ -91,21 +92,46 @@ namespace YCBox.Core.Optimize
     /// <summary>
     /// 检测、应用、还原优化项。应用前把每个值的原样（有没有、什么类型、什么值）记到数据目录的
     /// Optimize\backup.json；还原时按记录原样写回，没有记录（比如以前就改过）就改回 Windows 默认值。
+    /// 备份文件放在程序目录，电脑上所有账号共用，所以改“当前用户”设置的项按账号（SID）分开记，
+    /// 只改整台电脑设置的项才共用一条记录。
     /// </summary>
     public sealed class Optimizer
     {
         private readonly IRegistryAccess _registry;
         private readonly string _backupFile;
+        private readonly string _userId;
         private Dictionary<string, List<SavedValue>> _backup;
 
-        public Optimizer(IRegistryAccess registry = null, string backupFile = null)
+        public Optimizer(IRegistryAccess registry = null, string backupFile = null, string userId = null)
         {
             _registry = registry ?? new WindowsRegistryAccess();
             _backupFile = backupFile ?? AppPaths.Data("Optimize", "backup.json");
+            _userId = userId ?? CurrentUserSid();
             _backup = LoadBackup(_backupFile);
         }
 
-        public bool HasBackup(OptimizeItem item) => _backup.ContainsKey(item.Id);
+        private static string CurrentUserSid()
+        {
+            try
+            {
+                using (var id = WindowsIdentity.GetCurrent())
+                    return id.User?.Value ?? "user";
+            }
+            catch (Exception)
+            {
+                return "user";
+            }
+        }
+
+        /// <summary>备份里的记录名：改当前用户设置的项带上账号 SID。</summary>
+        internal string BackupKey(OptimizeItem item) =>
+            item.Settings.Any(s => s.Hive == RegistryHive.CurrentUser) ? item.Id + "@" + _userId : item.Id;
+
+        /// <summary>重新读备份文件（同一台电脑上别的账号可能也改过）。</summary>
+        public void Reload() => _backup = LoadBackup(_backupFile);
+
+        /// <summary>这一项是 YCBox 优化过、还没还原的。</summary>
+        public bool HasBackup(OptimizeItem item) => _backup.ContainsKey(BackupKey(item));
 
         public OptimizeState Detect(OptimizeItem item)
         {
@@ -140,9 +166,11 @@ namespace YCBox.Core.Optimize
         /// <summary>应用：先记下原值（已经记过就不再覆盖，保留最早的原样），再写入优化值。</summary>
         public void Apply(OptimizeItem item)
         {
-            if (!_backup.ContainsKey(item.Id))
+            Reload();
+            var key = BackupKey(item);
+            if (!_backup.ContainsKey(key))
             {
-                _backup[item.Id] = item.Settings.Select(Save).ToList();
+                _backup[key] = item.Settings.Select(Save).ToList();
                 SaveBackup();
             }
             foreach (var s in item.Settings)
@@ -159,7 +187,9 @@ namespace YCBox.Core.Optimize
         /// <summary>还原：有记录按记录原样写回，没有就改回 Windows 默认值。</summary>
         public void Restore(OptimizeItem item)
         {
-            if (_backup.TryGetValue(item.Id, out var saved))
+            Reload();
+            var key = BackupKey(item);
+            if (_backup.TryGetValue(key, out var saved))
             {
                 foreach (var s in item.Settings)
                 {
@@ -171,7 +201,7 @@ namespace YCBox.Core.Optimize
                     else
                         Put(s, match);
                 }
-                _backup.Remove(item.Id);
+                _backup.Remove(key);
                 SaveBackup();
                 return;
             }

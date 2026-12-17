@@ -80,9 +80,25 @@ namespace YCBox.Core.Optimize
         /// <summary>适用的最高 Windows 版本（不含）；null 表示没有上限。</summary>
         public Version MaxVersion { get; internal set; }
 
+        /// <summary>这一段版本里不适用（含 SkipFrom，不含 SkipTo），例如某个功能在 Win11 早期版本里被去掉了。</summary>
+        public Version SkipFrom { get; internal set; }
+        public Version SkipTo { get; internal set; }
+
+        /// <summary>Note 只在这一段版本里显示（为 null 表示不限）。</summary>
+        public Version NoteFrom { get; internal set; }
+        public Version NoteTo { get; internal set; }
+
+        /// <summary>装了 Edge 才显示。</summary>
+        public bool NeedsEdge { get; internal set; }
+
         public IReadOnlyList<OptimizeSetting> Settings { get; internal set; } = new OptimizeSetting[0];
 
-        public bool AppliesTo(Version os) => os >= MinVersion && (MaxVersion == null || os < MaxVersion);
+        public bool AppliesTo(Version os) =>
+            os >= MinVersion && (MaxVersion == null || os < MaxVersion) && !(SkipFrom != null && os >= SkipFrom && (SkipTo == null || os < SkipTo));
+
+        /// <summary>这个系统上要显示的注意事项（没有返回 null）。</summary>
+        public string NoteFor(Version os) =>
+            Note != null && (NoteFrom == null || os >= NoteFrom) && (NoteTo == null || os < NoteTo) ? Note : null;
 
         public override string ToString() => Id;
     }

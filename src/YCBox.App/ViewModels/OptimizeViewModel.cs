@@ -17,12 +17,14 @@ namespace YCBox.App.ViewModels
     {
         private readonly OptimizeViewModel _owner;
         private OptimizeState _state;
+        private bool _hasBackup;
         private bool _isChecked;
 
-        public OptimizeItemViewModel(OptimizeViewModel owner, OptimizeItem item)
+        public OptimizeItemViewModel(OptimizeViewModel owner, OptimizeItem item, string note)
         {
             _owner = owner;
             Item = item;
+            Note = note;
             ApplyCommand = new AsyncCommand(() => owner.ApplyOneAsync(this), () => !owner.IsBusy);
             RestoreCommand = new AsyncCommand(() => owner.RestoreOneAsync(this), () => !owner.IsBusy);
         }
@@ -31,8 +33,10 @@ namespace YCBox.App.ViewModels
 
         public string Title => Item.Title;
         public string Description => Item.Description;
-        public string Note => Item.Note;
-        public bool HasNote => Item.Note != null;
+        /// <summary>这个系统上要显示的注意事项。</summary>
+        public string Note { get; }
+
+        public bool HasNote => Note != null;
         public bool Recommended => Item.Recommended;
 
         public OptimizeState State
@@ -47,8 +51,27 @@ namespace YCBox.App.ViewModels
                 OnPropertyChanged(nameof(IsNotOptimized));
                 OnPropertyChanged(nameof(StateText));
                 OnPropertyChanged(nameof(CanApply));
+                OnPropertyChanged(nameof(CanRestore));
+                OnPropertyChanged(nameof(WasReverted));
             }
         }
+
+        /// <summary>YCBox 优化过这一项，还没还原（备份里有记录）。</summary>
+        public bool HasBackup
+        {
+            get => _hasBackup;
+            set
+            {
+                if (SetProperty(ref _hasBackup, value))
+                    OnPropertyChanged(nameof(WasReverted));
+            }
+        }
+
+        /// <summary>YCBox 优化过，但现在的设置已经不是优化后的值（被组策略、系统更新或别的软件改回去了）。</summary>
+        public bool WasReverted => _hasBackup && _state != OptimizeState.Optimized;
+
+        /// <summary>改过（全部或一部分）就能还原；“部分优化”的行同时显示“优化”和“还原”。</summary>
+        public bool CanRestore => _state != OptimizeState.NotOptimized;
 
         public bool IsOptimized => _state == OptimizeState.Optimized;
         public bool IsPartial => _state == OptimizeState.Partial;
@@ -72,7 +95,7 @@ namespace YCBox.App.ViewModels
         public string EffectText => OptimizeViewModel.EffectText(Item.Effect);
 
         public string ToolTipText => Item.Title + "\n" + Item.Description
-                                     + (Item.Note == null ? "" : "\n注意：" + Item.Note)
+                                     + (Note == null ? "" : "\n注意：" + Note)
                                      + (EffectText == null ? "" : "\n" + EffectText)
                                      + "\n\n改动的注册表：\n" + string.Join("\n", Item.Settings.Select(s => s.Describe()));
 
@@ -131,6 +154,10 @@ namespace YCBox.App.ViewModels
         private Optimizer _optimizer;
         private Version _os = Environment.OSVersion.Version;
         private bool _loaded;
+        private bool _loadFailed;
+        private bool _preview;
+        private string _userWarning;
+        private string _infoText;
         private bool _isBusy;
         private string _searchText;
         private int _filterIndex;
@@ -177,8 +204,35 @@ namespace YCBox.App.ViewModels
             }
         }
 
-        public bool ShowLoading => !_loaded;
+        public bool ShowLoading => !_loaded && !_loadFailed;
+        public bool ShowLoadFailed => !_loaded && _loadFailed;
         public bool ShowList => _loaded;
+
+        /// <summary>YCBox 不是用登录 Windows 的账号运行的（提权时输入了另一个管理员的密码）。</summary>
+        public string UserWarningText
+        {
+            get => _userWarning;
+            private set
+            {
+                if (SetProperty(ref _userWarning, value))
+                    OnPropertyChanged(nameof(HasUserWarning));
+            }
+        }
+
+        public bool HasUserWarning => !string.IsNullOrEmpty(_userWarning);
+
+        /// <summary>普通的提示（蓝色），出问题用 NoticeText（黄色）。</summary>
+        public string InfoText
+        {
+            get => _infoText;
+            set
+            {
+                if (SetProperty(ref _infoText, value))
+                    OnPropertyChanged(nameof(HasInfo));
+            }
+        }
+
+        public bool HasInfo => !string.IsNullOrEmpty(_infoText);
 
         public OptimizeCategoryViewModel SelectedCategory
         {
@@ -311,8 +365,7 @@ namespace YCBox.App.ViewModels
                 i.IsChecked = i.Recommended && i.CanApply;
             SelectedCategory = Categories.FirstOrDefault();
             FilterIndex = 0;
-            if (CheckedCount == 0)
-                NoticeText = "推荐的项都已经优化好了。";
+            InfoText = CheckedCount == 0 ? "推荐的项都已经优化好了。" : null;
         }
 
         // ---- 读取 ----
@@ -327,31 +380,62 @@ namespace YCBox.App.ViewModels
 
         private Optimizer Engine => _optimizer ?? (_optimizer = new Optimizer());
 
+        private sealed class Snapshot
+        {
+            public List<OptimizeItem> Items;
+            public List<OptimizeState> States;
+            public List<bool> Backups;
+            public string UserWarning;
+        }
+
         private async Task LoadAsync()
         {
             IsBusy = true;
             NoticeText = null;
+            InfoText = null;
+            SetLoadFailed(false);
             try
             {
                 var engine = Engine;
-                var items = OptimizeCatalog.For(_os);
-                var states = await Task.Run(() => items.Select(engine.Detect).ToList());
+                var os = _os;
+                var preview = _preview;
+                var snapshot = await Task.Run(() =>
+                {
+                    engine.Reload();
+                    var items = OptimizeCatalog.For(os, preview || OptimizeCatalog.EdgeInstalled());
+                    return new Snapshot
+                    {
+                        Items = items,
+                        States = items.Select(engine.Detect).ToList(),
+                        Backups = items.Select(engine.HasBackup).ToList(),
+                        UserWarning = preview ? null : SessionUser.MismatchWarning(),
+                    };
+                });
                 var checkedIds = new HashSet<string>(Items.Where(i => i.IsChecked).Select(i => i.Item.Id));
                 Items.Clear();
-                for (var k = 0; k < items.Count; k++)
+                for (var k = 0; k < snapshot.Items.Count; k++)
                 {
-                    var row = new OptimizeItemViewModel(this, items[k]) { State = states[k] };
-                    row.IsChecked = checkedIds.Contains(items[k].Id);
+                    var item = snapshot.Items[k];
+                    var row = new OptimizeItemViewModel(this, item, item.NoteFor(os)) { State = snapshot.States[k], HasBackup = snapshot.Backups[k] };
+                    row.IsChecked = checkedIds.Contains(item.Id);
                     Items.Add(row);
                 }
+                if (!preview)
+                    UserWarningText = snapshot.UserWarning;
                 BuildCategories();
                 _loaded = true;
                 OnPropertyChanged(nameof(ShowLoading));
+                OnPropertyChanged(nameof(ShowLoadFailed));
                 OnPropertyChanged(nameof(ShowList));
+                var reverted = Items.Count(i => i.WasReverted);
+                if (reverted > 0)
+                    NoticeText = "有 " + reverted + " 项 YCBox 优化过，但现在又变回去了（标着“已被改回”），可能是组策略、系统更新或别的软件改的。";
             }
             catch (Exception ex)
             {
                 NoticeText = "没有读出系统设置：" + ex.Message;
+                if (!_loaded)
+                    SetLoadFailed(true);
             }
             finally
             {
@@ -359,6 +443,13 @@ namespace YCBox.App.ViewModels
             }
             UpdateCounts();
             OnCheckChanged();
+        }
+
+        private void SetLoadFailed(bool failed)
+        {
+            _loadFailed = failed;
+            OnPropertyChanged(nameof(ShowLoading));
+            OnPropertyChanged(nameof(ShowLoadFailed));
         }
 
         private void BuildCategories()
@@ -446,20 +537,29 @@ namespace YCBox.App.ViewModels
             await RunAsync(rows, false);
         }
 
+        private sealed class RunResult
+        {
+            public OptimizeState State;
+            public bool HasBackup;
+            public string Error;
+        }
+
         private async Task RunAsync(IList<OptimizeItemViewModel> rows, bool apply)
         {
             IsBusy = true;
             NoticeText = null;
+            InfoText = null;
             var engine = Engine;
+            var preview = _preview;
             var errors = new List<string>();
             try
             {
                 var results = await Task.Run(() =>
                 {
-                    var list = new List<KeyValuePair<OptimizeState, string>>();
+                    var list = new List<RunResult>();
                     foreach (var row in rows)
                     {
-                        string error = null;
+                        var result = new RunResult();
                         try
                         {
                             if (apply)
@@ -469,18 +569,25 @@ namespace YCBox.App.ViewModels
                         }
                         catch (Exception ex)
                         {
-                            error = row.Title + "：" + ex.Message;
+                            result.Error = row.Title + "：" + ex.Message;
                         }
-                        list.Add(new KeyValuePair<OptimizeState, string>(engine.Detect(row.Item), error));
+                        result.State = engine.Detect(row.Item);
+                        result.HasBackup = engine.HasBackup(row.Item);
+                        // 写了却读出来不是优化值：被锁定或被立刻改回去了
+                        if (apply && result.Error == null && result.State != OptimizeState.Optimized)
+                            result.Error = row.Title + "：写进去了，但读出来还不是优化后的值，可能被组策略或其他软件锁定了";
+                        list.Add(result);
                     }
-                    ShellRefresh.NotifySettingsChanged();
+                    if (!preview)
+                        ShellRefresh.NotifySettingsChanged();
                     return list;
                 });
                 for (var k = 0; k < rows.Count; k++)
                 {
-                    rows[k].State = results[k].Key;
-                    if (results[k].Value != null)
-                        errors.Add(results[k].Value);
+                    rows[k].State = results[k].State;
+                    rows[k].HasBackup = results[k].HasBackup;
+                    if (results[k].Error != null)
+                        errors.Add(results[k].Error);
                     else
                     {
                         rows[k].IsChecked = false;
@@ -529,7 +636,8 @@ namespace YCBox.App.ViewModels
             }
             catch (Exception ex)
             {
-                NoticeText = "没能重启资源管理器：" + ex.Message + "。注销重新登录也一样会生效。";
+                NoticeText = "资源管理器没能自动重新打开：" + ex.Message +
+                             "\n如果桌面和任务栏没有出来：按 Ctrl+Shift+Esc 打开任务管理器，点“运行新任务”，输入 explorer 后回车。";
             }
             finally
             {
@@ -540,12 +648,22 @@ namespace YCBox.App.ViewModels
         // ---- 截图模式 ----
 
         /// <summary>用假注册表和指定的系统版本显示（不碰本机设置）。</summary>
-        internal Task ShowPreviewAsync(IRegistryAccess registry, Version os, string backupFile)
+        internal Task ShowPreviewAsync(IRegistryAccess registry, Version os, string backupFile, string userId)
         {
-            _optimizer = new Optimizer(registry, backupFile);
+            _optimizer = new Optimizer(registry, backupFile, userId);
             _os = os;
+            _preview = true;
             return LoadAsync();
         }
+
+        internal void ShowLoadFailedPreview(string message)
+        {
+            NoticeText = "没有读出系统设置：" + message;
+            SetLoadFailed(true);
+        }
+
+        internal void ShowUserWarningPreview(string process, string session) =>
+            UserWarningText = process == null ? null : SessionUser.MismatchWarning(process, session);
 
         internal void ShowCheckedPreview(params string[] ids)
         {

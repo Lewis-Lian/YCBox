@@ -129,8 +129,10 @@ namespace YCBox.App.Capture
 
             // ---- 系统优化（假注册表，不碰本机设置；按 Win11 显示） ----
             var optimize = vm.Optimize;
-            await optimize.ShowPreviewAsync(SampleRegistry(), new Version(10, 0, 22631), Path.Combine(outDir, "..", "optimize-backup-sample.json"));
-            await Shot("optimize", 1100, 720, () => vm.IsOptimizeTab = true);
+            await Shot("optimize-load-failed", 1100, 720, () => { optimize.ShowLoadFailedPreview("对注册表项的访问被拒绝。"); vm.IsOptimizeTab = true; });
+            var backupFile = Path.Combine(Path.GetTempPath(), "YCBox-capture-optimize-" + Guid.NewGuid().ToString("N") + ".json");
+            await optimize.ShowPreviewAsync(SampleRegistry(backupFile), new Version(10, 0, 22631), backupFile, SampleUser);
+            await Shot("optimize", 1100, 720, () => { });
             await Shot("optimize-min", 860, 540, () => { });
             await Shot("optimize-checked", 1100, 720, () => optimize.SelectRecommendedCommand.Execute(null));
             await Shot("optimize-checked-min", 860, 540, () => { });
@@ -145,6 +147,26 @@ namespace YCBox.App.Capture
             await Shot("optimize-remaining", 1100, 720, () => { optimize.ShowCategoryPreview(null); optimize.FilterIndex = 1; });
             await Shot("optimize-search-empty", 1100, 720, () => { optimize.FilterIndex = 0; optimize.SearchText = "找不到的东西"; });
             optimize.SearchText = null;
+            await Shot("optimize-explorer", 1100, 720, () => { optimize.NoticeText = null; optimize.ShowCategoryPreview(OptimizeCatalog.Explorer); });
+            await Shot("optimize-user-warning", 1100, 720, () =>
+            {
+                optimize.ShowCategoryPreview(OptimizeCatalog.Privacy);
+                optimize.ShowUserWarningPreview(@"DESKTOP-PC\Admin", @"DESKTOP-PC\小明");
+            });
+            await Shot("optimize-user-warning-min", 860, 540, () => { });
+            await Shot("optimize-all-done", 1100, 720, () =>
+            {
+                optimize.ShowUserWarningPreview(null, null);
+                optimize.InfoText = "推荐的项都已经优化好了。";
+            });
+            optimize.InfoText = null;
+            try
+            {
+                File.Delete(backupFile);
+            }
+            catch (IOException)
+            {
+            }
 
             // ---- 空间分析（示例目录树） ----
             var space = vm.Space;
@@ -569,13 +591,21 @@ namespace YCBox.App.Capture
         }
 
         // ---- 系统优化示例数据：几项已经优化、一项只改了一半 ----
-        private static IRegistryAccess SampleRegistry()
+        private const string SampleUser = "S-1-5-21-sample";
+
+        private static IRegistryAccess SampleRegistry(string backupFile)
         {
             var reg = new MemoryRegistryAccess();
             foreach (var id in new[] { "explorer-extensions", "privacy-ad-id", "taskbar-widgets", "perf-game-dvr", "edge-first-run", "system-sticky-keys", "privacy-ceip" })
                 Apply(reg, id);
             var tips = OptimizeCatalog.All.First(i => i.Id == "privacy-tips").Settings[0];
             reg.SetValue(tips.Hive, tips.Path, tips.Name, 0, Microsoft.Win32.RegistryValueKind.DWord);
+
+            // “显示隐藏的文件”：YCBox 优化过，后来又被改回去了
+            var hidden = OptimizeCatalog.All.First(i => i.Id == "explorer-hidden");
+            new Optimizer(reg, backupFile, SampleUser).Apply(hidden);
+            var h = hidden.Settings[0];
+            reg.SetValue(h.Hive, h.Path, h.Name, 2, Microsoft.Win32.RegistryValueKind.DWord);
             return reg;
         }
 

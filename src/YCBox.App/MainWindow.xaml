@@ -2627,6 +2627,30 @@
                 </DockPanel>
             </Border>
 
+            <!-- 普通提示 -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource InfoBar}" Margin="32,0,32,12"
+                    Visibility="{Binding HasInfo, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Ellipse Fill="{StaticResource AccentBrush}" />
+                        <Path Data="M 8,7 V 11.5 M 8,4.6 V 4.8" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Grid>
+                    <TextBlock Text="{Binding InfoText}" TextWrapping="Wrap" LineHeight="20" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
+            <!-- YCBox 不是用登录的账号运行的 -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource WarnBar}" Margin="32,0,32,12"
+                    Visibility="{Binding HasUserWarning, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0">
+                        <Ellipse Fill="{StaticResource WarnBrush}" />
+                        <Path Data="M 8,4.5 V 9 M 8,11.3 V 11.5" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Grid>
+                    <TextBlock Text="{Binding UserWarningText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+                </DockPanel>
+            </Border>
+
             <!-- 生效提示：要重启资源管理器 / 注销 / 重启电脑 -->
             <Border DockPanel.Dock="Top" Style="{StaticResource InfoBar}" Margin="32,0,32,12"
                     Visibility="{Binding ShowEffectBar, Converter={StaticResource BoolToVisibility}}">
@@ -2716,6 +2740,15 @@
                     <TextBlock Style="{StaticResource StateBody}" Text="只读取，不做任何改动。" />
                 </StackPanel>
 
+                <!-- 读取失败 -->
+                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowLoadFailed, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="没有读出系统设置" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="原因见上面的提示。什么都没有改动，可以再试一次。" />
+                    <Button Content="重新读取" Command="{Binding RefreshCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"
+                            Margin="0,18,0,0" MinWidth="96" />
+                </StackPanel>
+
                 <!-- 左边分类，右边优化项 -->
                 <Grid Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
                     <Grid.ColumnDefinitions>
@@ -2783,6 +2816,11 @@
                                                             Visibility="{Binding IsNotOptimized, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Style="{StaticResource TagText}" Text="未优化" Foreground="{StaticResource InkSoftBrush}" />
                                                     </Border>
+                                                    <Border Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
+                                                            Visibility="{Binding WasReverted, Converter={StaticResource BoolToVisibility}}"
+                                                            ToolTip="YCBox 优化过这一项，但现在的设置不一样了，可能是被组策略、系统更新或别的软件改回去的。再点一次“优化”就行，“还原”会改回最早的设置。">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="已被改回" Foreground="{StaticResource WarnBrush}" />
+                                                    </Border>
                                                     <Border Style="{StaticResource Tag}" Background="{StaticResource AccentTintBrush}"
                                                             Visibility="{Binding Recommended, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Style="{StaticResource TagText}" Text="推荐" Foreground="{StaticResource AccentTextBrush}" />
@@ -2793,14 +2831,15 @@
                                                 <TextBlock Text="{Binding Note, StringFormat='注意：{0}'}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource WarnBrush}"
                                                            TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
                                             </StackPanel>
-                                            <Grid Grid.Column="2" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="还原" Command="{Binding RestoreCommand}" Style="{StaticResource SecondaryButton}" MinWidth="64"
+                                                        Visibility="{Binding CanRestore, Converter={StaticResource BoolToVisibility}}"
+                                                        AutomationProperties.Name="{Binding Title, StringFormat='还原 {0}'}" />
                                                 <Button Content="优化" Command="{Binding ApplyCommand}" Style="{StaticResource SecondaryButton}" MinWidth="64"
+                                                        Margin="8,0,0,0"
                                                         Visibility="{Binding CanApply, Converter={StaticResource BoolToVisibility}}"
                                                         AutomationProperties.Name="{Binding Title, StringFormat='优化 {0}'}" />
-                                                <Button Content="还原" Command="{Binding RestoreCommand}" Style="{StaticResource SecondaryButton}" MinWidth="64"
-                                                        Visibility="{Binding IsOptimized, Converter={StaticResource BoolToVisibility}}"
-                                                        AutomationProperties.Name="{Binding Title, StringFormat='还原 {0}'}" />
-                                            </Grid>
+                                            </StackPanel>
                                         </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>

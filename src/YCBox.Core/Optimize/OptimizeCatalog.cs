@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Microsoft.Win32;
 
@@ -16,6 +17,8 @@ namespace YCBox.Core.Optimize
         public static readonly Version Win8 = new Version(6, 2);
         public static readonly Version Win10 = new Version(10, 0);
         public static readonly Version Win11 = new Version(10, 0, 22000);
+        public static readonly Version Win11V22H2 = new Version(10, 0, 22621);
+        public static readonly Version Win11V23H2 = new Version(10, 0, 22631);
 
         public const string Privacy = "隐私与广告";
         public const string Taskbar = "任务栏";
@@ -66,6 +69,23 @@ namespace YCBox.Core.Optimize
             Id = id, Category = category, Title = title, Description = description, Effect = effect, MinVersion = min,
             Recommended = recommended, Settings = settings,
         };
+
+        /// <summary>这一段版本不适用（含 from，不含 to）。</summary>
+        private static OptimizeItem Skip(this OptimizeItem item, Version from, Version to)
+        {
+            item.SkipFrom = from;
+            item.SkipTo = to;
+            return item;
+        }
+
+        /// <summary>只在这一段版本里显示的注意事项。</summary>
+        private static OptimizeItem NoteOnly(this OptimizeItem item, string note, Version from, Version to)
+        {
+            item.Note = note;
+            item.NoteFrom = from;
+            item.NoteTo = to;
+            return item;
+        }
 
         private static OptimizeItem With(this OptimizeItem item, string note = null, Version max = null)
         {
@@ -155,7 +175,9 @@ namespace YCBox.Core.Optimize
                     User(@"Software\Microsoft\Windows\CurrentVersion\Search", "SearchboxTaskbarMode", 1, null)),
                 Item("taskbar-seconds", Taskbar, "时钟显示秒", "任务栏右下角的时间精确到秒。",
                     OptimizeEffect.Explorer, Win10, false,
-                    User(Advanced, "ShowSecondsInSystemClock", 1, null)),
+                    User(Advanced, "ShowSecondsInSystemClock", 1, null))
+                    .Skip(Win11, Win11V22H2)
+                    .NoteOnly("Win11 22H2 要装过 2023 年 4 月以后的累积更新才有效。", Win11V22H2, Win11V23H2),
 
                 // ---- 资源管理器 ----
                 Item("explorer-extensions", Explorer, "显示文件扩展名", "能看出文件是 .exe 还是 .jpg，更容易识破伪装成文档的病毒。",
@@ -262,10 +284,34 @@ namespace YCBox.Core.Optimize
                     OptimizeEffect.Immediate, Win7, false,
                     Machine(EdgePolicy, "HubsSidebarEnabled", 0, null)),
             };
+            foreach (var item in list.Where(i => i.Category == Edge))
+                item.NeedsEdge = true;
             return list;
         }
 
-        /// <summary>适用于这个系统的优化项。</summary>
-        public static List<OptimizeItem> For(Version os) => All.Where(i => i.AppliesTo(os)).ToList();
+        /// <summary>适用于这个系统的优化项；没装 Edge 时不列 Edge 的项。</summary>
+        public static List<OptimizeItem> For(Version os, bool hasEdge = true) =>
+            All.Where(i => i.AppliesTo(os) && (hasEdge || !i.NeedsEdge)).ToList();
+
+        /// <summary>装了 Edge（正式版）没有。</summary>
+        public static bool EdgeInstalled()
+        {
+            foreach (var root in new[]
+                     {
+                         Environment.GetEnvironmentVariable("ProgramFiles(x86)"), Environment.GetEnvironmentVariable("ProgramW6432"),
+                         Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                     })
+            {
+                try
+                {
+                    if (!string.IsNullOrEmpty(root) && File.Exists(Path.Combine(root, "Microsoft", "Edge", "Application", "msedge.exe")))
+                        return true;
+                }
+                catch (Exception)
+                {
+                }
+            }
+            return false;
+        }
     }
 }
