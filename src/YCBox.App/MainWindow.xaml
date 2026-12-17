@@ -300,6 +300,20 @@
                         <TextBlock Style="{StaticResource NavLabel}" Text="软件拦截" />
                     </StackPanel>
                 </RadioButton>
+                <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsRogueTab}"
+                             AutomationProperties.Name="流氓软件" ToolTip="流氓软件" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource NavIcon}" Data="M 7,6 A 3,3 0 0 1 13,6 M 6,8 H 14 V 12 A 4,4 0 0 1 6,12 Z M 10,8 V 16 M 6,10.5 H 3 M 14,10.5 H 17 M 6.3,13.8 L 3.8,15.8 M 13.7,13.8 L 16.2,15.8 M 7.2,6.6 L 5,4.4 M 12.8,6.6 L 15,4.4" />
+                        <TextBlock Style="{StaticResource NavLabel}" Text="流氓软件" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsContextMenuTab}"
+                             AutomationProperties.Name="右键菜单" ToolTip="右键菜单" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource NavIcon}" Data="M 5,3.5 H 15 A 1.5,1.5 0 0 1 16.5,5 V 15 A 1.5,1.5 0 0 1 15,16.5 H 5 A 1.5,1.5 0 0 1 3.5,15 V 5 A 1.5,1.5 0 0 1 5,3.5 Z M 6.5,7 H 13.5 M 6.5,10 H 13.5 M 6.5,13 H 11" />
+                        <TextBlock Style="{StaticResource NavLabel}" Text="右键菜单" />
+                    </StackPanel>
+                </RadioButton>
             </StackPanel>
         </DockPanel>
 
@@ -1892,6 +1906,455 @@
                         </DockPanel>
                     </Border>
                 </Grid>
+            </Grid>
+        </DockPanel>
+
+
+        <!-- ================================================================ -->
+        <!-- ======================= 流氓软件 ================================ -->
+        <!-- ================================================================ -->
+        <DockPanel DataContext="{Binding Rogue}"
+                   Visibility="{Binding DataContext.IsRogueTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+
+            <!-- 标题行 -->
+            <Grid DockPanel.Dock="Top" Margin="32,20,32,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource PageTitle}" Text="{Binding PageTitle}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                            Visibility="{Binding ShowMain, Converter={StaticResource BoolToVisibility}}">
+                    <Button Command="{Binding OpenRecoveryCommand}" Style="{StaticResource SecondaryButton}" ToolTip="查看处理记录，按批次还原">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 3,8 A 5,5 0 1 0 4.5,4.5 M 3,2.5 V 5 H 5.5 M 8,5.5 V 8 L 9.8,9.8" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,8,0" />
+                            <TextBlock Text="恢复中心" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding ScanCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                            Visibility="{Binding ShowIdle, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 13,8 A 5,5 0 1 1 11.5,4.5 M 13,2.5 V 5 H 10.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding ScanButtonText}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Button Grid.Column="1" Command="{Binding CloseRecoveryCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"
+                        Visibility="{Binding ShowRecovery, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="M 10,3.5 L 5.5,8 L 10,12.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,8,0" />
+                        <TextBlock Text="返回扫描结果" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- 底部操作栏 -->
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
+                    Padding="32,12,32,12" Visibility="{Binding ShowFooter, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{Binding SelectedText}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding SelectedDetail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="处理选中项目" Command="{Binding CleanCommand}" Style="{StaticResource PrimaryButtonLarge}" MinWidth="140" />
+                </Grid>
+            </Border>
+
+            <!-- ===== 恢复中心 ===== -->
+            <Grid Margin="32,0,32,20" Visibility="{Binding ShowRecovery, Converter={StaticResource BoolToVisibility}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource InfoBar}" Margin="0,0,0,12">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,-6,0">
+                            <Button Content="打开备份文件夹" Command="{Binding OpenBackupsCommand}" Style="{StaticResource LinkButton}" />
+                            <Button Content="清理旧记录" Command="{Binding CleanupOldCommand}" Style="{StaticResource LinkButton}"
+                                    ToolTip="最近 30 天的记录全部保留，并且始终保留最新 20 个批次" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding RecoveryStatus}" TextWrapping="Wrap" LineHeight="20" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+                <StackPanel Grid.Row="1" Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding NoBatches, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="还没有恢复记录" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="处理流氓软件、修改右键菜单之后，这里会按批次列出备份，可以随时还原。" />
+                </StackPanel>
+                <Grid Grid.Row="1" Visibility="{Binding HasBatches, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="260" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="处理批次" FontWeight="SemiBold" Margin="16,12,16,8" />
+                            <ListBox ItemsSource="{Binding Batches}" SelectedItem="{Binding SelectedBatch}" ItemContainerStyle="{StaticResource CategoryItem}"
+                                     Background="Transparent" BorderThickness="0" Margin="4,0,4,8" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     AutomationProperties.Name="恢复批次">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontFamily="{StaticResource NumberFont}" />
+                                            <TextBlock Text="{Binding Summary}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" Margin="16,10,12,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding BatchHeader}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button Content="删除记录" Command="{Binding DeleteBatchCommand}" Style="{StaticResource LinkButton}" Foreground="{StaticResource WarnBrush}" />
+                                    <Button Content="恢复这个批次" Command="{Binding RestoreBatchCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <ListBox ItemsSource="{Binding SelectedBatch.Results}" ItemContainerStyle="{StaticResource StatementRow}"
+                                     Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     AutomationProperties.Name="批次里的项目">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel ToolTip="{Binding ToolTip}">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" VerticalAlignment="Top">
+                                                <Border.Style>
+                                                    <Style TargetType="Border" BasedOn="{StaticResource Tag}">
+                                                        <Setter Property="Background" Value="{StaticResource NeutralTagBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource WarnBackBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Style="{StaticResource TagText}" Text="{Binding StatusText}" />
+                                            </Border>
+                                            <StackPanel Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <!-- ===== 扫描 ===== -->
+            <Grid Margin="32,0,32,20" Visibility="{Binding ShowMain, Converter={StaticResource BoolToVisibility}}">
+                <!-- 还没扫描 -->
+                <StackPanel Width="480" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowIdle, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="揪出流氓软件塞进来的东西" />
+                    <TextBlock Style="{StaticResource StateBody}"
+                               Text="扫描右键菜单、开机启动、后台服务、计划任务、浏览器插件、文件关联，以及弹窗、捆绑和守护组件。只认得出厂商的才会建议处理，处理前先备份。" />
+                    <Button Content="开始扫描" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButtonLarge}" HorizontalAlignment="Center" Margin="0,20,0,0" MinWidth="140" />
+                    <TextBlock Style="{StaticResource StateBody}" FontSize="12" Margin="0,16,0,0"
+                               Text="识别规则和处理逻辑来自开源项目“流氓软件克星”（RogueCleaner，MIT）。" />
+                </StackPanel>
+
+                <!-- 扫描中 / 处理中 -->
+                <StackPanel Width="480" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="{Binding ProgressTitle}" />
+                    <ProgressBar IsIndeterminate="{Binding ShowProgress, Mode=OneWay}" Margin="0,18,0,0" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="{Binding StageText}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <!-- 没发现 -->
+                <StackPanel Width="480" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowEmpty, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="没有发现流氓软件的痕迹" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="{Binding StatusText}" />
+                </StackPanel>
+
+                <!-- 结果 -->
+                <DockPanel Visibility="{Binding ShowResults, Converter={StaticResource BoolToVisibility}}">
+                    <Border DockPanel.Dock="Top" Style="{StaticResource InfoBar}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding StatusText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Grid DockPanel.Dock="Top" Margin="-4,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ListBox SelectedIndex="{Binding FilterIndex}" ItemContainerStyle="{StaticResource PivotItem}" Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="分类">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBoxItem Content="{Binding AllTabText}" />
+                            <ListBoxItem Content="{Binding StartupTabText}" ToolTip="开机启动、后台服务、计划任务" />
+                            <ListBoxItem Content="{Binding ContextTabText}" ToolTip="右键菜单、此电脑里的入口、文件关联和打开方式" />
+                            <ListBoxItem Content="{Binding DiagnoseTabText}" ToolTip="弹窗、捆绑、守护组件，浏览器插件，没有卸载入口的组件" />
+                        </ListBox>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="勾选可清理" Command="{Binding SelectCleanableCommand}" Style="{StaticResource LinkButton}"
+                                    ToolTip="勾选全部可以清理的项目（“仅提示”和弹出卸载器的项目不会勾选）" />
+                            <Button Content="只选低风险" Command="{Binding SelectLowCommand}" Style="{StaticResource LinkButton}" />
+                            <Button Content="全不选" Command="{Binding SelectNoneCommand}" Style="{StaticResource LinkButton}" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Style="{StaticResource Card}">
+                        <ListBox ItemsSource="{Binding ItemsView}" ItemContainerStyle="{StaticResource StatementRow}"
+                                 Background="Transparent" BorderThickness="0" Margin="0,0,0,2"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                 KeyboardNavigation.TabNavigation="Continue" AutomationProperties.Name="扫描结果">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ToolTip="{Binding ToolTip}" ToolTipService.ShowDuration="30000">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="40" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanCheck}"
+                                                  VerticalAlignment="Top" Margin="0,7,8,0" AutomationProperties.Name="{Binding Title}" />
+                                        <Image Grid.Column="1" Source="{Binding Icon}" Width="28" Height="28" VerticalAlignment="Top" HorizontalAlignment="Left"
+                                               Margin="0,2,0,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                                        <StackPanel Grid.Column="2" Margin="0,0,16,0">
+                                            <DockPanel HorizontalAlignment="Left" LastChildFill="True">
+                                                <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}">
+                                                    <TextBlock Style="{StaticResource TagText}" Text="{Binding LocationText}" Foreground="{StaticResource InkSoftBrush}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                            <TextBlock FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding SoftwareText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ImpactText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ActionShort, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Border Grid.Column="3" VerticalAlignment="Top" Margin="0,3,0,0" MinWidth="52">
+                                            <Border.Style>
+                                                <Style TargetType="Border" BasedOn="{StaticResource Tag}">
+                                                    <Setter Property="Background" Value="{StaticResource NeutralTagBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsHigh}" Value="True">
+                                                            <Setter Property="Background" Value="{StaticResource WarnBackBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsMedium}" Value="True">
+                                                            <Setter Property="Background" Value="{StaticResource AccentTintBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                                            <Setter Property="Background" Value="{StaticResource SuccessBackBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock HorizontalAlignment="Center" Text="{Binding RiskLabel}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TagText}">
+                                                        <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsHigh}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsMedium}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsLow}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                </DockPanel>
+            </Grid>
+        </DockPanel>
+
+        <!-- ================================================================ -->
+        <!-- ======================= 右键菜单 ================================ -->
+        <!-- ================================================================ -->
+        <DockPanel DataContext="{Binding ContextMenu}"
+                   Visibility="{Binding DataContext.IsContextMenuTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+
+            <!-- 标题行 -->
+            <Grid DockPanel.Dock="Top" Margin="32,20,32,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource PageTitle}" Text="右键菜单" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Grid Width="220">
+                        <TextBox x:Name="MenuSearchBox" Height="32" VerticalContentAlignment="Center" Padding="8,0,8,0"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                                 AutomationProperties.Name="搜索右键菜单" />
+                        <TextBlock Text="搜索名称或软件" Foreground="{StaticResource InkSoftBrush}" Margin="11,0,0,0" VerticalAlignment="Center"
+                                   IsHitTestVisible="False" FontSize="13">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=MenuSearchBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <Button Content="恢复中心" Command="{Binding RecoveryCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                            ToolTip="显示/隐藏、删除过的右键菜单都可以在这里还原" />
+                    <Button Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" ToolTip="重新读取右键菜单">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 13,8 A 5,5 0 1 1 11.5,4.5 M 13,2.5 V 5 H 10.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,8,0" />
+                            <TextBlock Text="刷新" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- 分区 -->
+            <ListBox DockPanel.Dock="Top" SelectedIndex="{Binding SectionIndex}" Margin="28,0,32,8"
+                     ItemContainerStyle="{StaticResource PivotItem}" Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="右键菜单分区">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBoxItem Content="第三方菜单" />
+                <ListBoxItem Content="新建 · 发送到 · 打开方式" />
+                <ListBoxItem Content="系统与高级" />
+            </ListBox>
+
+            <!-- 说明 + 状态 -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource InfoBar}" Margin="32,0,32,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding SectionHint}" TextWrapping="Wrap" LineHeight="20" />
+                    <TextBlock FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap">
+                        <Run Text="{Binding SummaryText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding StatusText, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <Border DockPanel.Dock="Top" Style="{StaticResource WarnBar}" Margin="32,0,32,10"
+                    Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+            </Border>
+
+            <Grid Margin="32,0,32,20">
+                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowLoading, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="正在读取右键菜单" />
+                    <ProgressBar IsIndeterminate="{Binding ShowLoading, Mode=OneWay}" Margin="0,18,0,0" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="会逐个识别菜单属于哪个软件，第一次要多等一会儿。只读取，不做改动。" />
+                </StackPanel>
+                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowEmpty, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="{Binding EmptyText}" />
+                </StackPanel>
+                <Border Style="{StaticResource Card}" Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
+                    <ListBox ItemsSource="{Binding ItemsView}" ItemContainerStyle="{StaticResource StatementRow}"
+                             Background="Transparent" BorderThickness="0" Margin="0,0,0,2"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
+                             KeyboardNavigation.TabNavigation="Continue" AutomationProperties.Name="右键菜单清单">
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Margin="16,14,20,8" FontSize="13" FontWeight="SemiBold">
+                                            <Run Text="{Binding Name, Mode=OneWay}" />
+                                            <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat='· {0} 项'}" FontWeight="Normal" Foreground="{StaticResource InkSoftBrush}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Background="Transparent">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="40" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{Binding ToggleName}" Command="{Binding ToggleCommand}" FontWeight="SemiBold" />
+                                            <Separator Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
+                                            <MenuItem Header="删除…" Command="{Binding DeleteCommand}"
+                                                      Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
+                                    <Image Source="{Binding Icon}" Width="24" Height="24" VerticalAlignment="Top" HorizontalAlignment="Left"
+                                           Margin="0,2,0,0" RenderOptions.BitmapScalingMode="HighQuality">
+                                        <Image.Style>
+                                            <Style TargetType="Image">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsOn}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.45" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Image.Style>
+                                    </Image>
+                                    <StackPanel Grid.Column="1" Margin="0,0,16,0" ToolTip="{Binding ToolTip}" ToolTipService.ShowDuration="30000">
+                                        <DockPanel HorizontalAlignment="Left" LastChildFill="True">
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}"
+                                                    Visibility="{Binding ReadOnly, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Style="{StaticResource TagText}" Text="只读" Foreground="{StaticResource InkSoftBrush}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsOn}" Value="False">
+                                                                <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding SoftwareText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding DetailText}" FontSize="12" Margin="0,1,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis"
+                                                   Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Content="删除" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
+                                            VerticalAlignment="Top" Margin="0,0,16,0"
+                                            Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Grid.Column="3" Style="{StaticResource StartupSwitch}" Command="{Binding ToggleCommand}"
+                                            VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,4,0,0"
+                                            AutomationProperties.Name="{Binding ToggleName}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
             </Grid>
         </DockPanel>
 

@@ -69,9 +69,16 @@ namespace YCBox.App.ViewModels
                 Uninstall.UninstallFromElsewhere(app);
             });
             Uninstall.AppsChanged += (_, __) => CertBlock.Invalidate();
+
+            // 右键菜单页的“恢复中心”就是流氓软件页的恢复中心
+            ContextMenu = new ContextMenuViewModel(async () =>
+            {
+                IsRogueTab = true;
+                await Rogue.OpenRecoveryAsync();
+            });
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单。</summary>
         private int _tab;
 
         /// <summary>空间分析页。</summary>
@@ -86,6 +93,12 @@ namespace YCBox.App.ViewModels
         /// <summary>软件拦截页（厂商证书加入“不信任的证书”）。</summary>
         public CertBlockViewModel CertBlock { get; }
 
+        /// <summary>流氓软件页（流氓软件克星）。</summary>
+        public RogueViewModel Rogue { get; } = new RogueViewModel();
+
+        /// <summary>右键菜单页（流氓软件克星的右键菜单管理）。</summary>
+        public ContextMenuViewModel ContextMenu { get; }
+
         /// <summary>检测更新（左侧导航底部 + 内容区顶部的提示条）。</summary>
         public UpdateViewModel Update { get; } = new UpdateViewModel();
 
@@ -99,6 +112,8 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsStartupTab));
             OnPropertyChanged(nameof(IsUninstallTab));
             OnPropertyChanged(nameof(IsCertBlockTab));
+            OnPropertyChanged(nameof(IsRogueTab));
+            OnPropertyChanged(nameof(IsContextMenuTab));
             OnPropertyChanged(nameof(ShowAfterClean));
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
@@ -109,6 +124,8 @@ namespace YCBox.App.ViewModels
                 Uninstall.OnShown();
             if (tab == 4)
                 CertBlock.OnShown();
+            if (tab == 6)
+                ContextMenu.OnShown();
         }
 
         /// <summary>页签：RadioButton 取消选中时会写 false，忽略即可。</summary>
@@ -140,6 +157,18 @@ namespace YCBox.App.ViewModels
         {
             get => _tab == 4;
             set { if (value) SetTab(4); }
+        }
+
+        public bool IsRogueTab
+        {
+            get => _tab == 5;
+            set { if (value) SetTab(5); }
+        }
+
+        public bool IsContextMenuTab
+        {
+            get => _tab == 6;
+            set { if (value) SetTab(6); }
         }
 
         public ObservableCollection<CleanupItemViewModel> Items { get; } = new ObservableCollection<CleanupItemViewModel>();

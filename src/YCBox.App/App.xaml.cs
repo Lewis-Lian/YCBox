@@ -19,6 +19,23 @@ namespace YCBox.App
                 return;
             }
 
+            // YCBox.exe --context-title-probe <CLSID> <类型> <组件> <结果文件>：
+            // 流氓软件克星读取右键扩展的动态命令文字时，会用本程序起一个子进程隔离加载第三方组件（见 ContextMenuTitleProbe）
+            if (e.Args.Length >= 5 && string.Equals(e.Args[0], "--context-title-probe", StringComparison.OrdinalIgnoreCase))
+            {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                var code = 10;
+                try
+                {
+                    code = RogueCleanerV2.ContextCommandTitleProbe.RunChild(e.Args[1], e.Args[2], e.Args[3], e.Args[4]);
+                }
+                catch (Exception)
+                {
+                }
+                Shutdown(code);
+                return;
+            }
+
             // YCBox.exe --apply-update <旧进程号> <程序目录>：由旧版启动的新版，等旧版退出后覆盖安装，再打开新版
             if (e.Args.Length >= 1 && string.Equals(e.Args[0], Core.Update.UpdateInstaller.ApplyArg, StringComparison.OrdinalIgnoreCase))
             {

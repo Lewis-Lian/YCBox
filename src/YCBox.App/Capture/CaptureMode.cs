@@ -238,6 +238,30 @@ namespace YCBox.App.Capture
             await Shot("certblock-empty", 1100, 720, () => certBlock.ShowPreview(vendors, new Dictionary<YCBox.Core.Uninstall.InstalledApp, VendorMatch>(),
                 "没能拦截：腾讯（拒绝访问。）。YCBox 需要以管理员身份运行。", loading: false));
 
+            // ---- 流氓软件 / 右键菜单（示例数据）----
+            var rogue = vm.Rogue;
+            await Shot("rogue-idle", 1100, 720, () => vm.IsRogueTab = true);
+            await Shot("rogue-scanning", 1100, 720, () => rogue.ShowPreview(RoguePhase.Scanning, null, null, "正在扫描：计划任务"));
+            await Shot("rogue", 1100, 720, () => rogue.ShowPreview(RoguePhase.Results, SampleFindings(),
+                "扫描完成，用时 6.4 秒，发现 7 项；2 个受保护的位置读不了。"));
+            await Shot("rogue-min", 860, 540, () => { });
+            await Shot("rogue-startup", 1100, 720, () => rogue.FilterIndex = 1);
+            await Shot("rogue-recovery", 1100, 720, () => { rogue.FilterIndex = 0; rogue.ShowRecoveryPreview(SampleBatches(),
+                "每次清理、右键菜单的显示/隐藏/删除都会生成一个批次。恢复成功的批次会自动删除。"); });
+            await Shot("rogue-recovery-empty", 1100, 720, () => rogue.ShowRecoveryPreview(new List<RogueCleanerV2.CleanupBatch>(),
+                "每次清理、右键菜单的显示/隐藏/删除都会生成一个批次。恢复成功的批次会自动删除。"));
+
+            var menus = vm.ContextMenu;
+            await Shot("contextmenu", 1100, 720, () =>
+            {
+                vm.IsContextMenuTab = true;
+                menus.ShowPreview(MenuSection.ThirdParty, SampleMenus(), "已隐藏 63 项系统自带的菜单。");
+            });
+            await Shot("contextmenu-min", 860, 540, () => { });
+            await Shot("contextmenu-special", 1100, 720, () => menus.ShowPreview(MenuSection.Special, SampleSpecialMenus(), null));
+            await Shot("contextmenu-advanced", 1100, 720, () => menus.ShowPreview(MenuSection.Advanced, SampleAdvancedMenus(), null));
+            await Shot("contextmenu-loading", 1100, 720, () => menus.ShowPreview(MenuSection.ThirdParty, new List<object>(), "正在读取当前用户、所有用户以及 32/64 位的右键菜单…", loading: true));
+
             // ---- 检测更新（示例版本号）----
             var update = vm.Update;
             var release = new YCBox.Core.Update.ReleaseInfo
@@ -259,6 +283,116 @@ namespace YCBox.App.Capture
             await Shot("app-update-latest", 1100, 720, () => update.ShowPreview(UpdatePhase.UpToDate, null));
 
             window.Close();
+        }
+
+        // ---- 流氓软件示例数据 ----
+
+        private static List<RogueCleanerV2.Finding> SampleFindings()
+        {
+            RogueCleanerV2.Finding F(string category, string risk, string vendor, string software, string title, string impact, string action) => new RogueCleanerV2.Finding
+            {
+                Category = category,
+                Risk = risk,
+                Vendor = vendor,
+                SoftwareName = software,
+                SoftwareIcon = RogueCleanerV2.SoftwarePresentationResolver.PlaceholderIcon,
+                UserVisibleName = title,
+                UserImpact = impact,
+                ActionKind = action,
+                Target = new RogueCleanerV2.ActionTarget { Kind = action },
+                TechnicalLocation = @"HKCU\Software\Classes\*\shellex\ContextMenuHandlers\Example",
+                Evidence = "示例数据",
+            };
+            return new List<RogueCleanerV2.Finding>
+            {
+                F("第三方右键插件", "高", "示例网盘", "示例网盘", "普通文件右键：会出现“上传到示例网盘”", "右键任何文件都会出现上传入口", "DisableShellExtension"),
+                F("开机启动", "中", "示例看图", "示例看图", "开机启动：示例看图托盘助手", "开机后会自动启动：示例看图托盘助手", "DeleteRegistryValue"),
+                F("后台服务", "高", "示例安全", "示例安全卫士", "后台服务：示例安全热点推送服务", "开机后在后台常驻，定时弹出资讯窗口", "DisableService"),
+                F("计划任务", "低", "示例输入法", "示例输入法", "计划任务：示例输入法云词库更新", "每天定时运行一次", "DisableScheduledTask"),
+                F("此电脑/资源管理器入口", "中", "示例网盘", "示例网盘", "此电脑里的“示例网盘”图标", "会在“此电脑”和导航栏里显示入口", "DeleteRegistryKey"),
+                F("弹窗/捆绑组件", "高", "示例下载器", "示例下载器", "附带产品：示例浏览器助手", "安装下载器时捆绑安装，会弹出广告", "InvokeUninstaller"),
+                F("默认打开程序", "低", "示例看图", "示例看图", "文件关联：.jpg 用示例看图打开", "双击图片会用示例看图打开", "ReportOnly"),
+            };
+        }
+
+        private static List<RogueCleanerV2.CleanupBatch> SampleBatches()
+        {
+            RogueCleanerV2.CleanupResult R(string title, string vendor, string category, string status) => new RogueCleanerV2.CleanupResult
+            {
+                Title = title, Vendor = vendor, Category = category, Status = status, Message = "示例数据", TechnicalLocation = @"HKCU\Software\Example",
+            };
+            return new List<RogueCleanerV2.CleanupBatch>
+            {
+                new RogueCleanerV2.CleanupBatch
+                {
+                    Id = "20261217-101500", CreatedAt = "2026-12-17 10:15:00", Path = @"C:\Users\示例\AppData\Local\YCBox\流氓软件克星数据\backups\20261217-101500",
+                    Results = new List<RogueCleanerV2.CleanupResult>
+                    {
+                        R("上传到示例网盘", "示例网盘", "第三方右键插件", "Done"),
+                        R("示例看图托盘助手", "示例看图", "开机启动", "Done"),
+                        R("示例安全热点推送服务", "示例安全", "后台服务", "Failed"),
+                    },
+                },
+                new RogueCleanerV2.CleanupBatch
+                {
+                    Id = "20261216-203000", CreatedAt = "2026-12-16 20:30:00", Path = @"C:\Users\示例\AppData\Local\YCBox\流氓软件克星数据\backups\20261216-203000",
+                    Results = new List<RogueCleanerV2.CleanupResult> { R("用示例压缩打开", "示例压缩", "右键菜单显示/隐藏", "Done") },
+                },
+            };
+        }
+
+        private static List<object> SampleMenus()
+        {
+            RogueCleanerV2.ContextMenuEntry M(string scene, string name, string software, bool enabled, bool readOnly = false) => new RogueCleanerV2.ContextMenuEntry
+            {
+                Id = scene + name, Scene = scene, Name = name, RawName = name, Type = "Shell 扩展", Scope = "当前用户 / 64 位", Enabled = enabled,
+                ReadOnly = readOnly, ReadOnlyReason = readOnly ? "没有读取到 CLSID，不能安全启停。" : "", SoftwareName = software,
+                SoftwareIcon = RogueCleanerV2.SoftwarePresentationResolver.PlaceholderIcon, Hive = "HKCU", View = "Registry64", SubKey = @"Software\Classes\*\shellex\ContextMenuHandlers\Example",
+                PresentationResolved = true, IsThirdParty = true,
+            };
+            return new List<object>
+            {
+                M("所有文件", "上传到示例网盘", "示例网盘", true),
+                M("所有文件", "用示例压缩解压到当前文件夹", "示例压缩", true),
+                M("所有文件", "使用示例安全扫描", "示例安全卫士", false),
+                M("文件夹", "示例网盘同步此文件夹", "示例网盘", true),
+                M("文件夹背景", "示例看图：新建相册", "示例看图", true, readOnly: true),
+                M("磁盘", "示例安全：强力粉碎", "示例安全卫士", false),
+            };
+        }
+
+        private static List<object> SampleSpecialMenus()
+        {
+            RogueCleanerV2.SpecialMenuEntry S(string module, string name, string detail, bool enabled) => new RogueCleanerV2.SpecialMenuEntry
+            {
+                Id = module + name, Module = module, Name = name, Detail = detail, Scope = "所有用户", Enabled = enabled, Hive = "HKLM", SubKey = @"Software\Classes\.docx\ShellNew",
+                SoftwareIcon = RogueCleanerV2.SoftwarePresentationResolver.PlaceholderIcon,
+            };
+            return new List<object>
+            {
+                S("ShellNew 新建菜单", ".docx", "Word 文档", true),
+                S("ShellNew 新建菜单", ".pptx", "PowerPoint 演示文稿", true),
+                S("ShellNew 新建菜单", ".wps", "示例办公文字文档", false),
+                S("SendTo 发送到", "示例网盘", @"C:\Program Files\示例网盘\upload.exe", true),
+                S("OpenWith 打开方式", ".jpg → 示例看图", "ExampleViewer.jpg", true),
+                S("GUID 屏蔽", "{0A1B2C3D-0000-0000-0000-000000000000}", "已屏蔽的右键组件", true),
+            };
+        }
+
+        private static List<object> SampleAdvancedMenus()
+        {
+            RogueCleanerV2.AdvancedMenuEntry A(string module, string group, string name, string detail, bool enabled) => new RogueCleanerV2.AdvancedMenuEntry
+            {
+                Id = module + name, Module = module, Group = group, Name = name, Detail = detail, Scope = "当前用户", Enabled = enabled,
+                SoftwareIcon = RogueCleanerV2.SoftwarePresentationResolver.PlaceholderIcon,
+            };
+            return new List<object>
+            {
+                A("WinX 快捷菜单", "Group2", "任务管理器", "%windir%\\system32\\taskmgr.exe", true),
+                A("WinX 快捷菜单", "Group2", "设置", "ms-settings:", true),
+                A("现代 / UWP 菜单", null, "用示例编辑器打开", "示例编辑器（应用商店）", true),
+                A("安全增强菜单", null, "管理员取得所有权", "在文件和文件夹右键加上“管理员取得所有权”", false),
+            };
         }
 
         // ---- 启动项示例数据 ----
