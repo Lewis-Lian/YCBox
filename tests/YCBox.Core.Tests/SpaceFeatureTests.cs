@@ -198,11 +198,13 @@ namespace YCBox.Core.Tests
             {
                 temp.CreateFile(@"a\b.bin", 10);
                 gate.Pause();
-                var task = System.Threading.Tasks.Task.Run(() =>
-                    SpaceScanner.Scan(temp.Path, null, CancellationToken.None, new SpaceScanOptions { Pause = gate, SmallFileThreshold = 0 }));
+                // 独立线程：别的测试（流氓软件扫描）占满线程池时，Task.Run 可能排不上队
+                var task = System.Threading.Tasks.Task.Factory.StartNew(() =>
+                    SpaceScanner.Scan(temp.Path, null, CancellationToken.None, new SpaceScanOptions { Pause = gate, SmallFileThreshold = 0 }),
+                    System.Threading.Tasks.TaskCreationOptions.LongRunning);
                 Assert.False(task.Wait(300));
                 gate.Resume();
-                Assert.True(task.Wait(5000));
+                Assert.True(task.Wait(20000));
                 Assert.Equal(10, task.Result.Root.Size);
             }
         }
