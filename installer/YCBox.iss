@@ -1,4 +1,4 @@
-﻿; YCBox 安装版（Inno Setup 6.3+ / 7）。由 installer/build-installer.ps1 调用，不要直接编译：
+﻿; YCBox 安装版（Inno Setup 7，简体中文是它自带的官方语言）。由 installer/build-installer.ps1 调用，不要直接编译：
 ;   ISCC.exe /DAppVersion=1.2.3 /DSourceDir=<程序目录> /DChineseIsl=<ChineseSimplified.isl> /O<输出目录> YCBox.iss
 ;
 ; 安装版和便携版是同一套程序文件：
