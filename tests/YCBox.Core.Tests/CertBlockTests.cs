@@ -82,6 +82,20 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public void SharedCertificateGoesToMainVendor()
+        {
+            // 名单里“起点”有一张腾讯的证书：腾讯签名的程序要算到腾讯头上，并提示两家共用证书
+            var vendors = CertCatalog.LoadFiles(CatalogDir);
+            var qidian = vendors.Single(v => v.Id == "Qidian");
+            var tencent = vendors.Single(v => v.Id == "Tencent");
+            var shared = qidian.Certificates.First(c => tencent.Certificates.Any(t => t.Identity.Equals(c.Identity)));
+
+            Assert.Same(tencent, VendorMatcher.Match("qq.exe", new X509Certificate2(shared.Certificate), vendors).Vendor);
+            Assert.Contains(tencent, qidian.SharesCertificatesWith);
+            Assert.Contains(qidian, tencent.SharesCertificatesWith);
+        }
+
+        [Fact]
         public void IgnoresOtherSigners()
         {
             var vendors = CertCatalog.LoadFiles(CatalogDir);

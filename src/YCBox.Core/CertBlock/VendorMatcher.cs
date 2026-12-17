@@ -53,16 +53,18 @@ namespace YCBox.Core.CertBlock
         {
             var identity = CertIdentity.Of(signer);
             var subject = CertIdentity.DisplayName(signer);
-            foreach (var vendor in vendors)
-                if (vendor.Certificates.Any(c => c.Identity.Equals(identity)))
-                    return new VendorMatch { Vendor = vendor, SignedFile = file, Signer = subject, SameCertificate = true };
             var normalized = CertIdentity.NormalizeSubject(subject);
+            // 同一张证书 / 同一家公司可能出现在几个厂商名下（“起点”里有腾讯的证书）：归到这家公司证书最多的那个厂商
+            BlockVendor Best(IEnumerable<BlockVendor> candidates) =>
+                candidates.OrderByDescending(v => v.CountSubject(normalized)).ThenByDescending(v => v.Certificates.Count).FirstOrDefault();
+
+            var exact = Best(vendors.Where(v => v.Certificates.Any(c => c.Identity.Equals(identity))));
+            if (exact != null)
+                return new VendorMatch { Vendor = exact, SignedFile = file, Signer = subject, SameCertificate = true };
             if (normalized.Length == 0)
                 return null;
-            foreach (var vendor in vendors)
-                if (vendor.Subjects.Contains(normalized))
-                    return new VendorMatch { Vendor = vendor, SignedFile = file, Signer = subject, SameCertificate = false };
-            return null;
+            var company = Best(vendors.Where(v => v.Subjects.Contains(normalized)));
+            return company == null ? null : new VendorMatch { Vendor = company, SignedFile = file, Signer = subject, SameCertificate = false };
         }
 
         /// <summary>要看签名的文件，按可信程度排序，已去重。</summary>

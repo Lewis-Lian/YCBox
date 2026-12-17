@@ -45,7 +45,10 @@ namespace YCBox.App.ViewModels
         public string ActionText => IsBlocked ? "取消拦截" : "拦截";
 
         public string ToolTipText => Name + "：" + string.Join("、", Vendor.Certificates.Select(c => c.Subject).Distinct().Take(4))
-                                     + "\n已拦截 " + Vendor.BlockedCount + " / " + Vendor.Certificates.Count + " 个证书";
+                                     + "\n已拦截 " + Vendor.BlockedCount + " / " + Vendor.Certificates.Count + " 个证书"
+                                     + (Vendor.SharesCertificatesWith.Count > 0
+                                         ? "\n有证书和“" + string.Join("、", Vendor.SharesCertificatesWith.Select(v => v.Name)) + "”共用，拦截一家会影响另一家"
+                                         : "");
 
         public ICommand ToggleCommand { get; }
 
@@ -276,6 +279,10 @@ namespace YCBox.App.ViewModels
                           "之后用这些证书签名的安装程序、升级程序和需要管理员权限的程序都会被 Windows 拦下。\n" +
                           (mine.Count > 0
                               ? "\n本机这些软件可能没法再升级或修复：" + string.Join("、", mine.Take(5)) + (mine.Count > 5 ? " 等" : "") + "。\n"
+                              : "") +
+                          (row.Vendor.SharesCertificatesWith.Count > 0
+                              ? "\n注意：其中有证书也属于“" + string.Join("、", row.Vendor.SharesCertificatesWith.Select(v => v.Name)) +
+                                "”，用这些证书签名的程序也会一起被拦。\n"
                               : "") +
                           "\n随时可以在这里取消拦截。";
                 if (MessageBox.Show(ask, "拦截厂商", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)

@@ -63,6 +63,15 @@ namespace YCBox.Core.CertBlock
         /// <summary>这些证书的持有者（规范化后），用来认出同一家公司换了新证书签的程序。</summary>
         internal HashSet<string> Subjects { get; }
 
+        /// <summary>
+        /// 和这家共用证书的其他厂商（名单里“起点”有一张腾讯的证书）：拦截这家，那家用同一张证书签名的程序也会被拦。
+        /// </summary>
+        public IReadOnlyList<BlockVendor> SharesCertificatesWith { get; internal set; } = new BlockVendor[0];
+
+        /// <summary>名单里有几张证书的持有者是这个公司（规范化后的名字）。</summary>
+        internal int CountSubject(string normalized) =>
+            Certificates.Count(c => CertIdentity.NormalizeSubject(c.Subject) == normalized);
+
         public int BlockedCount => Certificates.Count(c => c.IsBlocked);
 
         public BlockState State => BlockedCount == 0 ? BlockState.None : BlockedCount == Certificates.Count ? BlockState.All : BlockState.Partial;
@@ -137,6 +146,12 @@ namespace YCBox.Core.CertBlock
                 string name = null;
                 names?.TryGetValue(pair.Key, out name);
                 result.Add(new BlockVendor(pair.Key, string.IsNullOrWhiteSpace(name) ? pair.Key : name, certificates));
+            }
+
+            foreach (var vendor in result)
+            {
+                var mine = new HashSet<CertIdentity>(vendor.Certificates.Select(c => c.Identity));
+                vendor.SharesCertificatesWith = result.Where(o => o != vendor && o.Certificates.Any(c => mine.Contains(c.Identity))).ToList();
             }
             return result;
         }
