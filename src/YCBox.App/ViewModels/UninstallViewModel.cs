@@ -81,7 +81,7 @@ namespace YCBox.App.ViewModels
         /// <summary>第二行：普通软件是“厂商 · 版本 · 只给当前用户”，商店应用是“一句话说明 · 版本”。</summary>
         public string Detail => string.Join(" · ", new[]
         {
-            App.IsStoreApp ? App.Description ?? App.Publisher : App.Publisher,
+            App.IsStoreApp ? App.Description?.TrimEnd('。') ?? App.Publisher : App.Publisher,
             App.Version == null ? null : "版本 " + App.Version,
             App.CurrentUserOnly ? "仅当前用户" : null,
             App.Is32BitOn64 ? "32 位" : null,
@@ -291,7 +291,7 @@ namespace YCBox.App.ViewModels
         }
 
         private static AppCategoryViewModel StoreCategory() =>
-            new AppCategoryViewModel(AppCategory.Store, "Windows 预装应用", true, "只对当前用户卸载，可以在微软商店装回来。");
+            new AppCategoryViewModel(AppCategory.Store, "Windows 应用", true, "只对当前用户卸载，可以在微软商店装回来。");
 
         public ObservableCollection<InstalledAppViewModel> Apps { get; } = new ObservableCollection<InstalledAppViewModel>();
         public ICollectionView AppsView { get; }
@@ -452,7 +452,7 @@ namespace YCBox.App.ViewModels
                 if (_selectedCategory?.Id == AppCategory.Store)
                 {
                     if (_storeLoading)
-                        return "正在读取 Windows 预装应用，稍等几秒。";
+                        return "正在读取 Windows 自带的应用，稍等几秒。";
                     if (_storeError != null)
                         return _storeError;
                 }
@@ -682,7 +682,7 @@ namespace YCBox.App.ViewModels
             catch (Exception ex)
             {
                 found = new List<InstalledApp>();
-                _storeError = "没有读出 Windows 预装应用：" + ex.Message;
+                _storeError = "没有读出 Windows 应用：" + ex.Message;
             }
             if (generation != _iconGeneration)
                 return;
@@ -828,7 +828,7 @@ namespace YCBox.App.ViewModels
             if (desktop > 0)
                 lines.Add("每个软件会打开它自带的卸载程序，请在它的窗口里按提示完成，完成一个再开始下一个。");
             if (store > 0)
-                lines.Add("Windows 预装应用直接卸载，不会弹窗口，只对当前用户。");
+                lines.Add("Windows 自带的应用直接卸载，不会弹窗口，只对当前用户。");
             if (broken > 0)
                 lines.Add("其中 " + broken + " 个的卸载程序已经不在了，只扫描它们留下的残留。");
             var keep = chosen.Where(a => a.App.KeepReason != null).ToList();
