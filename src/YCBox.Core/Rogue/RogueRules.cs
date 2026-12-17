@@ -130,6 +130,49 @@ namespace YCBox.Core.Rogue
         }
 
         /// <summary>随程序发布的规则（副本，改了不影响原表）。</summary>
+        /// <summary>
+        /// 文字（名称、路径、公司名等）里出现了哪个厂商的关键词（只认真正的厂商规则，不认“弹窗/守护”这类行为规则）；没有是 null。
+        /// 4 个字符以内的英文数字关键词要独立出现（“115” 不能匹配 “e1150.dll”）。
+        /// </summary>
+        public static string MatchVendor(params string[] texts)
+        {
+            EnsureLoaded();
+            List<VendorRuleData> rules;
+            lock (Gate)
+                rules = Snapshot();
+            foreach (var rule in rules.Where(r => !r.BehaviorOnly))
+            {
+                foreach (var text in texts)
+                {
+                    if (string.IsNullOrWhiteSpace(text))
+                        continue;
+                    if (rule.Patterns.Any(p => ContainsPattern(text, p)))
+                        return rule.Name;
+                }
+            }
+            return null;
+        }
+
+        internal static bool ContainsPattern(string text, string pattern)
+        {
+            if (string.IsNullOrWhiteSpace(pattern))
+                return false;
+            var shortWord = pattern.Length <= 4 && pattern.All(c => c < 128 && char.IsLetterOrDigit(c));
+            var start = 0;
+            while (true)
+            {
+                var index = text.IndexOf(pattern, start, StringComparison.OrdinalIgnoreCase);
+                if (index < 0)
+                    return false;
+                if (!shortWord)
+                    return true;
+                var end = index + pattern.Length;
+                if ((index == 0 || !char.IsLetterOrDigit(text[index - 1])) && (end >= text.Length || !char.IsLetterOrDigit(text[end])))
+                    return true;
+                start = index + 1;
+            }
+        }
+
         public static List<VendorRuleData> BundledRules() => Bundled.Select(r => new VendorRuleData
         {
             Name = r.Name, Snark = r.Snark, Boost = r.Boost, BehaviorOnly = r.BehaviorOnly,

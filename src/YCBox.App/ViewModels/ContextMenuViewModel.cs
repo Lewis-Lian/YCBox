@@ -12,6 +12,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using RogueCleanerV2;
 using YCBox.App.Infrastructure;
+using YCBox.Core.ShellIcons;
 
 namespace YCBox.App.ViewModels
 {
@@ -26,6 +27,9 @@ namespace YCBox.App.ViewModels
 
         /// <summary>Win+X 菜单、Win11 现代菜单、IE 旧式菜单、安全增强菜单。</summary>
         Advanced,
+
+        /// <summary>外壳图标：软件加到“此电脑”和导航栏里的图标。</summary>
+        Shell,
     }
 
     /// <summary>右键菜单的一项（上游三种条目统一包一层）。</summary>
@@ -52,14 +56,18 @@ namespace YCBox.App.ViewModels
         private ContextMenuEntry Basic => Entry as ContextMenuEntry;
         private SpecialMenuEntry Special => Entry as SpecialMenuEntry;
         private AdvancedMenuEntry Advanced => Entry as AdvancedMenuEntry;
+        private ShellIconEntry Shell => Entry as ShellIconEntry;
 
-        internal string Id => Basic?.Id ?? Special?.Id ?? Advanced?.Id;
+        internal string Id => Basic?.Id ?? Special?.Id ?? Advanced?.Id ?? Shell?.Id;
 
-        public string Name => Basic?.Name ?? Special?.Name ?? Advanced?.Name;
+        public string Name => Basic?.Name ?? Special?.Name ?? Advanced?.Name ?? Shell?.Name;
 
-        public bool Enabled => Basic?.Enabled ?? Special?.Enabled ?? Advanced?.Enabled ?? false;
+        public bool Enabled => Shell != null ? !Shell.IsHidden : Basic?.Enabled ?? Special?.Enabled ?? Advanced?.Enabled ?? false;
 
-        public bool ReadOnly => Basic?.ReadOnly ?? Special?.ReadOnly ?? Advanced?.ReadOnly ?? true;
+        public bool ReadOnly => Shell != null ? false : Basic?.ReadOnly ?? Special?.ReadOnly ?? Advanced?.ReadOnly ?? true;
+
+        /// <summary>外壳图标：注册的程序已经不在了（卸载后留下的）。</summary>
+        public bool IsBroken => Shell != null && Shell.IsBroken && !Shell.IsHidden;
 
         public bool CanToggle => !ReadOnly;
 
@@ -85,6 +93,8 @@ namespace YCBox.App.ViewModels
             {
                 if (Basic != null)
                     return string.IsNullOrWhiteSpace(Basic.Scene) ? "其他位置" : Basic.Scene;
+                if (Shell != null)
+                    return Shell.Place == ShellIconPlace.ThisPC ? "此电脑" : "导航栏（资源管理器左侧）";
                 if (Special != null)
                     return Special.ModuleDisplay;
                 return Advanced.ModuleDisplay + (string.IsNullOrWhiteSpace(Advanced.Group) ? "" : " · " + Advanced.Group);
@@ -95,6 +105,14 @@ namespace YCBox.App.ViewModels
         {
             get
             {
+                if (Shell != null)
+                {
+                    var presentation = _owner.PresentationFor(Shell.Id);
+                    var owner = Shell.Vendor
+                                ?? (presentation != null && presentation.Confidence == "Confirmed" ? presentation.SoftwareName : null)
+                                ?? "来源未确认";
+                    return owner + " · " + Shell.ScopeText;
+                }
                 var software = Basic?.SoftwareName ?? Special?.SoftwareName ?? Advanced?.SoftwareName;
                 if (string.IsNullOrWhiteSpace(software) || software == "正在识别…")
                     software = Basic != null ? "正在识别…" : null;
@@ -111,6 +129,14 @@ namespace YCBox.App.ViewModels
                     return Special.Detail;
                 if (Advanced != null)
                     return Advanced.Detail;
+                if (Shell != null)
+                {
+                    if (Shell.IsHidden)
+                        return "已从" + (Shell.Place == ShellIconPlace.ThisPC ? "此电脑" : "导航栏") + "移除，备份在 YCBox 里，打开开关就能恢复";
+                    if (Shell.IsBroken)
+                        return "程序已经不在了，这是卸载后留下的图标";
+                    return Shell.TargetFolder ?? Shell.ComponentPath;
+                }
                 return null;
             }
         }
@@ -136,6 +162,22 @@ namespace YCBox.App.ViewModels
             {
                 var text = new StringBuilder();
                 text.AppendLine(Name);
+                if (Shell != null)
+                {
+                    text.AppendLine("出现在：" + GroupName + "（" + Shell.ScopeText + "）");
+                    if (Shell.Vendor != null)
+                        text.AppendLine("厂商：" + Shell.Vendor + "（按流氓软件克星的厂商规则识别）");
+                    if (!string.IsNullOrWhiteSpace(Shell.ComponentPath))
+                        text.AppendLine("组件：" + Shell.ComponentPath);
+                    if (!string.IsNullOrWhiteSpace(Shell.TargetFolder))
+                        text.AppendLine("指向文件夹：" + Shell.TargetFolder);
+                    text.AppendLine("组件编号：" + Shell.Clsid);
+                    text.AppendLine("位置：" + Shell.Location);
+                    text.Append(Shell.IsHidden
+                        ? "当前已移除，打开开关按备份恢复。"
+                        : "关掉开关会先备份再移除，只是不再显示这个图标，不会卸载软件，也不会动网盘里的文件。\n软件更新或重新登录后可能会把图标再加回来。");
+                    return text.ToString();
+                }
                 if (Basic != null)
                 {
                     if (!string.IsNullOrWhiteSpace(Basic.NameReadStatus))
@@ -170,13 +212,15 @@ namespace YCBox.App.ViewModels
             }
         }
 
-        internal System.Drawing.Image SoftwareIcon => Basic?.SoftwareIcon ?? Special?.SoftwareIcon ?? Advanced?.SoftwareIcon;
+        internal System.Drawing.Image SoftwareIcon => Basic?.SoftwareIcon ?? Special?.SoftwareIcon ?? Advanced?.SoftwareIcon
+                                                       ?? (Shell != null ? _owner.PresentationFor(Shell.Id)?.Icon ?? SoftwarePresentationResolver.PlaceholderIcon : null);
 
         internal void RefreshPresentation()
         {
             Icon = RogueStore.ToImageSource(SoftwareIcon);
             OnPropertyChanged(nameof(Name));
             OnPropertyChanged(nameof(SoftwareText));
+            OnPropertyChanged(nameof(DetailText));
             OnPropertyChanged(nameof(ToolTip));
         }
     }
@@ -221,6 +265,7 @@ namespace YCBox.App.ViewModels
                 await LoadAsync(_section);
             };
             RecoveryCommand = new AsyncCommand(() => _openRecovery(), () => !IsBusy);
+            RestartExplorerCommand = new RelayCommand(_ => RestartExplorer(), _ => !IsBusy);
         }
 
         public ObservableCollection<MenuItemViewModel> Items { get; } = new ObservableCollection<MenuItemViewModel>();
@@ -230,6 +275,7 @@ namespace YCBox.App.ViewModels
         public RogueRulesViewModel Rules => RogueRulesViewModel.Shared;
 
         public ICommand RefreshCommand { get; }
+        public ICommand RestartExplorerCommand { get; }
         public ICommand RecoveryCommand { get; }
 
         public bool IsBusy => _loading || _working;
@@ -238,7 +284,9 @@ namespace YCBox.App.ViewModels
         public bool ShowEmpty => !_loading && Items.Count == 0 && _loaded.Contains(_section);
 
         public string EmptyText =>
-            _section == MenuSection.ThirdParty ? "没有发现第三方软件加的右键菜单。" : "这个分区没有项目。";
+            _section == MenuSection.ThirdParty ? "没有发现第三方软件加的右键菜单。"
+            : _section == MenuSection.Shell ? "“此电脑”和导航栏里没有第三方软件加的图标。"
+            : "这个分区没有项目。";
 
         // ---- 分区 ----
 
@@ -248,7 +296,7 @@ namespace YCBox.App.ViewModels
             get => (int)_section;
             set
             {
-                if (value >= 0 && value <= 2)
+                if (value >= 0 && value <= 3)
                     SetSection((MenuSection)value);
             }
         }
@@ -256,6 +304,7 @@ namespace YCBox.App.ViewModels
         public bool IsThirdPartySection { get => _section == MenuSection.ThirdParty; set { if (value) SetSection(MenuSection.ThirdParty); } }
         public bool IsSpecialSection { get => _section == MenuSection.Special; set { if (value) SetSection(MenuSection.Special); } }
         public bool IsAdvancedSection { get => _section == MenuSection.Advanced; set { if (value) SetSection(MenuSection.Advanced); } }
+        public bool IsShellSection => _section == MenuSection.Shell;
 
         public string SectionHint
         {
@@ -265,6 +314,8 @@ namespace YCBox.App.ViewModels
                 {
                     case MenuSection.Special:
                         return "右键“新建”里的文件类型、“发送到”里的目标、“打开方式”里的程序，以及被屏蔽的右键组件。";
+                    case MenuSection.Shell:
+                        return "软件加到“此电脑”和资源管理器左侧导航栏里的图标（网盘、云文档等）。Windows 自带的不显示。关掉开关会先备份再移除，不会卸载软件，也不会动网盘里的文件。";
                     case MenuSection.Advanced:
                         return "Win+X 菜单、Windows 11 的新式右键菜单、IE 旧式菜单，以及可以一键加上的实用菜单（如“管理员取得所有权”）。";
                     default:
@@ -281,6 +332,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsThirdPartySection));
             OnPropertyChanged(nameof(IsSpecialSection));
             OnPropertyChanged(nameof(IsAdvancedSection));
+            OnPropertyChanged(nameof(IsShellSection));
             OnPropertyChanged(nameof(SectionIndex));
             OnPropertyChanged(nameof(SectionHint));
             OnPropertyChanged(nameof(EmptyText));
@@ -443,7 +495,9 @@ namespace YCBox.App.ViewModels
                         if (section == _section)
                             Items.Add(row);
                     }
-                    StatusText = warnings > 0 ? warnings + " 个受保护的位置读不了。" : null;
+                    StatusText = section == MenuSection.Shell
+                        ? "已隐藏 " + _shellSystemCount + " 个 Windows 自带的图标（不能处理）。"
+                        : warnings > 0 ? warnings + " 个受保护的位置读不了。" : null;
                     // 图标在后台补上
                     var dispatcher = Application.Current.Dispatcher;
                     var list = rows.ToList();
@@ -475,11 +529,17 @@ namespace YCBox.App.ViewModels
             }
         }
 
-        private static (List<object> Entries, int Warnings) Enumerate(DataStore store, MenuSection section)
+        private (List<object> Entries, int Warnings) Enumerate(DataStore store, MenuSection section)
         {
             YCBox.Core.Rogue.RogueRules.EnsureLoaded();
             switch (section)
             {
+                case MenuSection.Shell:
+                {
+                    var icons = new ShellIconService().Enumerate(out var system);
+                    _shellSystemCount = system;
+                    return (icons.Cast<object>().ToList(), 0);
+                }
                 case MenuSection.Special:
                 {
                     var inventory = new SpecialMenuInventoryService(store).Enumerate();
@@ -498,6 +558,45 @@ namespace YCBox.App.ViewModels
             }
         }
 
+        /// <summary>导航栏的图标要重启资源管理器才会更新（任务栏和打开的文件夹窗口会闪一下）。</summary>
+        private void RestartExplorer()
+        {
+            if (MessageBox.Show("重启资源管理器？\n\n任务栏和打开的文件夹窗口会关掉再重新出现，正在复制的文件会中断。", "重启资源管理器",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return;
+            try
+            {
+                foreach (var process in System.Diagnostics.Process.GetProcessesByName("explorer"))
+                {
+                    using (process)
+                    {
+                        try
+                        {
+                            process.Kill();
+                            process.WaitForExit(5000);
+                        }
+                        catch (Exception)
+                        {
+                        }
+                    }
+                }
+                // Windows 一般会自己把资源管理器拉起来；没拉起来就手动启动
+                System.Threading.Thread.Sleep(1500);
+                if (System.Diagnostics.Process.GetProcessesByName("explorer").Length == 0)
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true });
+                StatusText = "资源管理器已重启。";
+            }
+            catch (Exception ex)
+            {
+                NoticeText = "没能重启资源管理器：" + ex.Message;
+            }
+        }
+
+        internal SoftwarePresentation PresentationFor(string id) =>
+            id != null && _presentations.TryGetValue(id, out var presentation) ? presentation : null;
+
+        private int _shellSystemCount;
+
         private void ApplyPresentation(object entry)
         {
             try
@@ -513,6 +612,16 @@ namespace YCBox.App.ViewModels
                     case AdvancedMenuEntry advanced:
                         advanced.ApplyPresentation(_presentations.GetOrAdd(advanced.Id, _ => SoftwarePresentationResolver.Resolve(advanced.PresentationEvidence())));
                         break;
+                    case ShellIconEntry shell:
+                        _presentations.GetOrAdd(shell.Id, _ => SoftwarePresentationResolver.Resolve(new SoftwarePresentationEvidence
+                        {
+                            DeclaredName = shell.Name,
+                            IconValue = shell.IconValue,
+                            FilePath = shell.ComponentPath,
+                            Clsid = shell.Clsid,
+                            TechnicalLocation = shell.Location,
+                        }));
+                        break;
                 }
             }
             catch (Exception)
@@ -525,6 +634,21 @@ namespace YCBox.App.ViewModels
         internal async Task ToggleAsync(MenuItemViewModel row)
         {
             var enable = !row.Enabled;
+            if (row.Entry is ShellIconEntry shell)
+            {
+                await MutateAsync(row, store =>
+                {
+                    var service = new ShellIconService();
+                    if (enable)
+                        service.Restore(shell);
+                    else
+                        service.Hide(shell);
+                    return null;
+                }, (enable ? "已恢复：" : "已移除：") + row.Name + "。" + (shell.Place == ShellIconPlace.NavigationPane
+                    ? "导航栏没变的话，点“重启资源管理器”。"
+                    : "此电脑窗口按 F5 刷新就能看到。"));
+                return;
+            }
             await MutateAsync(row, store =>
             {
                 switch (row.Entry)
@@ -569,7 +693,8 @@ namespace YCBox.App.ViewModels
             }
             catch (Exception ex)
             {
-                Logger.Error("修改右键菜单失败", ex);
+                if (!(ex is InvalidOperationException))
+                    Logger.Error("修改右键菜单失败", ex);
                 NoticeText = "没有成功：" + ex.Message;
             }
             finally
@@ -597,6 +722,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsThirdPartySection));
             OnPropertyChanged(nameof(IsSpecialSection));
             OnPropertyChanged(nameof(IsAdvancedSection));
+            OnPropertyChanged(nameof(IsShellSection));
             OnPropertyChanged(nameof(SectionIndex));
             OnPropertyChanged(nameof(SectionHint));
             OnPropertyChanged(nameof(EmptyText));

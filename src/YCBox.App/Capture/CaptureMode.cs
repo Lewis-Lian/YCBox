@@ -264,6 +264,9 @@ namespace YCBox.App.Capture
             await Shot("contextmenu-min", 860, 540, () => { });
             await Shot("contextmenu-special", 1100, 720, () => menus.ShowPreview(MenuSection.Special, SampleSpecialMenus(), null));
             await Shot("contextmenu-advanced", 1100, 720, () => menus.ShowPreview(MenuSection.Advanced, SampleAdvancedMenus(), null));
+            await Shot("contextmenu-shell", 1100, 720, () => menus.ShowPreview(MenuSection.Shell, SampleShellIcons(), "已隐藏 9 个 Windows 自带的图标（不能处理）。"));
+            await Shot("contextmenu-shell-min", 860, 540, () => { });
+
             var rules = RogueRulesViewModel.Shared;
             var updated = new YCBox.Core.Rogue.RogueRuleSource
             {
@@ -398,6 +401,27 @@ namespace YCBox.App.Capture
                 S("SendTo 发送到", "示例网盘", @"C:\Program Files\示例网盘\upload.exe", true),
                 S("OpenWith 打开方式", ".jpg → 示例看图", "ExampleViewer.jpg", true),
                 S("GUID 屏蔽", "{0A1B2C3D-0000-0000-0000-000000000000}", "已屏蔽的右键组件", true),
+            };
+        }
+
+        private static List<object> SampleShellIcons()
+        {
+            YCBox.Core.ShellIcons.ShellIconEntry E(YCBox.Core.ShellIcons.ShellIconPlace place, string hive, string name, string vendor, string path,
+                string folder = null, bool broken = false, bool hidden = false) => new YCBox.Core.ShellIcons.ShellIconEntry
+            {
+                Place = place, Hive = hive, View = "64", Clsid = "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}", Name = name, Vendor = vendor,
+                ComponentPath = path, TargetFolder = folder, IsBroken = broken, IsHidden = hidden,
+            };
+            var thisPc = YCBox.Core.ShellIcons.ShellIconPlace.ThisPC;
+            var nav = YCBox.Core.ShellIcons.ShellIconPlace.NavigationPane;
+            return new List<object>
+            {
+                E(thisPc, "HKCU", "示例网盘", "示例网盘", @"C:\Program Files\示例网盘\YunShellExt64.dll"),
+                E(thisPc, "HKLM", "示例云文档", "示例办公", @"C:\Program Files (x86)\示例办公\office6\kcloudfiles.dll"),
+                E(thisPc, "HKCU", "示例手机助手", null, @"C:\Program Files\示例手机助手\PhoneShell.dll", broken: true),
+                E(thisPc, "HKCU", "示例影音库", "示例影音", null, hidden: true),
+                E(nav, "HKCU", "示例网盘同步空间", "示例网盘", @"C:\Windows\System32\shell32.dll", folder: @"D:\示例网盘\同步空间"),
+                E(nav, "HKCU", "示例云盘", null, @"C:\Windows\System32\shell32.dll", folder: @"D:\示例云盘"),
             };
         }
 

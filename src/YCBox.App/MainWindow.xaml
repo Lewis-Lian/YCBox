@@ -2288,6 +2288,7 @@
                 <ListBoxItem Content="第三方菜单" />
                 <ListBoxItem Content="新建 · 发送到 · 打开方式" />
                 <ListBoxItem Content="系统与高级" />
+                <ListBoxItem Content="外壳图标" ToolTip="软件加到“此电脑”和资源管理器左侧导航栏里的图标" />
             </ListBox>
 
             <!-- 规则更新的结果（和流氓软件页共用） -->
@@ -2324,8 +2325,13 @@
             <Border DockPanel.Dock="Top" Style="{StaticResource InfoBar}" Margin="32,0,32,10">
                 <DockPanel>
                 <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,-6,0">
-                    <Button Content="更新规则" Command="{Binding Rules.UpdateCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Right"
-                            ToolTip="从流氓软件克星获取最新的厂商识别规则，用来判断右键菜单是不是第三方软件加的" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="重启资源管理器" Command="{Binding RestartExplorerCommand}" Style="{StaticResource LinkButton}"
+                                ToolTip="导航栏里的图标要重启资源管理器才会更新"
+                                Visibility="{Binding IsShellSection, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="更新规则" Command="{Binding Rules.UpdateCommand}" Style="{StaticResource LinkButton}"
+                                ToolTip="从流氓软件克星获取最新的厂商识别规则，用来判断右键菜单和外壳图标是哪个软件加的" />
+                    </StackPanel>
                     <TextBlock Text="{Binding Rules.SourceText}" ToolTip="{Binding Rules.SourceToolTip}" FontSize="12" Foreground="{StaticResource InkSoftBrush}"
                                HorizontalAlignment="Right" Margin="0,0,6,0" />
                 </StackPanel>
@@ -2406,6 +2412,10 @@
                                             <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}"
                                                     Visibility="{Binding ReadOnly, Converter={StaticResource BoolToVisibility}}">
                                                 <TextBlock Style="{StaticResource TagText}" Text="只读" Foreground="{StaticResource InkSoftBrush}" />
+                                            </Border>
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
+                                                    Visibility="{Binding IsBroken, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Style="{StaticResource TagText}" Text="已失效" Foreground="{StaticResource WarnBrush}" />
                                             </Border>
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
                                                 <TextBlock.Style>
