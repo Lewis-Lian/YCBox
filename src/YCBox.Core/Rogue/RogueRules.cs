@@ -153,6 +153,8 @@ namespace YCBox.Core.Rogue
             return null;
         }
 
+        private static bool IsAsciiWordChar(char c) => c < 128 && char.IsLetterOrDigit(c);
+
         internal static bool ContainsPattern(string text, string pattern)
         {
             if (string.IsNullOrWhiteSpace(pattern))
@@ -167,7 +169,8 @@ namespace YCBox.Core.Rogue
                 if (!shortWord)
                     return true;
                 var end = index + pattern.Length;
-                if ((index == 0 || !char.IsLetterOrDigit(text[index - 1])) && (end >= text.Length || !char.IsLetterOrDigit(text[end])))
+                // 边界只看英文字母和数字：“115网盘”里的 115 算独立出现
+                if ((index == 0 || !IsAsciiWordChar(text[index - 1])) && (end >= text.Length || !IsAsciiWordChar(text[end])))
                     return true;
                 start = index + 1;
             }
