@@ -502,7 +502,7 @@ namespace YCBox.App.ViewModels
                       (uninstallers > 0 ? "其中 " + uninstallers + " 项会打开这个附带产品自己的卸载器，由你在卸载器里确认；不会卸载主程序。\n\n" : "") +
                       "会先备份、再处理、最后复核并重新扫描。处理后可以在“恢复中心”还原。继续吗？";
             LastCleanedCount = -1;
-            if (MessageBox.Show(ask, "确认处理", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("处理 " + selected.Count + " 项", ask, "处理", kind: high > 0 ? DialogKind.Warning : DialogKind.Question))
                 return;
 
             Phase = RoguePhase.Cleaning;
@@ -531,7 +531,7 @@ namespace YCBox.App.ViewModels
             {
                 Logger.Error("清理失败", ex);
                 StatusText = "处理失败：" + ex.Message;
-                MessageBox.Show(ex.Message, "处理失败", MessageBoxButton.OK, MessageBoxImage.Error);
+                _ = Dialog.AlertAsync("处理失败", ex.Message, DialogKind.Error);
             }
             Phase = RoguePhase.Results;
         }
@@ -637,8 +637,8 @@ namespace YCBox.App.ViewModels
             var batch = SelectedBatch?.Batch;
             if (batch == null)
                 return;
-            if (MessageBox.Show("恢复这个批次（" + SelectedBatch.Title + "）？\n\n会导入备份的注册表、把隔离的文件移回原处，并还原服务和计划任务的状态。",
-                    "确认恢复", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("恢复这个批次", "会导入备份的注册表、把隔离的文件移回原处，并还原服务和计划任务的状态。", "恢复",
+                    detail: SelectedBatch.Title))
                 return;
             var store = RogueStore.Store;
             var result = await Task.Run(() =>
@@ -665,8 +665,8 @@ namespace YCBox.App.ViewModels
                 return;
             var store = RogueStore.Store;
             var size = await Task.Run(() => new CleanerEngine(store).GetBatchStorageBytes(batch));
-            if (MessageBox.Show("永久删除这个恢复批次（" + SelectedBatch.Title + "，占用 " + FormatBytes(size) + "）？\n\n删除后不能再用它恢复。",
-                    "删除恢复记录", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("删除恢复记录", "永久删除这个恢复批次？删除后不能再用它恢复。", "删除", kind: DialogKind.Warning, danger: true,
+                    detail: SelectedBatch.Title + "，占用 " + FormatBytes(size)))
                 return;
             await Task.Run(() => new CleanerEngine(store).DeleteBatchRecord(batch));
             await ReloadBatchesAsync(null);
@@ -688,8 +688,8 @@ namespace YCBox.App.ViewModels
                 RecoveryStatus = "没有需要清理的旧记录：最近 30 天的记录全部保留，并且始终保留最新 20 个批次。";
                 return;
             }
-            if (MessageBox.Show("永久删除 " + candidates.Count + " 个旧恢复批次，释放 " + FormatBytes(bytes) + "？\n\n最近 30 天的记录全部保留，并且始终保留最新 20 个批次。",
-                    "清理旧记录", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("清理旧记录", "永久删除 " + candidates.Count + " 个旧恢复批次，释放 " + FormatBytes(bytes) + "？\n\n最近 30 天的记录全部保留，并且始终保留最新 20 个批次。",
+                    "删除", kind: DialogKind.Warning, danger: true))
                 return;
             var failed = await Task.Run(() =>
             {

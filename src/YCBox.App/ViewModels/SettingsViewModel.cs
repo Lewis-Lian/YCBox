@@ -307,7 +307,7 @@ namespace YCBox.App.ViewModels
         internal async Task ClearAsync(DataFolderViewModel row)
         {
             var text = "清除“" + row.Title + "”（" + row.SizeText + "）？" + (row.Folder.ClearWarning != null ? "\n\n" + row.Folder.ClearWarning : "");
-            if (MessageBox.Show(text, "清除数据", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("清除数据", text, "清除", kind: DialogKind.Warning, danger: true))
                 return;
             _dataBusy = true;
             CommandManager.InvalidateRequerySuggested();

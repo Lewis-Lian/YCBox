@@ -352,10 +352,10 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(ShowGroupEmpty));
         }
 
-        internal void Toggle(StartupItemViewModel vm)
+        internal async void Toggle(StartupItemViewModel vm)
         {
             var enable = !vm.IsOn;
-            if (!enable && !Confirm(vm))
+            if (!enable && !await Confirm(vm))
                 return;
             NoticeText = null;
             try
@@ -369,8 +369,7 @@ namespace YCBox.App.ViewModels
                     var ask = ex.Message + "\n\n" +
                               "原账户已经不在，这个任务现在其实运行不了。可以把它的运行账户改成你当前的账户，再" + (enable ? "启用" : "禁用") + "它。\n" +
                               (enable ? "启用后它会以你的账户运行。" : "禁用后它不会运行；以后重新启用，会以你的账户运行。") + "\n\n要这样做吗？";
-                    if (MessageBox.Show(ask, (enable ? "启用" : "禁用") + "计划任务", MessageBoxButton.YesNo, MessageBoxImage.Question,
-                            MessageBoxResult.No) != MessageBoxResult.Yes)
+                    if (!await Dialog.ConfirmAsync((enable ? "启用" : "禁用") + "计划任务", ask, "改成我的账户"))
                     {
                         StatusText = "“" + vm.Name + "”没有改动。";
                         return;
@@ -388,23 +387,21 @@ namespace YCBox.App.ViewModels
         }
 
         /// <summary>建议保留的项目和服务在禁用前多问一句。</summary>
-        private static bool Confirm(StartupItemViewModel vm)
+        private static Task<bool> Confirm(StartupItemViewModel vm)
         {
-            string message = null;
             if (vm.HasKeep)
-                message = "“" + vm.Name + "”是" + vm.KeepAdvice.TrimEnd('。') + "。\n\n仍要禁用吗？";
-            else if (vm.Item.Kind == StartupKind.Service)
-                message = "“" + vm.Name + "”会改为手动启动：开机时不再自动运行，用到它的软件仍然可以启动它。\n\n个别软件（如虚拟机、显卡面板）可能需要手动打开一次才能正常工作。确定吗？";
-            if (message == null)
-                return true;
-            return MessageBox.Show(message, "禁用启动项", MessageBoxButton.YesNo, vm.HasKeep ? MessageBoxImage.Warning : MessageBoxImage.Question,
-                MessageBoxResult.No) == MessageBoxResult.Yes;
+                return Dialog.ConfirmAsync("禁用“" + vm.Name + "”", "这一项建议保留，禁用后相关功能可能不正常。仍要禁用吗？", "禁用",
+                    kind: DialogKind.Warning, danger: true, detail: vm.KeepAdvice);
+            if (vm.Item.Kind == StartupKind.Service)
+                return Dialog.ConfirmAsync("禁用“" + vm.Name + "”",
+                    "这个服务会改为手动启动：开机时不再自动运行，用到它的软件仍然可以启动它。\n\n个别软件（如虚拟机、显卡面板）可能需要手动打开一次才能正常工作。", "禁用");
+            return Task.FromResult(true);
         }
 
-        internal void Delete(StartupItemViewModel vm)
+        internal async void Delete(StartupItemViewModel vm)
         {
-            var message = "删除失效的启动项“" + vm.Name + "”？\n\n它要运行的程序已经不存在了：\n" + vm.Item.FilePath + "\n\n这条记录留着没有用，删除后不能恢复。";
-            if (MessageBox.Show(message, "删除启动项", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("删除失效的启动项", "“" + vm.Name + "”要运行的程序已经不存在了，这条记录留着没有用。删除后不能恢复。", "删除",
+                    kind: DialogKind.Warning, danger: true, detail: vm.Item.FilePath))
                 return;
             NoticeText = null;
             try

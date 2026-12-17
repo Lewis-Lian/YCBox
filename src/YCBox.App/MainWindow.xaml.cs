@@ -449,6 +449,27 @@ namespace YCBox.App
             }
         }
 
+        // 通用对话框：打开时焦点放到默认按钮（危险操作默认“取消”），Esc 取消
+        private void DialogLayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!(bool)e.NewValue)
+                return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var d = Infrastructure.Dialog.Current;
+                (d.IsDanger ? DialogSafeButton : DialogPrimaryButton).Focus();
+            }), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void DialogLayer_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                Infrastructure.Dialog.Current.Escape();
+                e.Handled = true;
+            }
+        }
+
         // 快速优化对话框：打开时焦点放进对话框，Esc 关闭（正在扫描、清理时不关）
         private void QuickLayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {

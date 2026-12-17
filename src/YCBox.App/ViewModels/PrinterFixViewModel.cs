@@ -194,8 +194,7 @@ namespace YCBox.App.ViewModels
                 ask += "\n\n注意：\n" + string.Join("\n", risky.Select(i => "· " + i.Risk)) +
                        "\n\n改之前会记下原来的设置，之后可以点“还原”改回去。";
             ask += "\n\n打印服务会重启一下，正在打印的任务会中断。";
-            if (MessageBox.Show(ask, "打印修复", MessageBoxButton.YesNo, risky.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question,
-                    MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("打印修复", ask, "修复", kind: risky.Count > 0 ? DialogKind.Warning : DialogKind.Question))
                 return;
 
             SetBusy(true);
@@ -227,8 +226,7 @@ namespace YCBox.App.ViewModels
 
         private async Task RestoreAsync()
         {
-            if (MessageBox.Show("把 YCBox 改过的打印设置全部改回原来的值吗？打印服务会重启一下。", "还原打印设置",
-                    MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("还原打印设置", "把 YCBox 改过的打印设置全部改回原来的值吗？打印服务会重启一下。", "还原"))
                 return;
             SetBusy(true);
             try

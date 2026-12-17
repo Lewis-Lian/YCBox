@@ -2,6 +2,8 @@ using System;
 using System.Windows;
 using System.Windows.Threading;
 
+using YCBox.App.Infrastructure;
+
 namespace YCBox.App
 {
     public partial class App : Application
@@ -58,6 +60,7 @@ namespace YCBox.App
             var main = (ViewModels.MainViewModel)MainWindow.DataContext;
             main.OpenPage(Infrastructure.Settings.Current.StartPage);
             MainWindow.Show();
+            Infrastructure.Dialog.HostReady = true;
             main.Update.StartAutoCheck();
             main.Settings.StartAutoRulesUpdate();
         }
@@ -71,7 +74,8 @@ namespace YCBox.App
                 e.Handled = true;
                 return;
             }
-            MessageBox.Show("程序发生错误：\n" + e.Exception.Message, "YCBox", MessageBoxButton.OK, MessageBoxImage.Error);
+            _ = Infrastructure.Dialog.AlertAsync("程序发生错误", "这一步没有完成，可以再试一次；如果反复出现，请把下面的内容反馈给我们。",
+                Infrastructure.DialogKind.Error, e.Exception.Message);
             e.Handled = true;
         }
     }

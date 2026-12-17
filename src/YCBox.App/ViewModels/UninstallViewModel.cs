@@ -774,7 +774,7 @@ namespace YCBox.App.ViewModels
         // ---- 卸载 ----
 
         /// <summary>行上的“卸载”按钮：确认后作为只有一个软件的队列运行。</summary>
-        internal void Uninstall(InstalledAppViewModel vm)
+        internal async void Uninstall(InstalledAppViewModel vm)
         {
             NoticeText = null;
             string title, message;
@@ -797,15 +797,14 @@ namespace YCBox.App.ViewModels
                           "YCBox 会运行这个软件自带的卸载程序，请在它的窗口里按提示完成。\n" +
                           "卸载程序关闭后，YCBox 会扫描它留下的文件夹、注册表和快捷方式。";
             }
-            var safeDefault = vm.IsBroken ? MessageBoxResult.Yes : MessageBoxResult.No;
-            if (MessageBox.Show(message, title, MessageBoxButton.YesNo, vm.App.KeepReason == null ? MessageBoxImage.Question : MessageBoxImage.Warning, safeDefault)
-                != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync(title, message, vm.IsBroken ? "扫描残留" : "卸载",
+                    kind: vm.App.KeepReason == null ? DialogKind.Question : DialogKind.Warning, danger: vm.App.KeepReason != null))
                 return;
             _ = RunQueueAsync(new[] { vm });
         }
 
         /// <summary>底部的“卸载选中的 N 个”：列出来确认一次，然后依次卸载。</summary>
-        private void UninstallChecked()
+        private async void UninstallChecked()
         {
             NoticeText = null;
             var chosen = Apps.Where(a => a.IsChecked)
@@ -841,8 +840,8 @@ namespace YCBox.App.ViewModels
             if (keep.Count > 0)
                 lines.Add("\n注意，这些建议保留：\n" + string.Join("\n", keep.Select(a => "· " + a.Name + "：" + a.App.KeepReason)));
             lines.Add("\n全部结束后，YCBox 会一起扫描它们留下的文件夹、注册表和快捷方式。");
-            if (MessageBox.Show(string.Join("\n", lines), "批量卸载", MessageBoxButton.YesNo,
-                    keep.Count > 0 ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("批量卸载", string.Join("\n", lines), "开始卸载",
+                    kind: keep.Count > 0 ? DialogKind.Warning : DialogKind.Question, danger: keep.Count > 0))
                 return;
             _ = RunQueueAsync(chosen);
         }
@@ -1082,7 +1081,7 @@ namespace YCBox.App.ViewModels
             if (unsure > 0)
             {
                 var ask = "选中的项目里有 " + unsure + " 项只是名字相近，不一定属于" + TargetLabel + "。\n\n确定都删除吗？";
-                if (MessageBox.Show(ask, "删除残留", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                if (!await Dialog.ConfirmAsync("删除残留", ask, "都删除", kind: DialogKind.Warning, danger: true))
                     return;
             }
 

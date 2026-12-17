@@ -551,8 +551,8 @@ namespace YCBox.App.ViewModels
 
         internal async Task ApplyOneAsync(OptimizeItemViewModel row)
         {
-            if (row.HasNote && MessageBox.Show("“" + row.Title + "”\n\n" + row.Description + "\n\n注意：" + row.Note + "\n\n确定要改吗？以后可以随时还原。",
-                    "系统优化", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (row.HasNote && !await Dialog.ConfirmAsync(row.Title, row.Description + "\n\n改之前会记下原来的设置，以后可以随时还原。", "优化",
+                    kind: DialogKind.Warning, detail: "注意：" + row.Note))
                 return;
             await RunAsync(new[] { row }, true);
         }
@@ -564,18 +564,17 @@ namespace YCBox.App.ViewModels
             var rows = Items.Where(i => i.IsChecked && i.CanApply).ToList();
             if (rows.Count == 0)
                 return;
-            if (!ConfirmApply(rows))
+            if (!await ConfirmApply(rows))
                 return;
             await RunAsync(rows, true);
         }
 
-        private static bool ConfirmApply(IList<OptimizeItemViewModel> rows)
+        private static Task<bool> ConfirmApply(IList<OptimizeItemViewModel> rows)
         {
             var notes = rows.Where(r => r.HasNote).ToList();
-            var message = "优化选中的 " + rows.Count + " 项？\n\n改之前会记下原来的设置，以后可以随时到“系统优化”页还原。";
-            if (notes.Count > 0)
-                message += "\n\n请留意：\n" + string.Join("\n", notes.Select(r => "· " + r.Title + "：" + r.Note));
-            return MessageBox.Show(message, "系统优化", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) == MessageBoxResult.Yes;
+            return Dialog.ConfirmAsync("优化 " + rows.Count + " 项设置", "改之前会记下原来的设置，以后可以随时到“系统优化”页还原。", "优化",
+                kind: notes.Count > 0 ? DialogKind.Warning : DialogKind.Question,
+                detail: notes.Count == 0 ? null : "请留意：\n" + string.Join("\n", notes.Select(r => "· " + r.Title + "：" + r.Note)));
         }
 
         // ---- 快速优化（首页弹出的分步对话框）用 ----
@@ -590,7 +589,7 @@ namespace YCBox.App.ViewModels
         /// <summary>确认后应用；取消返回 null。结果是改好的项数、没改好的项数、最费事的生效方式。</summary>
         internal async Task<(int Done, int Failed, OptimizeEffect Effect)?> ApplyForQuickStartAsync(IList<OptimizeItemViewModel> rows)
         {
-            if (_isBusy || rows.Count == 0 || !ConfirmApply(rows))
+            if (_isBusy || rows.Count == 0 || !await ConfirmApply(rows))
                 return null;
             await RunAsync(rows, true);
             var done = rows.Where(r => r.IsOptimized).ToList();
@@ -603,8 +602,7 @@ namespace YCBox.App.ViewModels
             var rows = Items.Where(i => i.IsChecked && i.CanRestore).ToList();
             if (rows.Count == 0)
                 return;
-            if (MessageBox.Show("把选中的 " + rows.Count + " 项还原成优化前的设置？", "系统优化", MessageBoxButton.YesNo, MessageBoxImage.Question,
-                    MessageBoxResult.Yes) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("还原 " + rows.Count + " 项设置", "把选中的设置改回优化前的样子？", "还原"))
                 return;
             await RunAsync(rows, false);
         }

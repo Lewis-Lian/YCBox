@@ -118,7 +118,7 @@ namespace YCBox.App.ViewModels
             var ask = Tool.Name + " 是 " + Tool.Publisher + " 的" + Tool.License + "（第三方软件，不是 YCBox 的一部分，YCBox 不附带它）。\n\n" +
                       "要从它的" + (Tool.Homepage.Contains("github") ? "官方 GitHub" : "官网") + "下载最新版吗（" + Tool.SizeText + "）？\n" +
                       "下载后保存在 " + Tool.ToolDir + "，以后直接打开。";
-            if (MessageBox.Show(ask, "下载 " + Tool.Name, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("下载 " + Tool.Name, ask, "下载"))
                 return;
             if (await DownloadAsync())
                 Launch();
@@ -170,7 +170,7 @@ namespace YCBox.App.ViewModels
             }
             var ask = Tool.Name + " 有新版本 " + latest.Version + (current == null ? "" : "（已下载的是 " + current + "）") + "，要更新吗？\n\n" +
                       "更新前先关掉正在运行的 " + Tool.Name + "；它自己的设置会保留。";
-            if (MessageBox.Show(ask, "更新 " + Tool.Name, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) == MessageBoxResult.Yes)
+            if (await Dialog.ConfirmAsync("更新 " + Tool.Name, ask, "更新"))
                 await DownloadAsync();
         }
 
@@ -199,10 +199,10 @@ namespace YCBox.App.ViewModels
             }
         }
 
-        private void Delete()
+        private async void Delete()
         {
-            var ask = "删除已下载的 " + Tool.Name + "（连同它自己的设置）吗？\n\n" + Tool.ToolDir + "\n\n需要时可以再下载。";
-            if (MessageBox.Show(ask, "删除 " + Tool.Name, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("删除 " + Tool.Name, "删除已下载的 " + Tool.Name + "（连同它自己的设置）吗？需要时可以再下载。", "删除",
+                    kind: DialogKind.Warning, danger: true, detail: Tool.ToolDir))
                 return;
             try
             {

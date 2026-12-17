@@ -297,7 +297,8 @@ namespace YCBox.App.ViewModels
                                 "”，用这些证书签名的程序也会一起被拦。\n"
                               : "") +
                           "\n随时可以在这里取消拦截。";
-                if (MessageBox.Show(ask, "拦截厂商", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+                if (!await Dialog.ConfirmAsync("拦截“" + row.Name + "”", ask.Substring(ask.IndexOf("\n\n", StringComparison.Ordinal) + 2), "拦截",
+                        kind: mine.Count > 0 ? DialogKind.Warning : DialogKind.Question))
                     return;
             }
             await RunAsync(new[] { row }, block);
@@ -315,7 +316,7 @@ namespace YCBox.App.ViewModels
                           "QQ、微信、WPS 等软件可能没法升级。\n" +
                           "有的软件（比如租号玩）会因为证书被拦而判定环境异常，用这类软件前请先取消拦截。\n\n" +
                           "建议只拦截你不想要的厂商。确定全部拦截吗？";
-                if (MessageBox.Show(ask, "全部拦截", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                if (!await Dialog.ConfirmAsync("全部拦截", ask, "全部拦截", kind: DialogKind.Warning, danger: true))
                     return;
             }
             await RunAsync(targets, block);
@@ -458,14 +459,14 @@ namespace YCBox.App.ViewModels
                 .SelectMany(r => Found.Where(f => f.Vendor == r).Select(f => f.Name)).ToList();
             var shared = rows.SelectMany(r => r.Vendor.SharesCertificatesWith).Where(v => rows.All(r => r.Vendor != v))
                 .Select(v => v.Name).Distinct().ToList();
-            var ask = "拦截这 " + rows.Count + " 个厂商？\n\n" + string.Join("、", rows.Select(r => r.Name)) + "\n\n" +
-                      "YCBox 会把它们的数字证书加入系统的“不信任的证书”，之后它们的安装程序和升级程序都会被 Windows 拦下。\n" +
+            var ask = "YCBox 会把它们的数字证书加入系统的“不信任的证书”，之后它们的安装程序和升级程序都会被 Windows 拦下。\n" +
                       (installed.Count > 0
                           ? "\n本机这些软件可能没法再升级或修复：" + string.Join("、", installed.Take(5)) + (installed.Count > 5 ? " 等" : "") + "。\n"
                           : "") +
                       (shared.Count > 0 ? "\n注意：有的证书也属于“" + string.Join("、", shared) + "”，它们的程序也会一起被拦。\n" : "") +
                       "\n随时可以在“软件拦截”页取消拦截。";
-            if (MessageBox.Show(ask, "拦截厂商", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("拦截 " + rows.Count + " 个厂商", ask.Trim(), "拦截",
+                    kind: installed.Count > 0 ? DialogKind.Warning : DialogKind.Question, detail: string.Join("、", rows.Select(r => r.Name))))
                 return -1;
             await RunAsync(rows, true);
             return rows.Count(r => r.IsBlocked);

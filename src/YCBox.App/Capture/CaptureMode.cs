@@ -55,6 +55,7 @@ namespace YCBox.App.Capture
             };
             var vm = (MainViewModel)window.DataContext;
             window.Show();
+            YCBox.App.Infrastructure.Dialog.HostReady = true; // 截图时绝不弹系统对话框
 
             var total = 119 * GB;
             var free = (long)(6.8 * GB);
@@ -174,6 +175,17 @@ namespace YCBox.App.Capture
                 optimize.InfoText = "推荐的项都已经优化好了。";
             });
             optimize.InfoText = null;
+
+            // 软件自己的对话框（代替系统 MessageBox）
+            await Shot("dialog-confirm", 1100, 720, () => _ = YCBox.App.Infrastructure.Dialog.ConfirmAsync("优化 9 项设置",
+                "改之前会记下原来的设置，以后可以随时到“系统优化”页还原。", "优化", kind: YCBox.App.Infrastructure.DialogKind.Warning,
+                detail: "请留意：\n· 隐藏文件扩展名：显示后改文件名时要注意别改掉扩展名\n· 关闭粘滞键快捷键：连按 5 次 Shift 不会再弹出提示"));
+            await Shot("dialog-confirm-min", 860, 540, () => { });
+            YCBox.App.Infrastructure.Dialog.Current.CancelCommand.Execute(null);
+            await Shot("dialog-danger", 1100, 720, () => _ = YCBox.App.Infrastructure.Dialog.ConfirmAsync("删除失效的启动项",
+                "“示例更新助手”要运行的程序已经不存在了，这条记录留着没有用。删除后不能恢复。", "删除", kind: YCBox.App.Infrastructure.DialogKind.Warning,
+                danger: true, detail: @"C:\Program Files (x86)\Example\UpdateHelper.exe"));
+            YCBox.App.Infrastructure.Dialog.Current.CancelCommand.Execute(null);
 
             // 快速优化第 2 步：系统设置（用上面的假注册表）
             await Shot("quickstart-optimize", 1100, 720, () =>

@@ -236,7 +236,7 @@ namespace YCBox.App.ViewModels
             }
             catch (Exception)
             {
-                MessageBox.Show("没能打开浏览器，可以手动访问：\n" + url, "YCBox", MessageBoxButton.OK, MessageBoxImage.Information);
+                _ = Dialog.AlertAsync("没能打开浏览器", "可以复制下面的地址，在浏览器里手动打开。", detail: url);
             }
         }
 

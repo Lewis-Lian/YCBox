@@ -79,7 +79,7 @@ namespace YCBox.App.ViewModels
             RogueRulesViewModel.Shared.IsPageBusy = () => Rogue.IsBusy || ContextMenu.IsBusy;
             Settings = new SettingsViewModel(this);
             QuickStart = new QuickStartViewModel(this);
-            Home = new HomeViewModel(QuickStart);
+            Home = new HomeViewModel(this);
         }
 
         /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 首页，9 = 常用工具，10 = 打印修复，11 = 系统优化。</summary>
@@ -603,11 +603,9 @@ namespace YCBox.App.ViewModels
             var selected = Items.Where(i => i.IsSelected).ToList();
             var warned = selected.Where(i => i.HasWarning).Select(i => i.FullName + "：" + i.Warning).ToList();
 
-            var message = "将清理选中的 " + selected.Count + " 项，约 " + SelectedSizeText + "。\n删除后无法恢复，建议先关闭正在运行的软件。";
-            if (warned.Count > 0)
-                message += "\n\n以下项目有风险提示：\n· " + string.Join("\n· ", warned);
-
-            if (MessageBox.Show(message, "确认清理", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK)
+            if (!await Dialog.ConfirmAsync("清理 " + SelectedSizeText, "将清理选中的 " + selected.Count + " 项。删除后无法恢复，建议先关闭正在运行的软件。", "清理",
+                    kind: warned.Count > 0 ? DialogKind.Warning : DialogKind.Question,
+                    detail: warned.Count == 0 ? null : "这些项目有风险提示：\n· " + string.Join("\n· ", warned)))
                 return;
 
             _freeBeforeClean = _driveFree;
@@ -638,8 +636,8 @@ namespace YCBox.App.ViewModels
 
                 StatusText = "已释放 " + FreedText + "。正在使用的文件已自动跳过，关闭相关软件后可以再扫一次。";
                 if (summary.Errors.Count > 0)
-                    MessageBox.Show("有 " + summary.Errors.Count + " 个项目没有清理成功，通常是文件正在被使用：\n\n" + string.Join("\n", summary.Errors.Take(10)),
-                        "部分项目已跳过", MessageBoxButton.OK, MessageBoxImage.Information);
+                    _ = Dialog.AlertAsync("部分项目已跳过", "有 " + summary.Errors.Count + " 个项目没有清理成功，通常是文件正在被使用。关闭相关软件后可以再扫一次。",
+                        detail: string.Join("\n", summary.Errors.Take(10)));
             }
             catch (Exception ex)
             {

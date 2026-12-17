@@ -101,6 +101,36 @@ namespace YCBox.App.ViewModels
             }
         }
 
+        /// <summary>“此电脑”或资源管理器左边一栏里的图标（不是右键菜单）。</summary>
+        internal bool IsShellIcon => Shell != null;
+
+        /// <summary>快速优化里用的通俗说明：出现在哪里、哪个软件加的。</summary>
+        internal string PlainWhere
+        {
+            get
+            {
+                if (Shell != null)
+                    return Shell.Place == ShellIconPlace.ThisPC ? "在“此电脑”里" : "在资源管理器左边一栏";
+                var scene = Basic?.Scene;
+                return string.IsNullOrWhiteSpace(scene) ? "在右键菜单里" : "右键点“" + scene + "”时出现";
+            }
+        }
+
+        /// <summary>加这一项的软件；认不出是 null。</summary>
+        internal string PlainOwner
+        {
+            get
+            {
+                if (Shell != null)
+                {
+                    var presentation = _owner.PresentationFor(Shell.Id);
+                    return Shell.Vendor ?? (presentation != null && presentation.Confidence == "Confirmed" ? presentation.SoftwareName : null);
+                }
+                var software = Basic?.SoftwareName ?? Special?.SoftwareName ?? Advanced?.SoftwareName;
+                return string.IsNullOrWhiteSpace(software) || software == "正在识别…" ? null : software;
+            }
+        }
+
         public string SoftwareText
         {
             get
@@ -559,10 +589,9 @@ namespace YCBox.App.ViewModels
         }
 
         /// <summary>导航栏的图标要重启资源管理器才会更新（任务栏和打开的文件夹窗口会闪一下）。</summary>
-        private void RestartExplorer()
+        private async void RestartExplorer()
         {
-            if (MessageBox.Show("重启资源管理器？\n\n任务栏和打开的文件夹窗口会关掉再重新出现，正在复制的文件会中断。", "重启资源管理器",
-                    MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("重启资源管理器", "任务栏和打开的文件夹窗口会关掉再重新出现，正在复制的文件会中断。", "重启", kind: DialogKind.Warning))
                 return;
             try
             {
@@ -662,8 +691,8 @@ namespace YCBox.App.ViewModels
 
         internal async Task DeleteAsync(MenuItemViewModel row)
         {
-            if (MessageBox.Show("删除右键菜单“" + row.Name + "”？\n\n完整的注册表项会先备份到恢复中心，删除后也可以还原。\n只是想暂时不显示的话，关掉开关就行。",
-                    "删除右键菜单", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("删除右键菜单“" + row.Name + "”", "完整的注册表项会先备份到恢复中心，删除后也可以还原。\n只是想暂时不显示的话，关掉开关就行。",
+                    "删除", kind: DialogKind.Warning, danger: true))
                 return;
             await MutateAsync(row, store =>
             {
@@ -748,9 +777,9 @@ namespace YCBox.App.ViewModels
         {
             if (rows.Count == 0)
                 return null;
-            var ask = "隐藏这 " + rows.Count + " 项？\n\n" + string.Join("、", rows.Take(8).Select(r => r.Name)) + (rows.Count > 8 ? " 等" : "") + "\n\n" +
-                      "只是不再显示，不会卸载软件，也不会动网盘里的文件。隐藏前会先备份，以后可以在“右键菜单”页重新打开。";
-            if (MessageBox.Show(ask, "隐藏右键菜单和图标", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+            if (!await Dialog.ConfirmAsync("隐藏 " + rows.Count + " 个图标和菜单",
+                    "只是不再显示，不会卸载软件，也不会动网盘里的文件。隐藏前会先备份，以后可以在“右键菜单”页重新打开。", "隐藏",
+                    detail: string.Join("、", rows.Take(8).Select(r => r.Name)) + (rows.Count > 8 ? " 等" : "")))
                 return null;
 
             _working = true;
