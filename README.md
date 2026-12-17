@@ -13,7 +13,11 @@
 [![License](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-blue)](LICENSE)
 ![Windows](https://img.shields.io/badge/Windows-7%20SP1%20~%2011-0078D4)
 
-[**下载最新版**](https://github.com/Lewis-Lian/YCBox/releases/latest) · [功能](#功能) · [安全原则](#安全原则) · [开发](#开发)
+[**下载最新版**](https://github.com/Lewis-Lian/YCBox/releases/latest) · [功能](#功能) · [截图](#截图) · [安全原则](#安全原则) · [开发](#开发)
+
+<br>
+
+<img src="docs/screenshots/junk.png" width="780" alt="垃圾清理">
 
 </div>
 
@@ -43,6 +47,25 @@
 | 🧰 **常用工具** | 按需下载 Everything、Rufus、Office Tool Plus、HiBit Uninstaller |
 
 常用工具页的软件都不随 YCBox 分发。点下载时才从开发者的官网或官方 GitHub 获取。放在 GitHub 上的工具默认先走山东大学、南京大学的开源镜像站，连不上就换官方地址。不管从哪里下载，都会检查数字签名。
+
+## 截图
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/quickstart.png" alt="快速开始"><p align="center">快速开始：四步把电脑整理干净</p></td>
+    <td width="50%"><img src="docs/screenshots/space.png" alt="空间分析"><p align="center">空间分析：哪个文件夹占地方一目了然</p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/startup.png" alt="启动项"><p align="center">启动项：开机启动、计划任务、服务一起管</p></td>
+    <td><img src="docs/screenshots/rogue.png" alt="流氓软件"><p align="center">流氓软件：按风险分级，处理前先备份</p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/tools.png" alt="常用工具"><p align="center">常用工具：按需下载，检查数字签名</p></td>
+    <td><img src="docs/screenshots/printer.png" alt="打印修复"><p align="center">打印修复：按报错代码修共享打印机</p></td>
+  </tr>
+</table>
+
+<sub>截图里的数据是演示用的示例数据。</sub>
 
 ## 下载
 
