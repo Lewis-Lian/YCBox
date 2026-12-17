@@ -92,16 +92,21 @@ namespace YCBox.App.ViewModels
 
         // ---- 常规 ----
 
-        public IReadOnlyList<string> Pages { get; } = new[] { "垃圾清理", "空间分析", "启动项", "软件卸载", "软件拦截", "流氓软件", "右键菜单" };
+        /// <summary>下拉框按左侧导航的顺序排：快速开始在最前面（它在设置里存的编号是 7，见 AppSettings.StartPage）。</summary>
+        public IReadOnlyList<string> Pages { get; } = new[] { "快速开始", "垃圾清理", "空间分析", "启动项", "软件卸载", "软件拦截", "流氓软件", "右键菜单" };
 
+        /// <summary>下拉框里的序号。</summary>
         public int StartPage
         {
-            get => S.StartPage;
+            get => S.StartPage == AppSettings.QuickStartPage ? 0 : S.StartPage + 1;
             set
             {
-                if (value < 0 || value >= AppSettings.PageCount || value == S.StartPage)
+                if (value < 0 || value >= Pages.Count)
                     return;
-                S.StartPage = value;
+                var page = value == 0 ? AppSettings.QuickStartPage : value - 1;
+                if (page == S.StartPage)
+                    return;
+                S.StartPage = page;
                 Settings.Save();
                 OnPropertyChanged();
             }

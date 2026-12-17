@@ -9,8 +9,11 @@ namespace YCBox.Core
     /// </summary>
     public sealed class AppSettings
     {
-        /// <summary>启动后打开的页面：0 垃圾清理 … 6 右键菜单（和左侧导航顺序一致）。</summary>
-        public int StartPage { get; set; }
+        /// <summary>
+        /// 启动后打开的页面：0 垃圾清理 … 6 右键菜单（和左侧导航顺序一致），7 快速开始（后加的，所以排在最后）。
+        /// 新用户默认打开快速开始；以前保存过设置的用户保持原来的选择。
+        /// </summary>
+        public int StartPage { get; set; } = QuickStartPage;
 
         /// <summary>记住窗口大小和位置。</summary>
         public bool RememberWindow { get; set; } = true;
@@ -30,7 +33,10 @@ namespace YCBox.Core
         /// <summary>上次自动更新规则的时间。</summary>
         public DateTimeOffset? LastRulesUpdate { get; set; }
 
-        public const int PageCount = 7;
+        public const int PageCount = 8;
+
+        /// <summary>StartPage 里“快速开始”的编号。</summary>
+        public const int QuickStartPage = 7;
 
         public static string DefaultPath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "settings.json");
@@ -83,7 +89,7 @@ namespace YCBox.Core
         private void Normalize()
         {
             if (StartPage < 0 || StartPage >= PageCount)
-                StartPage = 0;
+                StartPage = QuickStartPage;
             bool Bad(double? value) => value.HasValue && (double.IsNaN(value.Value) || double.IsInfinity(value.Value));
             if (Bad(WindowLeft) || Bad(WindowTop) || Bad(WindowWidth) || Bad(WindowHeight) || WindowWidth <= 0 || WindowHeight <= 0)
                 WindowLeft = WindowTop = WindowWidth = WindowHeight = null;

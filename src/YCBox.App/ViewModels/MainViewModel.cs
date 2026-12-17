@@ -78,10 +78,16 @@ namespace YCBox.App.ViewModels
             });
             RogueRulesViewModel.Shared.IsPageBusy = () => Rogue.IsBusy || ContextMenu.IsBusy;
             Settings = new SettingsViewModel(this);
+            QuickStart = new QuickStartViewModel(this);
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 快速开始。</summary>
         private int _tab;
+
+        private const int QuickStartTab = 8;
+
+        /// <summary>快速开始：一步一步带新手做完垃圾清理和流氓软件清理。</summary>
+        public QuickStartViewModel QuickStart { get; }
 
         /// <summary>空间分析页。</summary>
         public SpaceViewModel Space { get; } = new SpaceViewModel();
@@ -120,6 +126,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsRogueTab));
             OnPropertyChanged(nameof(IsContextMenuTab));
             OnPropertyChanged(nameof(IsSettingsTab));
+            OnPropertyChanged(nameof(IsQuickStartTab));
             OnPropertyChanged(nameof(ShowAfterClean));
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
@@ -185,10 +192,18 @@ namespace YCBox.App.ViewModels
             set { if (value) SetTab(7); }
         }
 
-        /// <summary>打开某一页（启动页设置用）：0 垃圾清理 … 6 右键菜单。</summary>
+        public bool IsQuickStartTab
+        {
+            get => _tab == QuickStartTab;
+            set { if (value) SetTab(QuickStartTab); }
+        }
+
+        /// <summary>打开某一页（启动页设置、快速开始里的链接用）：0 垃圾清理 … 6 右键菜单，7 快速开始。</summary>
         internal void OpenPage(int page)
         {
-            if (page >= 0 && page < Core.AppSettings.PageCount)
+            if (page == Core.AppSettings.QuickStartPage)
+                SetTab(QuickStartTab);
+            else if (page >= 0 && page < Core.AppSettings.PageCount)
                 SetTab(page);
         }
 
@@ -483,6 +498,12 @@ namespace YCBox.App.ViewModels
             }
             return Task.CompletedTask;
         }
+
+        /// <summary>快速开始用：扫描（勾选和垃圾清理页一样，只勾安全的项目），等扫描结束再返回。</summary>
+        internal Task ScanForQuickStartAsync() => IsBusy ? Task.CompletedTask : ScanAsync();
+
+        /// <summary>快速开始用：清理勾选的项目（同样先弹出确认），等清理结束再返回。</summary>
+        internal Task CleanForQuickStartAsync() => IsBusy || SelectedCount == 0 ? Task.CompletedTask : CleanAsync();
 
         private async Task ScanAsync()
         {

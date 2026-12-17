@@ -386,6 +386,40 @@ namespace YCBox.App.ViewModels
             OnSelectionChanged();
         }
 
+        // ---- 快速开始 ----
+
+        /// <summary>快速开始默认勾选的项目：低风险、而且可以批量处理（不是打开卸载器的）。和上游“选低风险”一致。</summary>
+        internal static bool IsQuickStartSafe(Finding finding) => finding.BulkSelectable && finding.Risk == "低";
+
+        /// <summary>上一次处理完成了几项；还没处理过或者用户取消了是 -1。</summary>
+        internal int LastCleanedCount { get; private set; } = -1;
+
+        /// <summary>快速开始：扫描完只勾选低风险项目。</summary>
+        internal async Task ScanForQuickStartAsync()
+        {
+            if (IsBusy)
+                return;
+            await ScanAsync();
+            SetAll(IsQuickStartSafe);
+        }
+
+        /// <summary>快速开始：只处理勾选的低风险项目。用户在流氓软件页勾过的中、高风险项目这里不碰。</summary>
+        internal Task CleanForQuickStartAsync()
+        {
+            if (IsBusy)
+                return Task.CompletedTask;
+            foreach (var row in Items)
+            {
+                if (row.Finding.Selected && !IsQuickStartSafe(row.Finding))
+                {
+                    row.Finding.Selected = false;
+                    row.RefreshChecked();
+                }
+            }
+            OnSelectionChanged();
+            return SelectedCount == 0 ? Task.CompletedTask : CleanAsync();
+        }
+
         // ---- 扫描 ----
 
         private sealed class StageSink : IProgressSink
@@ -467,6 +501,7 @@ namespace YCBox.App.ViewModels
             var ask = "准备处理 " + selected.Count + " 项，其中高风险 " + high + " 项。\n\n" +
                       (uninstallers > 0 ? "其中 " + uninstallers + " 项会打开这个附带产品自己的卸载器，由你在卸载器里确认；不会卸载主程序。\n\n" : "") +
                       "会先备份、再处理、最后复核并重新扫描。处理后可以在“恢复中心”还原。继续吗？";
+            LastCleanedCount = -1;
             if (MessageBox.Show(ask, "确认处理", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                 return;
 
@@ -488,6 +523,7 @@ namespace YCBox.App.ViewModels
                 var done = results.Count(r => r.Status == "Done");
                 var launched = results.Count(r => r.Status == "Launched");
                 var failed = results.Count(r => r.Status == "Failed" || r.Status == "RestoreFailed");
+                LastCleanedCount = done + launched;
                 StatusText = "已处理 " + done + " 项" + (launched > 0 ? "，打开了 " + launched + " 个卸载器" : "") +
                              (failed > 0 ? "，" + failed + " 项没有成功（复扫后仍在列表里）" : "") + "。已自动重新扫描，可在恢复中心还原。";
             }

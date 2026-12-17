@@ -98,6 +98,33 @@ namespace YCBox.App.Capture
             await Shot("done-advanced", 1100, 720, () => vm.ShowPreview(true, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
                 "已释放 5.1 GB。正在使用的文件已自动跳过，关闭相关软件后可以再扫一次。", null, false));
 
+            // ---- 快速开始 ----
+            var quick = vm.QuickStart;
+            vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false);
+            await Shot("quickstart", 1100, 720, () => { vm.IsQuickStartTab = true; quick.ShowPreview(QuickStartViewModel.WelcomeStep); });
+            await Shot("quickstart-min", 860, 540, () => { });
+            await Shot("quickstart-junk", 1100, 720, () => quick.ShowPreview(QuickStartViewModel.JunkStep));
+            await Shot("quickstart-junk-min", 860, 540, () => { });
+            await Shot("quickstart-junk-done", 1100, 720, () =>
+            {
+                vm.ShowPreview(false, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB), "已释放 5.1 GB。", null, false);
+                quick.ShowPreview(QuickStartViewModel.JunkStep, junkResult: "释放了 5.10 GB 空间");
+            });
+            var quickFindings = QuickStartFindings();
+            foreach (var f in quickFindings.Where(RogueViewModel.IsQuickStartSafe))
+                f.Selected = true;
+            await Shot("quickstart-rogue", 1100, 720, () =>
+            {
+                vm.Rogue.ShowPreview(RoguePhase.Results, quickFindings, "扫描完成，用时 6.4 秒，发现 6 项。");
+                quick.ShowPreview(QuickStartViewModel.RogueStep, rogueScanned: true, junkResult: "释放了 5.10 GB 空间");
+            });
+            await Shot("quickstart-rogue-min", 860, 540, () => { });
+            await Shot("quickstart-finish", 1100, 720, () => quick.ShowPreview(QuickStartViewModel.FinishStep, rogueScanned: true,
+                junkResult: "释放了 5.10 GB 空间", rogueResult: "已处理 3 项。已自动重新扫描，可在恢复中心还原。"));
+            await Shot("quickstart-finish-min", 860, 540, () => { });
+            quick.ShowPreview(QuickStartViewModel.WelcomeStep);
+            vm.Rogue.ShowPreview(RoguePhase.Idle, null, "扫描只读取注册表、服务和计划任务，不会改动任何东西。");
+
             // ---- 空间分析（示例目录树） ----
             var space = vm.Space;
             vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false);
@@ -344,6 +371,34 @@ namespace YCBox.App.Capture
                 F("此电脑/资源管理器入口", "中", "示例网盘", "示例网盘", "此电脑里的“示例网盘”图标", "会在“此电脑”和导航栏里显示入口", "DeleteRegistryKey"),
                 F("弹窗/捆绑组件", "高", "示例下载器", "示例下载器", "附带产品：示例浏览器助手", "安装下载器时捆绑安装，会弹出广告", "InvokeUninstaller"),
                 F("默认打开程序", "低", "示例看图", "示例看图", "文件关联：.jpg 用示例看图打开", "双击图片会用示例看图打开", "ReportOnly"),
+            };
+        }
+
+        /// <summary>快速开始第 2 步：3 项低风险（默认勾选），另有中、高风险和只能提示的各一项。</summary>
+        private static List<RogueCleanerV2.Finding> QuickStartFindings()
+        {
+            RogueCleanerV2.Finding F(string category, string risk, string vendor, string title, string impact, string action) => new RogueCleanerV2.Finding
+            {
+                Category = category,
+                Risk = risk,
+                Vendor = vendor,
+                SoftwareName = vendor,
+                SoftwareIcon = RogueCleanerV2.SoftwarePresentationResolver.PlaceholderIcon,
+                UserVisibleName = title,
+                UserImpact = impact,
+                ActionKind = action,
+                Target = new RogueCleanerV2.ActionTarget { Kind = action },
+                TechnicalLocation = @"HKCU\Software\Example",
+                Evidence = "示例数据",
+            };
+            return new List<RogueCleanerV2.Finding>
+            {
+                F("计划任务", "低", "示例输入法", "计划任务：示例输入法云词库更新", "每天定时运行一次", "DisableScheduledTask"),
+                F("开机启动", "低", "示例看图", "开机启动：示例看图托盘助手", "开机后会自动启动", "DeleteRegistryValue"),
+                F("右键菜单", "低", "示例压缩", "右键菜单：用示例压缩打开", "右键文件时会多出一项", "DisableShellExtension"),
+                F("后台服务", "高", "示例安全", "后台服务：示例安全热点推送服务", "开机后在后台常驻，定时弹出资讯窗口", "DisableService"),
+                F("此电脑/资源管理器入口", "中", "示例网盘", "此电脑里的“示例网盘”图标", "会在“此电脑”和导航栏里显示入口", "DeleteRegistryKey"),
+                F("默认打开程序", "低", "示例看图", "文件关联：.jpg 用示例看图打开", "双击图片会用示例看图打开", "ReportOnly"),
             };
         }
 
