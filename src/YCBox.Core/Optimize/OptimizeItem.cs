@@ -25,6 +25,13 @@ namespace YCBox.Core.Optimize
         Key,
     }
 
+    /// <summary>基础优化（对绝大多数人只有好处）还是进阶优化（各有取舍）。</summary>
+    public enum OptimizeLevel
+    {
+        Basic,
+        Advanced,
+    }
+
     /// <summary>优化项的依据从哪来。</summary>
     public enum OptimizeSourceKind
     {
@@ -65,7 +72,7 @@ namespace YCBox.Core.Optimize
         public string DeleteKeyPath { get; internal set; }
 
         public string Describe() =>
-            (Hive == RegistryHive.LocalMachine ? "HKEY_LOCAL_MACHINE\\" : "HKEY_CURRENT_USER\\") + Path +
+            (Hive == RegistryHive.LocalMachine ? "HKEY_LOCAL_MACHINE\\" : Hive == RegistryHive.Users ? "HKEY_USERS\\" : "HKEY_CURRENT_USER\\") + Path +
             (Kind == OptimizeValueKind.Key ? "" : "\\" + (string.IsNullOrEmpty(Name) ? "(默认)" : Name) + " = " + Optimized);
     }
 
@@ -74,6 +81,9 @@ namespace YCBox.Core.Optimize
     {
         public string Id { get; internal set; }
         public string Category { get; internal set; }
+
+        /// <summary>按分类定：进阶分类里的项是进阶优化。</summary>
+        public OptimizeLevel Level { get; internal set; }
         public string Title { get; internal set; }
         public string Description { get; internal set; }
 

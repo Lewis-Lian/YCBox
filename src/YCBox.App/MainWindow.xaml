@@ -2600,7 +2600,20 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Style="{StaticResource PageTitle}" Text="系统优化" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource PageTitle}" Text="系统优化" VerticalAlignment="Center" />
+                    <ListBox ItemsSource="{Binding Levels}" SelectedIndex="{Binding LevelIndex}" ItemContainerStyle="{StaticResource PivotItem}"
+                             Background="Transparent" BorderThickness="0" VerticalAlignment="Center" Margin="24,4,0,0"
+                             Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="优化级别"
+                             ToolTip="基础优化：对绝大多数人只有好处；进阶优化：各有取舍，看清说明再改">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                    </ListBox>
+                </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
                             Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
                     <Button Content="勾选推荐项" Command="{Binding SelectRecommendedCommand}" Style="{StaticResource SecondaryButton}"

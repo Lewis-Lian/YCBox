@@ -147,6 +147,10 @@ namespace YCBox.App.Capture
             await Shot("optimize-remaining", 1100, 720, () => { optimize.ShowCategoryPreview(null); optimize.FilterIndex = 1; });
             await Shot("optimize-search-empty", 1100, 720, () => { optimize.FilterIndex = 0; optimize.SearchText = "找不到的东西"; });
             optimize.SearchText = null;
+            await Shot("optimize-advanced", 1100, 720, () => { optimize.ShowCategoryPreview(null); optimize.LevelIndex = 1; });
+            await Shot("optimize-advanced-min", 860, 540, () => { });
+            await Shot("optimize-advanced-maintenance", 1100, 720, () => optimize.ShowCategoryPreview(OptimizeCatalog.Maintenance));
+            await Shot("optimize-input", 1100, 720, () => optimize.ShowCategoryPreview(OptimizeCatalog.Input));
             await Shot("optimize-explorer", 1100, 720, () => { optimize.NoticeText = null; optimize.ShowCategoryPreview(OptimizeCatalog.Explorer); });
             await Shot("optimize-user-warning", 1100, 720, () =>
             {

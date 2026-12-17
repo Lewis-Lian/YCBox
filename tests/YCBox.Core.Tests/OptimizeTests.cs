@@ -48,6 +48,46 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public void Advanced_items_are_never_recommended_and_every_category_has_items()
+        {
+            Assert.All(OptimizeCatalog.All.Where(i => i.Level == OptimizeLevel.Advanced), i => Assert.False(i.Recommended, i.Id));
+            foreach (var c in OptimizeCatalog.Categories)
+                Assert.Contains(OptimizeCatalog.All, i => i.Category == c);
+            Assert.All(OptimizeCatalog.All, i => Assert.Equal(
+                OptimizeCatalog.AdvancedCategories.Contains(i.Category) ? OptimizeLevel.Advanced : OptimizeLevel.Basic, i.Level));
+            Assert.Empty(OptimizeCatalog.BasicCategories.Intersect(OptimizeCatalog.AdvancedCategories));
+        }
+
+        [Fact]
+        public void No_two_items_change_the_same_value()
+        {
+            var keys = OptimizeCatalog.All.SelectMany(i => i.Settings.Select(s => s.Hive + "\\" + s.Path.ToLowerInvariant() + "\\" + (s.Name ?? "").ToLowerInvariant())).ToList();
+            Assert.Equal(keys.Count, keys.Distinct().Count());
+        }
+
+        [Fact]
+        public void Numlock_item_writes_both_the_user_and_the_logon_screen()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var item = ById("input-numlock");
+                foreach (var s in item.Settings)
+                    reg.SetValue(s.Hive, s.Path, s.Name, "2147483648", RegistryValueKind.String);
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"), "S-A");
+                optimizer.Apply(item);
+                Assert.Equal(OptimizeState.Optimized, optimizer.Detect(item));
+                Assert.Contains(item.Settings, s => s.Hive == RegistryHive.Users && s.Path.StartsWith(".DEFAULT\\"));
+                optimizer.Restore(item);
+                foreach (var s in item.Settings)
+                {
+                    Assert.True(reg.TryGetValue(s.Hive, s.Path, s.Name, out var value, out _));
+                    Assert.Equal("2147483648", value);
+                }
+            }
+        }
+
+        [Fact]
         public void Every_item_states_where_it_comes_from()
         {
             foreach (var item in OptimizeCatalog.All)

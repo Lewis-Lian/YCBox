@@ -249,6 +249,36 @@ namespace YCBox.App.ViewModels
 
         public string[] Filters { get; } = { "全部", "未优化", "已优化" };
 
+        // ---- 基础 / 进阶 ----
+
+        private OptimizeLevel _level = OptimizeLevel.Basic;
+
+        public string[] Levels { get; } = { "基础优化", "进阶优化" };
+
+        /// <summary>0 基础优化，1 进阶优化。切换时清空勾选，免得底部按钮改到看不见的项。</summary>
+        public int LevelIndex
+        {
+            get => (int)_level;
+            set
+            {
+                var level = value == 1 ? OptimizeLevel.Advanced : OptimizeLevel.Basic;
+                if (level == _level)
+                    return;
+                _level = level;
+                ClearChecks();
+                InfoText = null;
+                _selectedCategory = null;
+                BuildCategories();
+                OnPropertyChanged(nameof(LevelIndex));
+                OnPropertyChanged(nameof(IsAdvanced));
+                UpdateCounts();
+            }
+        }
+
+        public bool IsAdvanced => _level == OptimizeLevel.Advanced;
+
+        private IEnumerable<OptimizeItemViewModel> LevelItems => Items.Where(i => i.Item.Level == _level);
+
         public int FilterIndex
         {
             get => _filterIndex;
@@ -289,12 +319,14 @@ namespace YCBox.App.ViewModels
 
         // ---- 概况 ----
 
-        public int OptimizedCount => Items.Count(i => i.IsOptimized);
-        public int RemainingCount => Items.Count - OptimizedCount;
+        public int OptimizedCount => LevelItems.Count(i => i.IsOptimized);
+        public int RemainingCount => LevelItems.Count() - OptimizedCount;
 
-        public string SummaryText => Items.Count == 0 ? "" : "已优化 " + OptimizedCount + " 项，还有 " + RemainingCount + " 项可以优化";
+        public string SummaryText => !LevelItems.Any() ? "" : "已优化 " + OptimizedCount + " 项，还有 " + RemainingCount + " 项可以优化";
 
-        public string SubtitleText => _selectedCategory?.Hint ?? "只改注册表，改之前记下原来的设置，随时可以还原。";
+        public string SubtitleText => _selectedCategory?.Hint ?? (IsAdvanced
+            ? "这些设置各有取舍，每项都看清说明再改；拿不准就保持原样。"
+            : "只改注册表，改之前记下原来的设置，随时可以还原。");
 
         public bool ShowEmpty => _loaded && !Items.Any(Matches);
 
@@ -362,6 +394,7 @@ namespace YCBox.App.ViewModels
         /// <summary>勾选所有还没优化的推荐项（切到“全部”分类，方便看到勾了哪些）。</summary>
         private void SelectRecommended()
         {
+            LevelIndex = 0; // 推荐项都在基础优化里
             foreach (var i in Items)
                 i.IsChecked = i.Recommended && i.CanApply;
             SelectedCategory = Categories.FirstOrDefault();
@@ -459,7 +492,7 @@ namespace YCBox.App.ViewModels
             var keep = _selectedCategory?.Key;
             Categories.Clear();
             Categories.Add(new OptimizeCategoryViewModel(null, "全部", null));
-            foreach (var c in OptimizeCatalog.Categories.Where(c => Items.Any(i => i.Item.Category == c)))
+            foreach (var c in OptimizeCatalog.CategoriesFor(_level).Where(c => Items.Any(i => i.Item.Category == c)))
                 Categories.Add(new OptimizeCategoryViewModel(c, c, OptimizeCatalog.CategoryHint(c)));
             _selectedCategory = Categories.FirstOrDefault(c => c.Key == keep) ?? Categories[0];
             OnPropertyChanged(nameof(SelectedCategory));
@@ -468,6 +501,8 @@ namespace YCBox.App.ViewModels
 
         private bool Matches(OptimizeItemViewModel vm)
         {
+            if (vm.Item.Level != _level)
+                return false;
             if (_selectedCategory?.Key != null && vm.Item.Category != _selectedCategory.Key)
                 return false;
             if (_filterIndex == 1 && vm.IsOptimized)
@@ -484,7 +519,7 @@ namespace YCBox.App.ViewModels
         {
             foreach (var c in Categories)
             {
-                var rows = Items.Where(i => c.Key == null || i.Item.Category == c.Key).ToList();
+                var rows = LevelItems.Where(i => c.Key == null || i.Item.Category == c.Key).ToList();
                 c.Count = rows.Count;
                 c.Done = rows.Count(i => i.IsOptimized);
             }
@@ -682,6 +717,11 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(EffectBarText));
         }
 
-        internal void ShowCategoryPreview(string key) => SelectedCategory = Categories.FirstOrDefault(c => c.Key == key) ?? Categories.FirstOrDefault();
+        internal void ShowCategoryPreview(string key)
+        {
+            if (key != null)
+                LevelIndex = OptimizeCatalog.AdvancedCategories.Contains(key) ? 1 : 0;
+            SelectedCategory = Categories.FirstOrDefault(c => c.Key == key) ?? Categories.FirstOrDefault();
+        }
     }
 }

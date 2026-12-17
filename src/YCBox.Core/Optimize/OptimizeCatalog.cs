@@ -7,8 +7,9 @@ using Microsoft.Win32;
 namespace YCBox.Core.Optimize
 {
     /// <summary>
-    /// 系统优化项清单。只收改注册表就能做到、改了能原样还原、对日常使用没有坏处的设置；
-    /// 不关杀毒、防火墙、UAC、系统更新这类会降低安全性的东西，也不停系统服务。
+    /// 系统优化项清单。只收改注册表就能做到、改了能原样还原、确实有用的设置；
+    /// 不关杀毒、防火墙、UAC、内存完整性、系统更新这类会降低安全性的东西，也不停打印、搜索这类日常要用的服务。
+    /// 分两级：基础优化对绝大多数人只有好处（推荐项都在这里）；进阶优化各有取舍，一律不标推荐。
     /// 每一项都用 From(...) 写明依据：微软官方文档（组策略、Policy CSP、Edge 策略、Win32 API 文档）、
     /// 系统设置界面背后的值，或社区整理的值。社区整理的值和 Winhance 等开源工具对照过，但只核对取值，没有搬它们的清单或代码。
     /// </summary>
@@ -26,11 +27,25 @@ namespace YCBox.Core.Optimize
         public const string Taskbar = "任务栏";
         public const string Explorer = "资源管理器";
         public const string Performance = "视觉效果与性能";
+        public const string Input = "键盘与鼠标";
         public const string SystemUpdate = "系统与更新";
         public const string Edge = "Edge 浏览器";
 
-        /// <summary>分类，按显示顺序。</summary>
-        public static readonly IReadOnlyList<string> Categories = new[] { Privacy, Taskbar, Explorer, Performance, SystemUpdate, Edge };
+        // 进阶优化
+        public const string Updates = "更新与驱动";
+        public const string Telemetry = "隐私与遥测";
+        public const string Maintenance = "系统与维护";
+
+        /// <summary>基础优化的分类，按显示顺序。</summary>
+        public static readonly IReadOnlyList<string> BasicCategories = new[] { Privacy, Taskbar, Explorer, Performance, Input, SystemUpdate, Edge };
+
+        /// <summary>进阶优化的分类，按显示顺序。</summary>
+        public static readonly IReadOnlyList<string> AdvancedCategories = new[] { Updates, Telemetry, Maintenance };
+
+        /// <summary>全部分类。</summary>
+        public static readonly IReadOnlyList<string> Categories = BasicCategories.Concat(AdvancedCategories).ToList();
+
+        public static IReadOnlyList<string> CategoriesFor(OptimizeLevel level) => level == OptimizeLevel.Advanced ? AdvancedCategories : BasicCategories;
 
         /// <summary>选中某个分类时显示的一句话说明。</summary>
         public static string CategoryHint(string category)
@@ -41,7 +56,11 @@ namespace YCBox.Core.Optimize
                 case Taskbar: return "让任务栏更清爽，只留下常用的按钮。";
                 case Explorer: return "让资源管理器更顺手。";
                 case Performance: return "减少动画和后台开销，老电脑更明显。";
+                case Input: return "少弹几个误触的辅助功能窗口，按自己的习惯调键盘和鼠标。";
                 case SystemUpdate: return "更新和系统行为的调整，看清说明再选。";
+                case Updates: return "控制更新什么时候装、装什么。刚装好的系统还缺驱动时先别动。";
+                case Telemetry: return "进一步少发数据给微软，代价是少了一些诊断信息。";
+                case Maintenance: return "启动、蓝屏和系统行为的调整，各有取舍。";
                 case Edge: return "Edge 设置页会显示“由你的组织管理”，这是正常的。";
                 default: return null;
             }
@@ -63,6 +82,12 @@ namespace YCBox.Core.Optimize
         private static OptimizeSetting UserText(string path, string name, string value, string def) => new OptimizeSetting
         {
             Hive = RegistryHive.CurrentUser, Path = path, Name = name, Kind = OptimizeValueKind.String, Optimized = value, Default = def,
+        };
+
+        /// <summary>登录界面用的默认用户（HKEY_USERS\.DEFAULT）。</summary>
+        private static OptimizeSetting LogonText(string path, string name, string value, string def) => new OptimizeSetting
+        {
+            Hive = RegistryHive.Users, Path = @".DEFAULT\" + path, Name = name, Kind = OptimizeValueKind.String, Optimized = value, Default = def,
         };
 
         private static OptimizeItem Item(string id, string category, string title, string description, OptimizeEffect effect, Version min,
@@ -148,6 +173,23 @@ namespace YCBox.Core.Optimize
                     OptimizeEffect.Immediate, Win10, true,
                     User(Cdm, "SubscribedContent-310093Enabled", 0, 1))
                     .From(OptimizeSourceKind.Community, "ContentDeliveryManager 下的值微软没有公开说明，编号含义是社区对照“设置”开关整理的（Winhance 等开源工具用的是同一批值）；310093 对应“通知 → 更新后显示 Windows 欢迎体验”。"),
+                Item("privacy-feedback", Privacy, "不再弹出反馈请求", "不再时不时弹出“你对 Windows 满意吗”之类的反馈问卷。",
+                    OptimizeEffect.Immediate, Win10, true,
+                    Machine(@"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "DoNotShowFeedbackNotifications", 1, null),
+                    User(@"Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 0, null))
+                    .From(OptimizeSourceKind.Official, "Policy CSP - Experience/DoNotShowFeedbackNotifications；NumberOfSIUFInPeriod 是“设置 → 诊断和反馈 → 反馈频率”选“从不”时写的值：https://learn.microsoft.com/windows/client-management/mdm/policy-csp-experience"),
+                Item("privacy-search-highlights", Privacy, "搜索框不显示“搜索要点”", "搜索框和搜索页不再显示每日热点、节日图案这类必应推送的内容。",
+                    OptimizeEffect.Explorer, Win10, true,
+                    User(@"Software\Microsoft\Windows\CurrentVersion\SearchSettings", "IsDynamicSearchBoxEnabled", 0, null))
+                    .From(OptimizeSourceKind.Settings, "“设置 → 隐私和安全性 → 搜索权限 → 显示搜索要点”开关背后的值。"),
+                Item("privacy-start-iris", Privacy, "开始菜单不推荐提示和新应用", "Win11 开始菜单的“推荐”区不再出现提示、推广应用。",
+                    OptimizeEffect.Explorer, Win11V22H2, true,
+                    User(Advanced, "Start_IrisRecommendations", 0, null))
+                    .From(OptimizeSourceKind.Settings, "“设置 → 个性化 → 开始 → 显示有关提示、快捷方式、新应用等的建议”开关背后的值。"),
+                Item("privacy-start-account", Privacy, "开始菜单不提示微软账户", "开始菜单里不再提示“登录微软账户”“备份你的文件”这类账户通知。",
+                    OptimizeEffect.Explorer, Win11V23H2, true,
+                    User(Advanced, "Start_AccountNotifications", 0, null))
+                    .From(OptimizeSourceKind.Settings, "“设置 → 个性化 → 开始 → 显示与帐户相关的通知”开关背后的值。"),
                 Item("privacy-finish-setup", Privacy, "不再提示“完成设备设置”", "不再反复弹出“让我们完成设备设置”，推销微软账号、OneDrive 和 Microsoft 365。",
                     OptimizeEffect.Immediate, Win10, true,
                     User(@"Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled", 0, null))
@@ -162,11 +204,25 @@ namespace YCBox.Core.Optimize
                     User(@"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1, null),
                     User(@"Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0, null))
                     .From(OptimizeSourceKind.Community, "DisableSearchBoxSuggestions 是当前用户的组策略值，Win10 2004 起会去掉开始菜单搜索里的网页结果（社区验证，有用户反映个别 Win11 版本无效）；BingSearchEnabled 是 Win10 搜索设置背后的值。"),
-                Item("privacy-telemetry", Privacy, "诊断数据只发必需的", "把发给微软的诊断数据降到最少（家庭版、专业版最低就是“必需”级别）。",
+                Item("privacy-telemetry", Telemetry, "诊断数据只发必需的", "把发给微软的诊断数据降到最少（家庭版、专业版最低就是“必需”级别）。",
                     OptimizeEffect.Immediate, Win10, false,
                     Machine(@"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 0, null))
                     .With("“设置 → 隐私”里会显示“某些设置由你的组织管理”，这是正常的。")
                     .From(OptimizeSourceKind.Official, "Policy CSP - System/AllowTelemetry（家庭版、专业版设 0 按“必需”级别处理）：https://learn.microsoft.com/windows/client-management/mdm/policy-csp-system"),
+                Item("telemetry-service", Telemetry, "停用“已连接用户体验和遥测”服务", "这个服务负责把诊断数据发给微软，停用后基本不再上传。",
+                    OptimizeEffect.Reboot, Win10, false,
+                    Machine(@"SYSTEM\CurrentControlSet\Services\DiagTrack", "Start", 4, 2))
+                    .With("“设置 → 诊断和反馈”里的部分选项会失效；用 Windows 预览体验计划的电脑别开。")
+                    .From(OptimizeSourceKind.Settings, "“服务”管理器里 Connected User Experiences and Telemetry（DiagTrack）的启动类型（2 自动，4 禁用）。"),
+                Item("telemetry-error-reporting", Telemetry, "关闭 Windows 错误报告", "程序崩溃后不再收集崩溃信息、发给微软。",
+                    OptimizeEffect.Immediate, Win7, false,
+                    Machine(@"SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting", "Disabled", 1, null))
+                    .With("以后排查程序崩溃时会少一份记录。")
+                    .From(OptimizeSourceKind.Official, "组策略“禁用 Windows 错误报告”：https://learn.microsoft.com/windows/client-management/mdm/policy-csp-admx-windowserrorreporting"),
+                Item("telemetry-app", Telemetry, "关闭应用程序遥测", "不再收集“哪些程序用过、怎么用的”这类兼容性数据。",
+                    OptimizeEffect.Reboot, Win7, false,
+                    Machine(@"SOFTWARE\Policies\Microsoft\Windows\AppCompat", "AITEnable", 0, null))
+                    .From(OptimizeSourceKind.Official, "组策略“关闭应用程序遥测”（Policy CSP - ADMX_AppCompat）：https://learn.microsoft.com/windows/client-management/mdm/policy-csp-admx-appcompat"),
                 Item("privacy-ceip", Privacy, "退出客户体验改善计划", "不再参加微软的客户体验改善计划（CEIP），Win7 也适用。",
                     OptimizeEffect.Immediate, Win7, true,
                     Machine(@"SOFTWARE\Policies\Microsoft\SQMClient\Windows", "CEIPEnable", 0, null))
@@ -211,6 +267,19 @@ namespace YCBox.Core.Optimize
                     .Skip(Win11, Win11V22H2)
                     .NoteOnly("Win11 22H2 要装过 2023 年 5 月以后的更新（版本 22621.1928 起）才有效。", Win11V22H2, Win11V23H2)
                     .From(OptimizeSourceKind.Settings, "“任务栏行为 → 在系统托盘时钟中显示秒数”背后的值；Win10 用同一个值（社区验证）。"),
+                Item("taskbar-end-task", Taskbar, "任务栏右键可以“结束任务”", "程序卡死时，在任务栏上右键它就能直接结束，不用打开任务管理器。",
+                    OptimizeEffect.Immediate, Win11V23H2, false,
+                    User(Advanced + @"\TaskbarDeveloperSettings", "TaskbarEndTask", 1, null))
+                    .From(OptimizeSourceKind.Settings, "“设置 → 系统 → 开发者选项 → 结束任务”开关背后的值。"),
+                Item("taskbar-combine-when-full", Taskbar, "任务栏占满时才合并按钮", "每个窗口单独一个按钮、显示标题，任务栏放不下了才合并，切换窗口更直观。",
+                    OptimizeEffect.Explorer, Win7, false,
+                    User(Advanced, "TaskbarGlomLevel", 1, null))
+                    .From(OptimizeSourceKind.Settings, "“任务栏设置 → 合并任务栏按钮 → 任务栏已满时”背后的值（0 始终合并，1 占满时，2 从不）。"),
+                Item("taskbar-all-tray-icons", Taskbar, "通知区域显示所有图标", "右下角的程序图标全部显示出来，不再折叠到小箭头里。",
+                    OptimizeEffect.Explorer, Win7, false,
+                    User(@"Software\Microsoft\Windows\CurrentVersion\Explorer", "EnableAutoTray", 0, null))
+                    .With(max: Win11)
+                    .From(OptimizeSourceKind.Settings, "“通知区域图标 → 始终在任务栏上显示所有图标和通知”背后的值（Win11 已经没有这个选项）。"),
 
                 // ---- 资源管理器 ----
                 Item("explorer-extensions", Explorer, "显示文件扩展名", "能看出文件是 .exe 还是 .jpg，更容易识破伪装成文档的病毒。",
@@ -238,6 +307,14 @@ namespace YCBox.Core.Optimize
                     OptimizeEffect.Explorer, Win8, false,
                     User(@"Software\Microsoft\Windows\CurrentVersion\Explorer\CabinetState", "FullPath", 1, null))
                     .From(OptimizeSourceKind.Settings, "“文件夹选项 → 查看 → 在标题栏中显示完整路径”背后的值。"),
+                Item("explorer-sync-ads", Explorer, "资源管理器不显示 OneDrive 等推广", "资源管理器顶部不再弹出 OneDrive、Microsoft 365 的推广横幅。",
+                    OptimizeEffect.Explorer, Win10, true,
+                    User(Advanced, "ShowSyncProviderNotifications", 0, null))
+                    .From(OptimizeSourceKind.Settings, "“文件夹选项 → 查看 → 显示同步提供程序通知”背后的值。"),
+                Item("explorer-office-files", Explorer, "主页不显示 Office.com 的云文件", "资源管理器主页只显示本机的最近文件，不再混进网上的 Office 文档。",
+                    OptimizeEffect.Explorer, Win11, false,
+                    User(@"Software\Microsoft\Windows\CurrentVersion\Explorer", "ShowCloudFilesInQuickAccess", 0, null))
+                    .From(OptimizeSourceKind.Settings, "“文件夹选项 → 常规 → 隐私 → 显示来自 Office.com 的文件”背后的值。"),
                 Item("explorer-shortcut-suffix", Explorer, "新建快捷方式不加“- 快捷方式”", "发送到桌面的快捷方式直接用程序名，不再带“- 快捷方式”后缀。",
                     OptimizeEffect.Explorer, Win10, false,
                     UserText(@"Software\Microsoft\Windows\CurrentVersion\Explorer\NamingTemplates", "ShortcutNameTemplate", "%s.lnk", null))
@@ -276,19 +353,23 @@ namespace YCBox.Core.Optimize
                     OptimizeEffect.Immediate, Win10, false,
                     User(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 0, 1))
                     .From(OptimizeSourceKind.Settings, "“设置 → 个性化 → 颜色 → 透明效果”开关背后的值。"),
-                Item("perf-startup-delay", Performance, "取消启动项的延迟", "Windows 登录后默认要等几秒才运行启动项，取消后马上运行。",
+                Item("perf-aero-peek", Performance, "关闭“速览桌面”", "鼠标停在任务栏最右端时，窗口不再变透明，避免误碰。",
+                    OptimizeEffect.Explorer, Win7, false,
+                    User(@"Software\Microsoft\Windows\DWM", "EnableAeroPeek", 0, 1))
+                    .From(OptimizeSourceKind.Settings, "“性能选项 → 启用速览”和任务栏“速览桌面”开关背后的值。"),
+                Item("perf-startup-delay", Maintenance, "取消启动项的延迟", "Windows 登录后默认要等几秒才运行启动项，取消后马上运行。",
                     OptimizeEffect.SignOut, Win8, false,
                     User(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0, null))
                     .With("启动项多的电脑，刚登录时会更忙。")
                     .From(OptimizeSourceKind.Community, "社区整理的值（Win8 起登录后会先等一会儿再运行启动项），Winhance 等开源工具也用它。"),
-                Item("perf-background-apps", Performance, "禁止商店应用在后台运行", "商店应用关掉后不再在后台运行，省电省内存。",
+                Item("perf-background-apps", Maintenance, "禁止商店应用在后台运行", "商店应用关掉后不再在后台运行，省电省内存。",
                     OptimizeEffect.Immediate, Win10, false,
                     User(@"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1, null))
                     .With("闹钟、邮件这类应用关掉后就收不到通知了。", Win11)
                     .From(OptimizeSourceKind.Settings, "Win10“设置 → 隐私 → 后台应用 → 允许应用在后台运行”开关背后的值。"),
 
                 // ---- 系统与更新 ----
-                Item("system-no-auto-reboot", SystemUpdate, "有人在用时不自动重启装更新", "更新装好后等你自己重启，不会在你做事时自动重启。",
+                Item("system-no-auto-reboot", Updates, "有人在用时不自动重启装更新", "更新装好后等你自己重启，不会在你做事时自动重启。",
                     OptimizeEffect.Immediate, Win7, false,
                     Machine(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers", 1, null))
                     .NoteOnly("微软说明这条旧策略不一定完全按描述生效，Win11 上可能被更新期限策略覆盖。", Win10, null)
@@ -297,20 +378,57 @@ namespace YCBox.Core.Optimize
                     OptimizeEffect.Immediate, Win10, true,
                     Machine(@"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 0, null))
                     .From(OptimizeSourceKind.Official, "传递优化策略 DODownloadMode = 0（仅 HTTP，不与其他电脑互传）：https://learn.microsoft.com/windows/deployment/do/waas-delivery-optimization-reference"),
-                Item("system-sticky-keys", SystemUpdate, "连按 5 次 Shift 不弹粘滞键", "打游戏、打字时不会误弹“粘滞键”窗口。",
+                Item("system-sticky-keys", Input, "连按 5 次 Shift 不弹粘滞键", "打游戏、打字时不会误弹“粘滞键”窗口。",
                     OptimizeEffect.SignOut, Win7, true,
                     UserText(@"Control Panel\Accessibility\StickyKeys", "Flags", "506", "510"))
                     .From(OptimizeSourceKind.Official, "STICKYKEYS 结构：默认 510 去掉 SKF_HOTKEYACTIVE（0x4）就是 506，其他粘滞键功能不变：https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-stickykeys"),
-                Item("system-no-driver-updates", SystemUpdate, "Windows 更新不自动装驱动", "防止 Windows 更新把正常的驱动换成不合适的版本。",
+                Item("input-filter-keys", Input, "按住右 Shift 8 秒不弹筛选键", "打游戏时长按 Shift 不会突然弹出“筛选键”窗口、让键盘变迟钝。",
+                    OptimizeEffect.SignOut, Win7, true,
+                    UserText(@"Control Panel\Accessibility\Keyboard Response", "Flags", "122", "126"))
+                    .From(OptimizeSourceKind.Official, "FILTERKEYS 结构：默认 126 去掉 FKF_HOTKEYACTIVE（0x4）就是 122，其他筛选键功能不变：https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-filterkeys"),
+                Item("input-numlock", Input, "开机自动打开数字小键盘", "登录界面和桌面上 NumLock 默认是开的，输密码时直接用小键盘。",
+                    OptimizeEffect.SignOut, Win7, false,
+                    UserText(@"Control Panel\Keyboard", "InitialKeyboardIndicators", "2", "0"),
+                    LogonText(@"Control Panel\Keyboard", "InitialKeyboardIndicators", "2", "0"))
+                    .With("没有独立小键盘、字母键兼做数字键的老笔记本别开，否则打出来的是数字。")
+                    .From(OptimizeSourceKind.Community, "InitialKeyboardIndicators = 2 表示开机时打开 NumLock，登录界面读 HKEY_USERS\\.DEFAULT，桌面读当前用户；Windows 默认值随版本不同，还原时按备份写回。"),
+                Item("input-mouse-accel", Input, "关闭“提高指针精确度”", "鼠标移动距离只看手移多远、不看移多快，打枪类游戏瞄准更稳。",
+                    OptimizeEffect.SignOut, Win7, false,
+                    UserText(@"Control Panel\Mouse", "MouseSpeed", "0", "1"),
+                    UserText(@"Control Panel\Mouse", "MouseThreshold1", "0", "6"),
+                    UserText(@"Control Panel\Mouse", "MouseThreshold2", "0", "10"))
+                    .With("办公时小幅度移动会觉得鼠标慢一点，可以在鼠标设置里把指针速度调高。")
+                    .From(OptimizeSourceKind.Settings, "“鼠标属性 → 指针选项 → 提高指针精确度”复选框背后的三个值（默认 1、6、10）。"),
+                Item("system-no-driver-updates", Updates, "Windows 更新不自动装驱动", "防止 Windows 更新把正常的驱动换成不合适的版本。",
                     OptimizeEffect.Immediate, Win10, false,
                     Machine(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate", 1, null))
                     .With("刚装好的系统还缺驱动时先别开，驱动要自己去官网下载。")
                     .From(OptimizeSourceKind.Official, "Policy CSP - Update/ExcludeWUDriversInQualityUpdate：https://learn.microsoft.com/windows/client-management/mdm/policy-csp-update"),
-                Item("system-fast-startup", SystemUpdate, "关闭快速启动", "“关机”变成真正关机，能解决开机后驱动异常、双系统读不了硬盘等问题。",
+                Item("update-no-mrt", Updates, "更新不再附带恶意软件删除工具", "Windows 更新不再每月下载并运行“恶意软件删除工具”（MRT）扫描。",
+                    OptimizeEffect.Immediate, Win7, false,
+                    Machine(@"SOFTWARE\Policies\Microsoft\MRT", "DontOfferThroughWUAU", 1, null))
+                    .With("MRT 只能查杀少数常见病毒。确定装着正常工作的杀毒软件（含 Windows 安全中心）再关。")
+                    .From(OptimizeSourceKind.Community, "社区整理的策略值（Winaero 等），微软没有单独的文档页；Win10/11 上实测设了以后更新不再提供 MRT。"),
+                Item("system-fast-startup", Maintenance, "关闭快速启动", "“关机”变成真正关机，能解决开机后驱动异常、双系统读不了硬盘等问题。",
                     OptimizeEffect.Reboot, Win8, false,
                     Machine(@"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 0, 1))
                     .With("开机会慢几秒。")
                     .From(OptimizeSourceKind.Settings, "“控制面板 → 电源选项 → 启用快速启动”背后的值。"),
+                Item("system-no-pca", Maintenance, "关闭“程序兼容性助手”", "装完或运行老程序后，不再弹出“这个程序可能没有正确安装”的提示。",
+                    OptimizeEffect.Reboot, Win7, false,
+                    Machine(@"SOFTWARE\Policies\Microsoft\Windows\AppCompat", "DisablePCA", 1, null))
+                    .With("老程序真有兼容问题时，Windows 不会再提示用兼容模式重试。")
+                    .From(OptimizeSourceKind.Official, "组策略“关闭程序兼容性助手”（Policy CSP - ADMX_pca）：https://learn.microsoft.com/windows/client-management/mdm/policy-csp-admx-pca"),
+                Item("system-crash-no-reboot", Maintenance, "蓝屏后不自动重启", "蓝屏时停在蓝屏界面，能看清、拍下错误代码，再自己重启。",
+                    OptimizeEffect.Reboot, Win7, false,
+                    Machine(@"SYSTEM\CurrentControlSet\Control\CrashControl", "AutoReboot", 0, 1))
+                    .With("没人看着的电脑（挂机下载、当服务器用）蓝屏后不会自己重启。")
+                    .From(OptimizeSourceKind.Official, "“系统属性 → 高级 → 启动和故障恢复 → 自动重新启动”，微软文档：https://learn.microsoft.com/troubleshoot/windows-client/performance/configure-system-failure-and-recovery-options"),
+                Item("system-separate-explorer", Maintenance, "文件夹窗口单独运行", "某个文件夹窗口卡死或崩溃时，不会连任务栏和桌面一起没反应。",
+                    OptimizeEffect.Explorer, Win7, false,
+                    User(Advanced, "SeparateProcess", 1, 0))
+                    .With("会多占一点内存。")
+                    .From(OptimizeSourceKind.Settings, "“文件夹选项 → 查看 → 在单独的进程中打开文件夹窗口”背后的值。"),
                 Item("system-long-paths", SystemUpdate, "允许超长文件路径", "允许程序使用超过 260 个字符的路径，解压很深的文件夹不再报错（要程序本身支持）。",
                     OptimizeEffect.Reboot, Win10, false,
                     Machine(@"SYSTEM\CurrentControlSet\Control\FileSystem", "LongPathsEnabled", 1, 0))
@@ -341,13 +459,20 @@ namespace YCBox.Core.Optimize
                     OptimizeEffect.Immediate, Win7, true,
                     Machine(EdgePolicy, "EdgeShoppingAssistantEnabled", 0, null))
                     .From(OptimizeSourceKind.Official, "Edge 策略 EdgeShoppingAssistantEnabled：https://learn.microsoft.com/deployedge/microsoft-edge-browser-policies/edgeshoppingassistantenabled"),
+                Item("edge-newtab-content", Edge, "新标签页不显示资讯", "新标签页不再显示新闻、广告，只留搜索框和常用网站。",
+                    OptimizeEffect.Immediate, Win7, true,
+                    Machine(EdgePolicy, "NewTabPageContentEnabled", 0, null))
+                    .From(OptimizeSourceKind.Official, "Edge 策略 NewTabPageContentEnabled：https://learn.microsoft.com/deployedge/microsoft-edge-browser-policies/newtabpagecontentenabled"),
                 Item("edge-sidebar", Edge, "隐藏右侧边栏", "隐藏 Edge 右边的边栏（Copilot、工具等）。",
                     OptimizeEffect.Immediate, Win7, false,
                     Machine(EdgePolicy, "HubsSidebarEnabled", 0, null))
                     .From(OptimizeSourceKind.Official, "Edge 策略 HubsSidebarEnabled：https://learn.microsoft.com/deployedge/microsoft-edge-browser-policies/hubssidebarenabled"),
             };
-            foreach (var item in list.Where(i => i.Category == Edge))
-                item.NeedsEdge = true;
+            foreach (var item in list)
+            {
+                item.NeedsEdge = item.Category == Edge;
+                item.Level = AdvancedCategories.Contains(item.Category) ? OptimizeLevel.Advanced : OptimizeLevel.Basic;
+            }
             return list;
         }
 
