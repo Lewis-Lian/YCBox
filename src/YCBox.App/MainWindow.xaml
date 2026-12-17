@@ -254,7 +254,7 @@
             <TextBlock DockPanel.Dock="Bottom" Margin="12,0,8,14" FontSize="12" LineHeight="18" TextWrapping="Wrap"
                        Foreground="{StaticResource InkSoftBrush}"
                        Visibility="{Binding IsNavWide, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
-                <Run Text="免费开源 · MIT 许可" /><LineBreak /><Run Text="规则 Winapp2 · CC BY-SA 4.0" /><LineBreak /><Run Text="引擎 FluentCleaner · MIT" />
+                <Run Text="免费开源 · MIT 许可" /><LineBreak /><Run Text="规则 Winapp2 · CC BY-SA 4.0" /><LineBreak /><Run Text="引擎 FluentCleaner · MIT" /><LineBreak /><Run Text="流氓软件克星 · MIT" />
             </TextBlock>
             <!-- 版本号 + 检查更新 -->
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,0,8,6"
