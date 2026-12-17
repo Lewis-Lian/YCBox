@@ -2030,7 +2030,7 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <DockPanel ToolTip="{Binding ToolTip}">
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" VerticalAlignment="Top">
+                                            <Border DockPanel.Dock="Right" VerticalAlignment="Top">
                                                 <Border.Style>
                                                     <Style TargetType="Border" BasedOn="{StaticResource Tag}">
                                                         <Setter Property="Background" Value="{StaticResource NeutralTagBrush}" />

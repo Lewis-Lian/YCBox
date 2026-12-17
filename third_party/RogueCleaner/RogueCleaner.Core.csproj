@@ -10,8 +10,15 @@
     <OutputType>Library</OutputType>
     <AssemblyName>RogueCleaner.Core</AssemblyName>
     <RootNamespace>RogueCleanerV2</RootNamespace>
-    <!-- 源码里自带 AssemblyTitle / AssemblyVersion 等特性 -->
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- 源码里自带这几个程序集特性，不再生成（InternalsVisibleTo 仍要生成，所以不能整个关掉 GenerateAssemblyInfo） -->
+    <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
+    <GenerateAssemblyDescriptionAttribute>false</GenerateAssemblyDescriptionAttribute>
+    <GenerateAssemblyCompanyAttribute>false</GenerateAssemblyCompanyAttribute>
+    <GenerateAssemblyProductAttribute>false</GenerateAssemblyProductAttribute>
+    <GenerateAssemblyCopyrightAttribute>false</GenerateAssemblyCopyrightAttribute>
+    <GenerateAssemblyVersionAttribute>false</GenerateAssemblyVersionAttribute>
+    <GenerateAssemblyFileVersionAttribute>false</GenerateAssemblyFileVersionAttribute>
+    <GenerateAssemblyInformationalVersionAttribute>false</GenerateAssemblyInformationalVersionAttribute>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <!-- 上游代码的警告不在这里处理 -->
