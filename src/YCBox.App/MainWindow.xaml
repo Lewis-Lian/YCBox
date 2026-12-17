@@ -739,7 +739,7 @@
                         <ColumnDefinition Width="2*" MinWidth="250" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- 电脑配置：两列格子 -->
+                    <!-- 电脑配置：一项一行 -->
                     <Border Style="{StaticResource Card}" Padding="0">
                         <DockPanel>
                             <Grid DockPanel.Dock="Top" Margin="20,14,14,10">
@@ -765,29 +765,25 @@
                                 <TextBlock Text="正在读取电脑配置…" Foreground="{StaticResource InkSoftBrush}" />
                                 <ProgressBar IsIndeterminate="{Binding IsLoading, Mode=OneWay}" Margin="0,12,0,0" />
                             </StackPanel>
-                            <ItemsControl ItemsSource="{Binding Cells}" Focusable="False" Margin="0,0,0,6"
+                            <ItemsControl ItemsSource="{Binding Cells}" Focusable="False" Margin="0,0,0,4"
                                           Visibility="{Binding ShowSpecs, Converter={StaticResource BoolToVisibility}}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <UniformGrid Columns="2" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="16,10,12,10" Background="Transparent"
+                                        <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="16,8,20,8" Background="Transparent"
                                                 ToolTip="{Binding ToolTip}">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="68" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource LayerBrush}" VerticalAlignment="Top" Margin="0,1,10,0">
+                                                <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource LayerBrush}" VerticalAlignment="Center" Margin="0,0,12,0">
                                                     <Path Data="{Binding Icon}" Width="20" Height="20" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.3"
                                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                                 </Border>
-                                                <StackPanel Grid.Column="1">
-                                                    <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
-                                                    <TextBlock Text="{Binding Value}" FontSize="13" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="13" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Value}" FontSize="13" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"
                                                                Foreground="{StaticResource InkSoftBrush}" Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
                                                 </StackPanel>
@@ -3918,7 +3914,8 @@
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding Heading}" FontSize="16" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding Intro}" FontSize="13" LineHeight="20" Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}" />
+                                <TextBlock Text="{Binding Intro}" FontSize="13" LineHeight="20" Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}"
+                                           Visibility="{Binding IsTall, ElementName=Root, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </Grid>
                     </Border>

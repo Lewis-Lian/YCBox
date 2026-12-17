@@ -47,13 +47,27 @@ namespace YCBox.App
             Closing += (s, e) => SaveBounds();
             vm.Space.PropertyChanged += Space_PropertyChanged;
             PreviewKeyDown += Window_PreviewKeyDown;
-            SizeChanged += (s, e) => IsNavWide = ActualWidth >= 1000;
+            SizeChanged += (s, e) =>
+            {
+                IsNavWide = ActualWidth >= 1000;
+                IsTall = ActualHeight >= 640;
+            };
         }
 
         public static readonly DependencyProperty IsNavWideProperty = DependencyProperty.Register(
             nameof(IsNavWide), typeof(bool), typeof(MainWindow), new PropertyMetadata(true));
 
         /// <summary>窗口够宽时导航显示文字，窄时只显示图标（和 Win11 设置一样）。</summary>
+        /// <summary>窗口够高：快速优化对话框里显示每一步的说明（矮的时候只留标题，给清单腾地方）。</summary>
+        public static readonly DependencyProperty IsTallProperty = DependencyProperty.Register(
+            nameof(IsTall), typeof(bool), typeof(MainWindow), new PropertyMetadata(true));
+
+        public bool IsTall
+        {
+            get => (bool)GetValue(IsTallProperty);
+            set => SetValue(IsTallProperty, value);
+        }
+
         public bool IsNavWide
         {
             get => (bool)GetValue(IsNavWideProperty);
