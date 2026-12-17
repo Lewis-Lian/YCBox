@@ -223,6 +223,18 @@ namespace YCBox.App.Capture
             await Shot("certblock-loading", 1100, 720, () => vm.IsCertBlockTab = true);
             await Shot("certblock", 1100, 720, () => certBlock.ShowPreview(vendors, matches, null, loading: false));
             await Shot("certblock-min", 860, 540, () => { });
+            await Shot("certblock-updated", 1100, 720, () =>
+            {
+                certBlock.ShowPreview(vendors, matches, null, loading: false);
+                certBlock.StatusText = CertBlockViewModel.DescribeUpdate(new CatalogUpdateResult
+                {
+                    Source = new CatalogSource { Commit = "0123456789abcdef0123456789abcdef01234567", Date = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero), IsDownloaded = true },
+                    VendorCount = 37,
+                    CertificateCount = 248,
+                    AddedCertificates = 7,
+                    AddedVendors = new[] { "示例厂商" },
+                });
+            });
             await Shot("certblock-empty", 1100, 720, () => certBlock.ShowPreview(vendors, new Dictionary<YCBox.Core.Uninstall.InstalledApp, VendorMatch>(),
                 "没能拦截：腾讯（拒绝访问。）。YCBox 需要以管理员身份运行。", loading: false));
 

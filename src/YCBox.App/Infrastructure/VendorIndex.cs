@@ -69,6 +69,14 @@ namespace YCBox.App.Infrastructure
             BlockStateChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>名单更新了：下次重新读取名单，重新认软件。</summary>
+        public void Reload()
+        {
+            lock (_lock)
+                _vendors = null;
+            _matches.Clear();
+        }
+
         public async Task<BlockVendor> FindAsync(string id) => (await VendorsAsync()).FirstOrDefault(v => v.Id == id);
 
         /// <summary>截图模式：直接用给定的名单。</summary>

@@ -129,6 +129,7 @@ namespace YCBox.App.ViewModels
             RefreshCommand = new AsyncCommand(LoadAsync, () => !IsBusy);
             BlockAllCommand = new AsyncCommand(() => SetAllAsync(true), () => !IsBusy && Vendors.Any(v => !v.IsBlocked));
             UnblockAllCommand = new AsyncCommand(() => SetAllAsync(false), () => !IsBusy && Vendors.Any(v => v.IsBlocked || v.IsPartial));
+            UpdateListCommand = new AsyncCommand(UpdateListAsync, () => !IsBusy);
             VendorIndex.Shared.BlockStateChanged += (_, __) => RefreshRows();
         }
 
@@ -138,6 +139,17 @@ namespace YCBox.App.ViewModels
         public ICommand RefreshCommand { get; }
         public ICommand BlockAllCommand { get; }
         public ICommand UnblockAllCommand { get; }
+        public ICommand UpdateListCommand { get; }
+
+        private CatalogSource _source = CertCatalog.CurrentSource();
+        private string _updateText;
+
+        /// <summary>标题行：名单的日期（来自 Malware-Patch 的哪次提交）。</summary>
+        public string ListSourceText => _updateText ?? "名单 " + _source.Date.LocalDateTime.ToString("yyyy-MM-dd") + (_source.IsDownloaded ? "（已更新）" : "");
+
+        public string ListSourceToolTip => "厂商证书名单来自 Malware-Patch（github.com/" + CertCatalogUpdater.Repository + "），提交 " +
+                                           (_source.Commit.Length > 7 ? _source.Commit.Substring(0, 7) : _source.Commit) +
+                                           (_source.IsDownloaded ? "，存放在 " + _source.Dir : "，随 YCBox 发布");
 
         public CertBlockPhase Phase
         {
@@ -347,6 +359,71 @@ namespace YCBox.App.ViewModels
         }
 
         internal void Uninstall(FoundAppViewModel found) => _uninstall(found.App);
+
+        /// <summary>从 Malware-Patch 获取最新名单，有变化就重新读取。</summary>
+        private async Task UpdateListAsync()
+        {
+            NoticeText = null;
+            StatusText = null;
+            _working = true;
+            _updateText = "正在获取最新名单…";
+            OnPropertyChanged(nameof(ListSourceText));
+            OnPropertyChanged(nameof(IsBusy));
+            CommandManager.InvalidateRequerySuggested();
+            CatalogUpdateResult result = null;
+            try
+            {
+                var current = await VendorIndex.Shared.VendorsAsync();
+                var progress = new Progress<int>(p => { _updateText = "正在获取最新名单 " + p + "%"; OnPropertyChanged(nameof(ListSourceText)); });
+                result = await Task.Run(() => CertCatalogUpdater.UpdateAsync(current, progress));
+            }
+            catch (Exception ex)
+            {
+                if (ex is AggregateException agg && agg.InnerException != null)
+                    ex = agg.InnerException;
+                NoticeText = "没能更新名单：" + (ex is System.IO.InvalidDataException ? ex.Message
+                    : ex is TaskCanceledException ? "连接 GitHub 超时，请检查网络后重试。"
+                    : ex is System.Net.Http.HttpRequestException ? "连不上 GitHub，请检查网络后重试。"
+                    : ex.Message);
+            }
+            finally
+            {
+                _working = false;
+                _updateText = null;
+                _source = CertCatalog.CurrentSource();
+                OnPropertyChanged(nameof(ListSourceText));
+                OnPropertyChanged(nameof(ListSourceToolTip));
+                OnPropertyChanged(nameof(IsBusy));
+                CommandManager.InvalidateRequerySuggested();
+            }
+            if (result == null)
+                return;
+            if (result.UpToDate)
+            {
+                StatusText = "名单已是最新（" + result.Source.Date.LocalDateTime.ToString("yyyy-MM-dd") + "）。";
+                return;
+            }
+
+            VendorIndex.Shared.Reload();
+            await LoadAsync();
+            StatusText = DescribeUpdate(result);
+        }
+
+        internal static string DescribeUpdate(CatalogUpdateResult result)
+        {
+            var text = "名单已更新到 " + result.Source.Date.LocalDateTime.ToString("yyyy-MM-dd") + "：" + result.VendorCount + " 个厂商、" +
+                       result.CertificateCount + " 张证书";
+            if (result.AddedCertificates == 0)
+                text += "，证书没有变化。";
+            else
+                text += "，新增 " + result.AddedCertificates + " 张证书" +
+                        (result.AddedVendors.Count > 0 ? "（新厂商：" + string.Join("、", result.AddedVendors.Take(5)) + "）" : "") + "。";
+            if (result.AddedCertificates > 0)
+                text += "已拦截的厂商不会自动拦截新证书，需要的话再点一次“拦截”。";
+            if (result.KeptBlocked > 0)
+                text += "上游删掉了 " + result.KeptBlocked + " 张你已拦截的证书，仍保留在名单里，方便以后取消拦截。";
+            return text;
+        }
 
         /// <summary>软件卸载页卸载了软件后，让本页下次重新检查。</summary>
         internal void Invalidate()

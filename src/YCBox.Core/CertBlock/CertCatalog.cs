@@ -79,15 +79,69 @@ namespace YCBox.Core.CertBlock
         public override string ToString() => Name;
     }
 
+    /// <summary>名单的来源：随程序发布的，或用户点“更新名单”下载的。</summary>
+    public sealed class CatalogSource
+    {
+        public string Dir { get; internal set; }
+
+        /// <summary>Malware-Patch 的提交。</summary>
+        public string Commit { get; internal set; }
+
+        /// <summary>这个提交的时间。</summary>
+        public DateTimeOffset Date { get; internal set; }
+
+        public bool IsDownloaded { get; internal set; }
+    }
+
     /// <summary>
-    /// 读取随程序发布的厂商证书名单（数据来自 Malware-Patch，MIT，见 third_party/Malware-Patch）。
+    /// 读取厂商证书名单（数据来自 Malware-Patch，MIT，见 third_party/Malware-Patch）。
     /// 目录结构：certificate-map.json、display-names.json、Certificates\*.cer。
+    /// 下载过更新、并且比随程序发布的新，就用 %LocalAppData%\YCBox\CertBlock 里的；否则用程序目录里的。
     /// </summary>
     public static class CertCatalog
     {
         public const string FolderName = "CertBlock";
+        public const string SourceFile = "source.txt";
 
-        public static string DefaultDir => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, FolderName);
+        /// <summary>随程序发布的名单对应的上游提交（更新 third_party/Malware-Patch 时一起改）。</summary>
+        public const string BundledCommit = "b390e8b";
+        public static readonly DateTimeOffset BundledDate = new DateTimeOffset(2026, 11, 17, 13, 25, 11, TimeSpan.Zero);
+
+        public static string BundledDir => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, FolderName);
+
+        public static string DownloadedDir => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", FolderName);
+
+        public static string DefaultDir => CurrentSource().Dir;
+
+        /// <summary>现在用的是哪份名单。</summary>
+        public static CatalogSource CurrentSource()
+        {
+            var downloaded = ReadSource(DownloadedDir);
+            if (downloaded != null && downloaded.Date > BundledDate && File.Exists(Path.Combine(DownloadedDir, "certificate-map.json")))
+                return downloaded;
+            return new CatalogSource { Dir = BundledDir, Commit = BundledCommit, Date = BundledDate };
+        }
+
+        /// <summary>读 source.txt（第一行提交，第二行时间）；没有或看不懂返回 null。</summary>
+        internal static CatalogSource ReadSource(string dir)
+        {
+            try
+            {
+                var file = Path.Combine(dir, SourceFile);
+                if (!File.Exists(file))
+                    return null;
+                var lines = File.ReadAllLines(file);
+                if (lines.Length < 2 || !DateTimeOffset.TryParse(lines[1], System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.AssumeUniversal, out var date))
+                    return null;
+                return new CatalogSource { Dir = dir, Commit = lines[0].Trim(), Date = date, IsDownloaded = true };
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
 
         /// <summary>读取名单，并标出哪些证书已经拦截。名单文件缺失时返回空列表。</summary>
         public static List<BlockVendor> Load(string dir = null)

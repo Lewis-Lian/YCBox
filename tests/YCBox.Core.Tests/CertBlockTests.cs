@@ -149,7 +149,7 @@ namespace YCBox.Core.Tests
             }
         }
 
-        private static X509Certificate2 SelfSigned(string commonName)
+        internal static X509Certificate2 SelfSigned(string commonName)
         {
             using (var rsa = new RSACryptoServiceProvider(2048))
             {
