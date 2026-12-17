@@ -22,6 +22,8 @@
   <ItemGroup>
     <!-- 空间分析的“选择文件夹”对话框（.NET Framework 自带） -->
     <Reference Include="System.Windows.Forms" />
+    <!-- 下载 HiBit Uninstaller 出错时区分连接问题 -->
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\YCBox.Core\YCBox.Core.csproj" />
