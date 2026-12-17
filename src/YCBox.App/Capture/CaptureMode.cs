@@ -275,6 +275,7 @@ namespace YCBox.App.Capture
             await Shot("rogue-rules-updated", 1100, 720, () =>
             {
                 vm.IsRogueTab = true;
+                rogue.ShowPreview(RoguePhase.Results, SampleFindings(), "规则已更新，点“重新扫描”用新规则再查一遍。");
                 rules.ShowPreview(updated, "规则已更新到 v2.0.18（2026-12-10）：22 类厂商、1486 个关键词，新增 37 个关键词（新厂商：示例厂商）。重新扫描后生效。", false);
             });
             await Shot("rogue-rules-min", 860, 540, () => { });
