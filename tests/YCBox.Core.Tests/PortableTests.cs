@@ -48,6 +48,7 @@ namespace YCBox.Core.Tests
                 var manifest = Path.Combine(batchPath, "manifest.json");
                 File.WriteAllText(manifest, "{\"Path\":\"" + batchPath.Replace("\\", "\\\\") + "\",\"Other\":\"C:\\\\Windows\"}");
                 Directory.CreateDirectory(Path.Combine(old, "Tools", "Rufus"));
+                File.WriteAllText(Path.Combine(old, "Tools", "Rufus", "rufus.exe"), "exe");
 
                 // 新位置已有的文件不覆盖
                 Directory.CreateDirectory(data);
