@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,13 +37,22 @@ namespace YCBox.Core.Update
     /// <summary>
     /// 检查 GitHub Releases 上有没有新版本。
     /// 只认本仓库的正式版（releases/latest 本身就跳过草稿和预发布版），
-    /// 压缩包必须叫 YCBox-版本号.zip，并带 GitHub 算好的 SHA-256，下载后用它校验。
+    /// 压缩包必须叫 YCBox-版本号.zip，并带 SHA-256，下载后用它校验。
+    ///
+    /// 先读最新正式版附带的 latest.json（发布流程生成，走 github.com 的下载地址）：
+    /// GitHub 的 API 不登录时每个 IP 每小时只给 60 次，国内很多人共用一个出口 IP，经常被拒（403“访问太频繁”）；
+    /// 下载地址没有这个限制。旧版本的发布里没有 latest.json，读不到时再退回 API。
     /// </summary>
     public static class UpdateChecker
     {
         public const string Repository = "Lewis-Lian/YCBox";
         public const string LatestApi = "https://api.github.com/repos/" + Repository + "/releases/latest";
         public const string ReleasesPage = "https://github.com/" + Repository + "/releases";
+        public const string ManifestName = "latest.json";
+        public const string ManifestUrl = "https://github.com/" + Repository + "/releases/latest/download/" + ManifestName;
+
+        /// <summary>latest.json 的大小上限（正常不到 2 KB，主要是更新内容）。</summary>
+        internal const int MaxManifestBytes = 256 * 1024;
 
         /// <summary>正在运行的版本（只取前三段）。</summary>
         public static Version CurrentVersion
@@ -83,8 +93,62 @@ namespace YCBox.Core.Update
             using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(20) })
             {
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("YCBox-Updater");
-                client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-                using (var response = await client.GetAsync(LatestApi, token).ConfigureAwait(false))
+                Exception manifestError;
+                try
+                {
+                    return await CheckManifestAsync(client, token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    manifestError = ex;
+                }
+
+                try
+                {
+                    return await CheckApiAsync(client, token).ConfigureAwait(false);
+                }
+                catch (Exception) when (!(manifestError is ManifestMissingException) && !token.IsCancellationRequested)
+                {
+                    // 两条路都不通：报 latest.json 那边的原因（它不受限流影响，更说明问题）
+                    throw manifestError;
+                }
+            }
+        }
+
+        /// <summary>最新正式版里没有 latest.json（旧版本的发布），或者内容不对。</summary>
+        private sealed class ManifestMissingException : Exception
+        {
+        }
+
+        private static async Task<ReleaseInfo> CheckManifestAsync(HttpClient client, CancellationToken token)
+        {
+            using (var response = await client.GetAsync(ManifestUrl, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false))
+            {
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                    throw new ManifestMissingException();
+                response.EnsureSuccessStatusCode();
+                // 下载地址会转到 GitHub 自己的文件服务器，只要求仍是 HTTPS
+                if (response.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps)
+                    throw new InvalidDataException("版本信息被转到了不安全的连接，已停止。");
+                if (response.Content.Headers.ContentLength > MaxManifestBytes)
+                    throw new ManifestMissingException();
+                var bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                if (bytes.Length > MaxManifestBytes)
+                    throw new ManifestMissingException();
+                return ParseManifest(Encoding.UTF8.GetString(bytes)) ?? throw new ManifestMissingException();
+            }
+        }
+
+        private static async Task<ReleaseInfo> CheckApiAsync(HttpClient client, CancellationToken token)
+        {
+            using (var request = new HttpRequestMessage(HttpMethod.Get, LatestApi))
+            {
+                request.Headers.Accept.ParseAdd("application/vnd.github+json");
+                using (var response = await client.SendAsync(request, token).ConfigureAwait(false))
                 {
                     if (response.StatusCode == HttpStatusCode.NotFound)
                         throw new InvalidDataException("还没有发布过正式版。");
@@ -94,6 +158,62 @@ namespace YCBox.Core.Update
                     var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     return ParseRelease(json) ?? throw new InvalidDataException("GitHub 返回的版本信息看不懂。");
                 }
+            }
+        }
+
+        /// <summary>
+        /// 解析发布流程生成的 latest.json：
+        /// {"version":"1.2.3","tag":"v1.2.3","published_at":"…","notes":"…","package":{"name":"YCBox-1.2.3.zip","size":123,"sha256":"…"}}。
+        /// 下载地址不从文件里读，按 tag 和文件名拼成本仓库的固定地址。格式不对返回 null。
+        /// </summary>
+        internal static ReleaseInfo ParseManifest(string json)
+        {
+            if (string.IsNullOrEmpty(json))
+                return null;
+            try
+            {
+                using (var doc = JsonDocument.Parse(json.TrimStart('\uFEFF')))
+                {
+                    var root = doc.RootElement;
+                    if (root.ValueKind != JsonValueKind.Object)
+                        return null;
+                    var tag = Text(root, "tag");
+                    var version = ParseVersion(tag);
+                    if (version == null || version != ParseVersion(Text(root, "version")))
+                        return null;
+
+                    var release = new ReleaseInfo
+                    {
+                        Version = version,
+                        Tag = tag,
+                        Notes = (Text(root, "notes") ?? "").Trim(),
+                        PageUrl = OfficialPage(ReleasesPage + "/tag/" + Uri.EscapeDataString(tag)) ?? new Uri(ReleasesPage),
+                    };
+                    if (DateTimeOffset.TryParse(Text(root, "published_at"), out var published))
+                        release.PublishedAt = published;
+
+                    if (root.TryGetProperty("package", out var package) && package.ValueKind == JsonValueKind.Object)
+                    {
+                        var wanted = PackageName(version);
+                        var sha = ParseDigest("sha256:" + Text(package, "sha256"));
+                        var url = OfficialDownload("https://github.com/" + Repository + "/releases/download/" + Uri.EscapeDataString(tag) + "/" + wanted, tag);
+                        if (string.Equals(Text(package, "name"), wanted, StringComparison.OrdinalIgnoreCase) && sha != null && url != null)
+                        {
+                            release.Package = new ReleasePackage
+                            {
+                                Name = wanted,
+                                Url = url,
+                                Size = package.TryGetProperty("size", out var size) && size.TryGetInt64(out var bytes) ? bytes : 0,
+                                Sha256 = sha,
+                            };
+                        }
+                    }
+                    return release;
+                }
+            }
+            catch (JsonException)
+            {
+                return null;
             }
         }
 

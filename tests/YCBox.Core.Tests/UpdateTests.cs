@@ -66,6 +66,38 @@ namespace YCBox.Core.Tests
             Assert.Null(UpdateChecker.ParseRelease(ReleaseJson(asset: "YCBox-0.1.9.zip")).Package);
         }
 
+        private static string ManifestJson(string version = "0.2.0", string tag = "v0.2.0", string name = "YCBox-0.2.0.zip",
+            string sha = "e89c9fa4438104f97b0f176047fcc724a91f66b863901ddde63078a46940f4f7") =>
+            "\uFEFF{\"version\":\"" + version + "\",\"tag\":\"" + tag + "\",\"published_at\":\"2026-12-20T02:00:00Z\",\"notes\":\"修复若干问题\\n加了快速开始\"," +
+            "\"package\":{\"name\":\"" + name + "\",\"size\":6291456,\"sha256\":\"" + sha + "\"}}";
+
+        [Fact]
+        public void ParsesManifest()
+        {
+            var release = UpdateChecker.ParseManifest(ManifestJson());
+            Assert.NotNull(release);
+            Assert.Equal(new Version(0, 2, 0), release.Version);
+            Assert.Equal("修复若干问题\n加了快速开始", release.Notes);
+            Assert.Equal("https://github.com/Lewis-Lian/YCBox/releases/tag/v0.2.0", release.PageUrl.ToString());
+            Assert.Equal(new DateTimeOffset(2026, 12, 20, 2, 0, 0, TimeSpan.Zero), release.PublishedAt);
+            Assert.NotNull(release.Package);
+            Assert.Equal("https://github.com/Lewis-Lian/YCBox/releases/download/v0.2.0/YCBox-0.2.0.zip", release.Package.Url.ToString());
+            Assert.Equal(6291456, release.Package.Size);
+            Assert.Equal(Digest.Substring(7).ToUpperInvariant(), release.Package.Sha256);
+        }
+
+        [Fact]
+        public void ManifestMustBeConsistent()
+        {
+            Assert.Null(UpdateChecker.ParseManifest("not json"));
+            Assert.Null(UpdateChecker.ParseManifest("[]"));
+            Assert.Null(UpdateChecker.ParseManifest(ManifestJson(version: "0.2.1")));   // 版本号和 tag 对不上
+            Assert.Null(UpdateChecker.ParseManifest(ManifestJson(tag: "nightly")));
+            Assert.Null(UpdateChecker.ParseManifest(ManifestJson(name: "YCBox-0.1.9.zip")).Package);
+            Assert.Null(UpdateChecker.ParseManifest(ManifestJson(sha: "1234")).Package);
+            Assert.Null(UpdateChecker.ParseManifest(ManifestJson(sha: null)).Package);
+        }
+
         [Fact]
         public void ComparesVersions()
         {
