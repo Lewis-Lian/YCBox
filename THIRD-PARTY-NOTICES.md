@@ -23,6 +23,13 @@ YCBox 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。以下第三�
 - 许可证：Apache License 2.0，Copyright (c) Marcin Szeniak，全文见 https://www.apache.org/licenses/LICENSE-2.0
 - 说明：YCBox 的残留扫描参考了它的做法：按软件名、厂商名在常见位置找同名文件夹和注册表键，每条线索加减分，分数够高才默认勾选；以及公共文件夹 / 注册表键的排除名单。代码是 YCBox 自己重新编写的，没有复制它的源代码。
 
+## Malware-Patch 厂商证书名单
+
+- 位置：`third_party/Malware-Patch`（原样复制，未修改），随程序发布在 `CertBlock` 文件夹
+- 来源：https://github.com/the1812/Malware-Patch
+- 许可证：MIT，Copyright (c) 2020 Grant Howard，全文见 [third_party/Malware-Patch/LICENSE](third_party/Malware-Patch/LICENSE)
+- 用途：“软件拦截”页的厂商名单（`certificate-map.json`、`display-names.json`）和厂商公开的代码签名证书（`Certificates/*.cer`，只有公钥）。拦截的做法（把证书加入本地计算机的“不信任的证书”）也来自这个项目；YCBox 的代码是自己写的，没有复制它的程序代码。证书归各自厂商所有。
+
 ## HiBit Uninstaller（不随 YCBox 分发）
 
 - 出品：HiBitSoft，https://www.hibitsoft.ir/Uninstaller.html

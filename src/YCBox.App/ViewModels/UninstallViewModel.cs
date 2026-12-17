@@ -12,6 +12,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using FluentCleaner.Models;
 using YCBox.App.Infrastructure;
+using YCBox.Core.CertBlock;
 using YCBox.Core.Uninstall;
 
 namespace YCBox.App.ViewModels
@@ -30,6 +31,25 @@ namespace YCBox.App.ViewModels
 
         public InstalledApp App { get; }
         private ImageSource _icon;
+        private VendorMatch _vendor;
+
+        /// <summary>属于软件拦截名单里的厂商（按数字签名认出），否则为 null。</summary>
+        public VendorMatch Vendor
+        {
+            get => _vendor;
+            set
+            {
+                if (SetProperty(ref _vendor, value))
+                {
+                    OnPropertyChanged(nameof(HasVendor));
+                    OnPropertyChanged(nameof(VendorTag));
+                    OnPropertyChanged(nameof(ToolTipText));
+                }
+            }
+        }
+
+        public bool HasVendor => _vendor != null;
+        public string VendorTag => _vendor == null ? null : "拦截名单 · " + _vendor.Vendor.Name;
 
         /// <summary>先显示通用图标，真正的图标在后台取到后替换。</summary>
         public ImageSource Icon
@@ -60,7 +80,8 @@ namespace YCBox.App.ViewModels
         public string ToolTipText => App.Name
                                      + (App.InstallLocation == null ? "" : "\n安装位置：" + App.InstallLocation)
                                      + "\n卸载命令：" + (App.IsMsi ? "Windows Installer（msiexec）" : App.UninstallString)
-                                     + "\n注册表：" + App.RegistryPath;
+                                     + "\n注册表：" + App.RegistryPath
+                                     + (_vendor == null ? "" : "\n数字签名：" + _vendor.Signer + "（软件拦截名单里的“" + _vendor.Vendor.Name + "”）");
 
         public ICommand UninstallCommand { get; }
         public ICommand RevealCommand { get; }
@@ -129,6 +150,9 @@ namespace YCBox.App.ViewModels
         private UninstallPhase _phase = UninstallPhase.Loading;
         private bool _hasLoaded;
         private bool _loadStarted;
+        private Task _loadTask;
+        private string _blockSuggestText;
+        private BlockVendor _suggestVendor;
         private string _searchText;
         private int _sortIndex;
         private string _noticeText;
@@ -156,7 +180,7 @@ namespace YCBox.App.ViewModels
             source.GroupDescriptions.Add(new PropertyGroupDescription(nameof(LeftoverViewModel.GroupName)));
             LeftoversView = source.View;
 
-            RefreshCommand = new AsyncCommand(LoadAsync, () => !IsBusy);
+            RefreshCommand = new AsyncCommand(StartLoad, () => !IsBusy);
             ScanNowCommand = new AsyncCommand(() => ScanLeftoversAsync(), () => _phase == UninstallPhase.Waiting);
             NotFinishedCommand = new RelayCommand(_ => NotFinished(), _ => _phase == UninstallPhase.Waiting);
             DeleteCommand = new AsyncCommand(DeleteAsync, () => _phase == UninstallPhase.Leftovers && SelectedCount > 0);
@@ -165,6 +189,7 @@ namespace YCBox.App.ViewModels
             SelectNoneCommand = new RelayCommand(_ => SelectAll(false), _ => _phase == UninstallPhase.Leftovers);
             OpenBackupCommand = new RelayCommand(_ => OpenBackup(), _ => _backupPath != null);
             HiBitCommand = new AsyncCommand(RunHiBitAsync, () => !_hiBitBusy && _phase == UninstallPhase.List);
+            BlockVendorCommand = new AsyncCommand(BlockSuggestedVendorAsync, () => _suggestVendor != null && !IsBusy);
         }
 
         public ObservableCollection<InstalledAppViewModel> Apps { get; } = new ObservableCollection<InstalledAppViewModel>();
@@ -181,6 +206,23 @@ namespace YCBox.App.ViewModels
         public ICommand SelectNoneCommand { get; }
         public ICommand OpenBackupCommand { get; }
         public ICommand HiBitCommand { get; }
+        public ICommand BlockVendorCommand { get; }
+
+        /// <summary>卸载了软件拦截名单里厂商的软件之后：建议拦截这家厂商，防止被悄悄装回来。</summary>
+        public string BlockSuggestText
+        {
+            get => _blockSuggestText;
+            private set
+            {
+                if (SetProperty(ref _blockSuggestText, value))
+                    OnPropertyChanged(nameof(ShowBlockSuggest));
+            }
+        }
+
+        public bool ShowBlockSuggest => !string.IsNullOrEmpty(_blockSuggestText);
+
+        /// <summary>卸载完成后通知软件拦截页重新检查。</summary>
+        public event EventHandler AppsChanged;
 
         /// <summary>按钮文字：平时是软件名，下载时显示进度。</summary>
         public string HiBitText
@@ -355,7 +397,13 @@ namespace YCBox.App.ViewModels
             if (_hasLoaded || _loadStarted)
                 return;
             _loadStarted = true;
-            _ = LoadAsync();
+            _ = StartLoad();
+        }
+
+        private Task StartLoad()
+        {
+            _loadTask = LoadAsync();
+            return _loadTask;
         }
 
         private bool Matches(InstalledAppViewModel vm)
@@ -391,12 +439,60 @@ namespace YCBox.App.ViewModels
                 var generation = ++_iconGeneration;
                 FillApps(apps.Select(a => new InstalledAppViewModel(this, a, generic)));
                 IconLoader.LoadInBackground(Apps.ToList(), a => a.App.IconFile, (a, icon) => a.Icon = icon, () => generation == _iconGeneration);
+                _ = TagVendorsAsync(Apps.ToList(), generation);
             }
             catch (Exception ex)
             {
                 NoticeText = "没有读完软件列表：" + ex.Message + "。请点“重新读取”再试。";
                 FillApps(new InstalledAppViewModel[0]);
             }
+        }
+
+        /// <summary>在后台读数字签名，标出软件拦截名单里厂商的软件（读不出就不标，不影响列表）。</summary>
+        private async Task TagVendorsAsync(List<InstalledAppViewModel> rows, int generation)
+        {
+            try
+            {
+                var matches = await VendorIndex.Shared.MatchAsync(rows.Select(r => r.App).ToList());
+                if (generation != _iconGeneration)
+                    return;
+                foreach (var row in rows)
+                    row.Vendor = matches.TryGetValue(row.App, out var m) ? m : null;
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        /// <summary>从软件拦截页跳过来卸载某个软件：等列表读好，筛出它，再走正常的卸载确认。</summary>
+        public async void UninstallFromElsewhere(InstalledApp app)
+        {
+            try
+            {
+                if (_loadTask == null)
+                {
+                    _loadStarted = true;
+                    await StartLoad();
+                }
+                else
+                    await _loadTask;
+            }
+            catch (Exception)
+            {
+            }
+            if (_phase != UninstallPhase.List)
+            {
+                NoticeText = "正在处理“" + CurrentName + "”，完成后再卸载“" + app.Name + "”。";
+                return;
+            }
+            var row = Apps.FirstOrDefault(a => a.App.Key == app.Key);
+            if (row == null)
+            {
+                NoticeText = "列表里没有“" + app.Name + "”了，可能已经卸载。";
+                return;
+            }
+            SearchText = app.Name;
+            Uninstall(row);
         }
 
         private void FillApps(IEnumerable<InstalledAppViewModel> items)
@@ -530,6 +626,8 @@ namespace YCBox.App.ViewModels
                 OnLeftoverSelectionChanged();
                 OnPropertyChanged(nameof(LeftoverTitle));
                 OnPropertyChanged(nameof(LeftoverSummary));
+                AppsChanged?.Invoke(this, EventArgs.Empty);
+                await SuggestBlockAsync();
                 if (Leftovers.Count == 0)
                 {
                     DoneTitle = "“" + CurrentName + "”已卸载干净";
@@ -601,14 +699,58 @@ namespace YCBox.App.ViewModels
             Phase = UninstallPhase.Done;
         }
 
+        /// <summary>刚卸载的软件属于名单厂商、这家还没全部拦截：给出“拦截它”的按钮。</summary>
+        private async Task SuggestBlockAsync()
+        {
+            _suggestVendor = null;
+            BlockSuggestText = null;
+            var match = _current?.Vendor;
+            if (match == null)
+                return;
+            try
+            {
+                await VendorIndex.Shared.RefreshStateAsync();
+            }
+            catch (Exception)
+            {
+            }
+            if (match.Vendor.State == BlockState.All)
+                return;
+            _suggestVendor = match.Vendor;
+            BlockSuggestText = "“" + CurrentName + "”是" + match.Vendor.Name + "的软件。拦截" + match.Vendor.Name + "的证书，它的安装程序就拿不到管理员权限，没法被悄悄装回来。";
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private async Task BlockSuggestedVendorAsync()
+        {
+            var vendor = _suggestVendor;
+            if (vendor == null)
+                return;
+            try
+            {
+                await VendorIndex.Shared.BlockAsync(vendor, true);
+                _suggestVendor = null;
+                BlockSuggestText = null;
+                if (_phase == UninstallPhase.Done || _phase == UninstallPhase.Clean)
+                    DoneText = (string.IsNullOrEmpty(DoneText) ? "" : DoneText + "\n") + "已拦截“" + vendor.Name + "”的证书，可以在“软件拦截”页取消。";
+            }
+            catch (Exception ex)
+            {
+                NoticeText = "没能拦截“" + vendor.Name + "”：" + ex.Message;
+            }
+            CommandManager.InvalidateRequerySuggested();
+        }
+
         private async Task BackToListAsync()
         {
+            _suggestVendor = null;
+            BlockSuggestText = null;
             Leftovers.Clear();
             Current = null;
             _backupPath = null;
             OnPropertyChanged(nameof(HasBackup));
             StatusText = null;
-            await LoadAsync();
+            await StartLoad();
         }
 
         private void OpenBackup()
@@ -685,7 +827,7 @@ namespace YCBox.App.ViewModels
                 HiBitText = HiBitIdleText;
             }
             if (_phase == UninstallPhase.List)
-                await LoadAsync();
+                await StartLoad();
         }
 
         private static string Describe(Exception ex)
@@ -770,6 +912,20 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(LeftoverTitle));
             OnPropertyChanged(nameof(LeftoverSummary));
             Phase = UninstallPhase.Leftovers;
+        }
+
+        internal void ShowVendorPreview(Dictionary<InstalledApp, VendorMatch> matches)
+        {
+            foreach (var row in Apps)
+                row.Vendor = matches.TryGetValue(row.App, out var m) ? m : null;
+        }
+
+        internal void ShowSuggestPreview(InstalledApp app, BlockVendor vendor)
+        {
+            Current = Apps.FirstOrDefault(a => a.App == app) ?? Current;
+            _suggestVendor = vendor;
+            BlockSuggestText = vendor == null ? null
+                : "“" + CurrentName + "”是" + vendor.Name + "的软件。拦截" + vendor.Name + "的证书，它的安装程序就拿不到管理员权限，没法被悄悄装回来。";
         }
 
         internal void ShowDonePreview(string title, string text, string backup)

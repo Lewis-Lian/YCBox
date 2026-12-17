@@ -61,9 +61,17 @@ namespace YCBox.App.ViewModels
             RefreshDrive();
             RefreshRuleInfo();
             Space.DiskChanged += (_, __) => RefreshDrive();
+
+            // 软件拦截页的“卸载”直接跳到软件卸载页；卸载完了让软件拦截页下次重新检查
+            CertBlock = new CertBlockViewModel(app =>
+            {
+                IsUninstallTab = true;
+                Uninstall.UninstallFromElsewhere(app);
+            });
+            Uninstall.AppsChanged += (_, __) => CertBlock.Invalidate();
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截。</summary>
         private int _tab;
 
         /// <summary>空间分析页。</summary>
@@ -75,6 +83,9 @@ namespace YCBox.App.ViewModels
         /// <summary>软件卸载页。</summary>
         public UninstallViewModel Uninstall { get; } = new UninstallViewModel();
 
+        /// <summary>软件拦截页（厂商证书加入“不信任的证书”）。</summary>
+        public CertBlockViewModel CertBlock { get; }
+
         private void SetTab(int tab)
         {
             if (_tab == tab)
@@ -84,6 +95,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsSpaceTab));
             OnPropertyChanged(nameof(IsStartupTab));
             OnPropertyChanged(nameof(IsUninstallTab));
+            OnPropertyChanged(nameof(IsCertBlockTab));
             OnPropertyChanged(nameof(ShowAfterClean));
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
@@ -92,6 +104,8 @@ namespace YCBox.App.ViewModels
                 Startup.OnShown();
             if (tab == 3)
                 Uninstall.OnShown();
+            if (tab == 4)
+                CertBlock.OnShown();
         }
 
         /// <summary>页签：RadioButton 取消选中时会写 false，忽略即可。</summary>
@@ -117,6 +131,12 @@ namespace YCBox.App.ViewModels
         {
             get => _tab == 3;
             set { if (value) SetTab(3); }
+        }
+
+        public bool IsCertBlockTab
+        {
+            get => _tab == 4;
+            set { if (value) SetTab(4); }
         }
 
         public ObservableCollection<CleanupItemViewModel> Items { get; } = new ObservableCollection<CleanupItemViewModel>();

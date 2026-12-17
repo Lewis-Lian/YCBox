@@ -9,6 +9,7 @@ using System.Windows.Media.Imaging;
 using FluentCleaner.Models;
 using YCBox.App.ViewModels;
 using YCBox.Core;
+using YCBox.Core.CertBlock;
 using YCBox.Core.Space;
 
 namespace YCBox.App.Capture
@@ -185,6 +186,15 @@ namespace YCBox.App.Capture
             var apps = SampleApps();
             // 先摆好数据再切页签，避免切过去时真的去读本机软件列表
             uninstall.ShowListPreview(apps);
+            // 软件拦截名单：用随程序发布的真实名单（只读文件，不碰系统证书存储），拦截状态是示例
+            var vendors = CertCatalog.LoadFiles(CertCatalog.DefaultDir);
+            foreach (var v in vendors.Where(v => v.Id == "360" || v.Id == "2345"))
+                foreach (var c in v.Certificates)
+                    c.IsBlocked = true;
+            foreach (var c in vendors.Where(v => v.Id == "Baidu").SelectMany(v => v.Certificates).Take(3))
+                c.IsBlocked = true;
+            var matches = SampleMatches(apps, vendors);
+            uninstall.ShowVendorPreview(matches);
             await Shot("uninstall", 1100, 720, () => vm.IsUninstallTab = true);
             await Shot("uninstall-min", 860, 540, () => { });
             await Shot("uninstall-search", 1100, 720, () => { uninstall.SortIndex = 1; uninstall.SearchText = "tencent"; });
@@ -199,6 +209,22 @@ namespace YCBox.App.Capture
             await Shot("uninstall-done", 1100, 720, () => uninstall.ShowDonePreview("已清理 6 项残留",
                 "文件夹已移到回收站（1.84 GB），清空回收站后才会腾出空间。\n删掉的注册表项已备份，双击备份文件就能恢复。",
                 @"C:\Users\User\AppData\Local\YCBox\Backups\注册表备份.reg"));
+            var baiduApp = apps.First(a => a.Name == "百度网盘");
+            await Shot("uninstall-done-suggest", 1100, 720, () =>
+            {
+                uninstall.ShowDonePreview("“百度网盘”已卸载干净", "没有发现它留下的文件夹、注册表或快捷方式。", null);
+                uninstall.ShowSuggestPreview(baiduApp, vendors.First(v => v.Id == "Baidu"));
+            });
+            uninstall.ShowSuggestPreview(baiduApp, null);
+
+            // ---- 软件拦截 ----
+            var certBlock = vm.CertBlock;
+            certBlock.ShowPreview(vendors, matches, null, loading: true);
+            await Shot("certblock-loading", 1100, 720, () => vm.IsCertBlockTab = true);
+            await Shot("certblock", 1100, 720, () => certBlock.ShowPreview(vendors, matches, null, loading: false));
+            await Shot("certblock-min", 860, 540, () => { });
+            await Shot("certblock-empty", 1100, 720, () => certBlock.ShowPreview(vendors, new Dictionary<YCBox.Core.Uninstall.InstalledApp, VendorMatch>(),
+                "没能拦截：腾讯（拒绝访问。）。YCBox 需要以管理员身份运行。", loading: false));
 
             window.Close();
         }
@@ -285,6 +311,25 @@ namespace YCBox.App.Capture
                 App("火绒安全软件", "北京火绒网络科技有限公司", "6.0.5.6", 96, "20250405", @"C:\Program Files\Huorong\Sysdiag"),
                 App("NVIDIA 图形驱动程序 566.36", "NVIDIA Corporation", "566.36", 0, null, null),
             };
+        }
+
+        private static Dictionary<YCBox.Core.Uninstall.InstalledApp, VendorMatch> SampleMatches(
+            List<YCBox.Core.Uninstall.InstalledApp> apps, List<BlockVendor> vendors)
+        {
+            var result = new Dictionary<YCBox.Core.Uninstall.InstalledApp, VendorMatch>();
+            void Add(string app, string vendor, string signer, bool same)
+            {
+                var a = apps.FirstOrDefault(x => x.Name.StartsWith(app, StringComparison.Ordinal));
+                var v = vendors.FirstOrDefault(x => x.Id == vendor);
+                if (a != null && v != null)
+                    result[a] = new VendorMatch { Vendor = v, Signer = signer, SignedFile = (a.InstallLocation ?? @"C:\Program Files") + @"\uninst.exe", SameCertificate = same };
+            }
+            Add("百度网盘", "Baidu", "Beijing Baidu Netcom Science and Technology Co., Ltd.", true);
+            Add("QQ音乐", "Tencent", "Tencent Technology (Shenzhen) Company Limited", false);
+            Add("微信", "Tencent", "Tencent Technology (Shenzhen) Company Limited", true);
+            Add("WPS Office", "Kingsoft", "Zhuhai Kingsoft Office Software Co., Ltd.", true);
+            Add("迅雷", "Thunder", "Shenzhen Xunlei Network Technology Co., Ltd.", true);
+            return result;
         }
 
         private static List<YCBox.Core.Uninstall.Leftover> SampleLeftovers()

@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using YCBox.App.Infrastructure;
+using YCBox.Core.CertBlock;
+using YCBox.Core.Uninstall;
+
+namespace YCBox.App.ViewModels
+{
+    /// <summary>厂商名单的一行。</summary>
+    public sealed class BlockVendorViewModel : ObservableObject
+    {
+        private int _installedCount;
+
+        public BlockVendorViewModel(CertBlockViewModel owner, BlockVendor vendor)
+        {
+            Vendor = vendor;
+            ToggleCommand = new AsyncCommand(() => owner.ToggleAsync(this), () => !owner.IsBusy);
+        }
+
+        public BlockVendor Vendor { get; }
+        public string Name => Vendor.Name;
+
+        /// <summary>本机有几个这家厂商的软件。</summary>
+        public int InstalledCount
+        {
+            get => _installedCount;
+            set
+            {
+                if (SetProperty(ref _installedCount, value))
+                    OnPropertyChanged(nameof(Detail));
+            }
+        }
+
+        public string Detail => Vendor.Certificates.Count + " 个证书" + (_installedCount > 0 ? " · 本机有 " + _installedCount + " 个软件" : "");
+
+        public bool IsBlocked => Vendor.State == BlockState.All;
+        public bool IsPartial => Vendor.State == BlockState.Partial;
+
+        public string ActionText => IsBlocked ? "取消拦截" : "拦截";
+
+        public string ToolTipText => Name + "：" + string.Join("、", Vendor.Certificates.Select(c => c.Subject).Distinct().Take(4))
+                                     + "\n已拦截 " + Vendor.BlockedCount + " / " + Vendor.Certificates.Count + " 个证书";
+
+        public ICommand ToggleCommand { get; }
+
+        internal void Refresh()
+        {
+            foreach (var name in new[] { nameof(IsBlocked), nameof(IsPartial), nameof(ActionText), nameof(ToolTipText) })
+                OnPropertyChanged(name);
+        }
+    }
+
+    /// <summary>本机发现的名单厂商软件。</summary>
+    public sealed class FoundAppViewModel : ObservableObject
+    {
+        private ImageSource _icon;
+
+        public FoundAppViewModel(CertBlockViewModel owner, InstalledApp app, VendorMatch match, BlockVendorViewModel vendor, ImageSource icon)
+        {
+            App = app;
+            Match = match;
+            Vendor = vendor;
+            _icon = icon;
+            UninstallCommand = new RelayCommand(_ => owner.Uninstall(this), _ => !owner.IsBusy);
+            vendor.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(BlockVendorViewModel.IsBlocked))
+                    OnPropertyChanged(nameof(IsBlocked));
+            };
+        }
+
+        public InstalledApp App { get; }
+        public VendorMatch Match { get; }
+        public BlockVendorViewModel Vendor { get; }
+
+        public ImageSource Icon
+        {
+            get => _icon;
+            set => SetProperty(ref _icon, value);
+        }
+
+        public string Name => App.Name;
+        public string Detail => Vendor.Name + " · " + Match.Signer;
+        public bool IsBlocked => Vendor.IsBlocked;
+
+        public string ToolTipText => App.Name
+                                     + "\n签名：" + Match.Signer
+                                     + "\n看的文件：" + Match.SignedFile
+                                     + (Match.SameCertificate
+                                         ? "\n用的就是名单里的证书，拦截后它的安装、升级程序拿不到管理员权限。"
+                                         : "\n和名单里的证书是同一家公司，但这是新证书，拦截名单里的旧证书对它不起作用。");
+
+        public ICommand UninstallCommand { get; }
+    }
+
+    public enum CertBlockPhase
+    {
+        Loading,
+        Ready,
+    }
+
+    /// <summary>
+    /// 软件拦截页：把名单里厂商的证书加入系统“不信任的证书”，阻止它们的程序安装和提权运行；
+    /// 同时列出本机已装的名单厂商软件，可以直接跳到软件卸载页卸载。
+    /// </summary>
+    public sealed class CertBlockViewModel : ObservableObject
+    {
+        private readonly Action<InstalledApp> _uninstall;
+        private CertBlockPhase _phase = CertBlockPhase.Loading;
+        private bool _hasLoaded;
+        private bool _loadStarted;
+        private bool _working;
+        private string _noticeText;
+        private string _statusText;
+        private int _iconGeneration;
+
+        public CertBlockViewModel(Action<InstalledApp> uninstall)
+        {
+            _uninstall = uninstall;
+            RefreshCommand = new AsyncCommand(LoadAsync, () => !IsBusy);
+            BlockAllCommand = new AsyncCommand(() => SetAllAsync(true), () => !IsBusy && Vendors.Any(v => !v.IsBlocked));
+            UnblockAllCommand = new AsyncCommand(() => SetAllAsync(false), () => !IsBusy && Vendors.Any(v => v.IsBlocked || v.IsPartial));
+            VendorIndex.Shared.BlockStateChanged += (_, __) => RefreshRows();
+        }
+
+        public ObservableCollection<BlockVendorViewModel> Vendors { get; } = new ObservableCollection<BlockVendorViewModel>();
+        public ObservableCollection<FoundAppViewModel> Found { get; } = new ObservableCollection<FoundAppViewModel>();
+
+        public ICommand RefreshCommand { get; }
+        public ICommand BlockAllCommand { get; }
+        public ICommand UnblockAllCommand { get; }
+
+        public CertBlockPhase Phase
+        {
+            get => _phase;
+            private set
+            {
+                if (!SetProperty(ref _phase, value))
+                    return;
+                OnPropertyChanged(nameof(ShowLoading));
+                OnPropertyChanged(nameof(ShowReady));
+                OnPropertyChanged(nameof(IsBusy));
+                CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        public bool IsBusy => _phase == CertBlockPhase.Loading || _working;
+        public bool ShowLoading => _phase == CertBlockPhase.Loading;
+        public bool ShowReady => _phase == CertBlockPhase.Ready;
+
+        public bool HasFound => Found.Count > 0;
+        public bool ShowFoundEmpty => _phase == CertBlockPhase.Ready && Found.Count == 0;
+
+        public string FoundTitle => Found.Count > 0 ? "本机发现 " + Found.Count + " 个名单厂商的软件" : "本机发现的软件";
+
+        public string BlockedText
+        {
+            get
+            {
+                var all = Vendors.Count(v => v.IsBlocked);
+                var part = Vendors.Count(v => v.IsPartial);
+                return "已拦截 " + all + " / " + Vendors.Count + " 个厂商" + (part > 0 ? "，" + part + " 个部分拦截" : "");
+            }
+        }
+
+        public string NoticeText
+        {
+            get => _noticeText;
+            set
+            {
+                if (SetProperty(ref _noticeText, value))
+                    OnPropertyChanged(nameof(HasNotice));
+            }
+        }
+
+        public bool HasNotice => !string.IsNullOrEmpty(_noticeText);
+
+        public string StatusText
+        {
+            get => _statusText;
+            set
+            {
+                if (SetProperty(ref _statusText, value))
+                    OnPropertyChanged(nameof(HasStatus));
+            }
+        }
+
+        public bool HasStatus => !string.IsNullOrEmpty(_statusText);
+
+        public void OnShown()
+        {
+            if (_hasLoaded || _loadStarted)
+                return;
+            _loadStarted = true;
+            _ = LoadAsync();
+        }
+
+        private async Task LoadAsync()
+        {
+            Phase = CertBlockPhase.Loading;
+            NoticeText = null;
+            try
+            {
+                var index = VendorIndex.Shared;
+                var vendors = await index.VendorsAsync();
+                if (vendors.Count == 0)
+                    NoticeText = "没找到厂商证书名单（程序目录下的 CertBlock 文件夹），请重新下载 YCBox。";
+                await index.RefreshStateAsync();
+                var apps = await Task.Run(() => AppScanner.Scan());
+                var matches = await index.MatchAsync(apps);
+                Fill(vendors, matches);
+            }
+            catch (Exception ex)
+            {
+                NoticeText = "没有读完：" + ex.Message + "。请点“重新检查”再试。";
+                Fill(new List<BlockVendor>(), new Dictionary<InstalledApp, VendorMatch>());
+            }
+        }
+
+        private void Fill(List<BlockVendor> vendors, Dictionary<InstalledApp, VendorMatch> matches)
+        {
+            Vendors.Clear();
+            Found.Clear();
+            var rows = new Dictionary<BlockVendor, BlockVendorViewModel>();
+            foreach (var vendor in vendors)
+            {
+                var row = new BlockVendorViewModel(this, vendor) { InstalledCount = matches.Values.Count(m => m.Vendor == vendor) };
+                rows[vendor] = row;
+            }
+            // 本机有软件的厂商排前面
+            foreach (var row in rows.Values.OrderByDescending(r => r.InstalledCount > 0).ThenBy(r => r.Name, StringComparer.CurrentCulture))
+                Vendors.Add(row);
+
+            var generic = ShellIcons.ForProgram(null);
+            foreach (var pair in matches.OrderBy(p => p.Value.Vendor.Name, StringComparer.CurrentCulture).ThenBy(p => p.Key.Name, StringComparer.CurrentCultureIgnoreCase))
+                Found.Add(new FoundAppViewModel(this, pair.Key, pair.Value, rows[pair.Value.Vendor], generic));
+            var generation = ++_iconGeneration;
+            IconLoader.LoadInBackground(Found.ToList(), f => f.App.IconFile, (f, icon) => f.Icon = icon, () => generation == _iconGeneration);
+
+            _hasLoaded = true;
+            Phase = CertBlockPhase.Ready;
+            OnListsChanged();
+        }
+
+        private void OnListsChanged()
+        {
+            OnPropertyChanged(nameof(HasFound));
+            OnPropertyChanged(nameof(ShowFoundEmpty));
+            OnPropertyChanged(nameof(FoundTitle));
+            OnPropertyChanged(nameof(BlockedText));
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private void RefreshRows()
+        {
+            foreach (var row in Vendors)
+                row.Refresh();
+            OnPropertyChanged(nameof(BlockedText));
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        internal async Task ToggleAsync(BlockVendorViewModel row)
+        {
+            var block = !row.IsBlocked;
+            if (block)
+            {
+                var mine = Found.Where(f => f.Vendor == row).Select(f => f.Name).ToList();
+                var ask = "拦截“" + row.Name + "”？\n\n" +
+                          "YCBox 会把它的 " + row.Vendor.Certificates.Count + " 个数字证书加入系统的“不信任的证书”。" +
+                          "之后用这些证书签名的安装程序、升级程序和需要管理员权限的程序都会被 Windows 拦下。\n" +
+                          (mine.Count > 0
+                              ? "\n本机这些软件可能没法再升级或修复：" + string.Join("、", mine.Take(5)) + (mine.Count > 5 ? " 等" : "") + "。\n"
+                              : "") +
+                          "\n随时可以在这里取消拦截。";
+                if (MessageBox.Show(ask, "拦截厂商", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+                    return;
+            }
+            await RunAsync(new[] { row }, block);
+        }
+
+        private async Task SetAllAsync(bool block)
+        {
+            var targets = Vendors.Where(v => block ? !v.IsBlocked : v.IsBlocked || v.IsPartial).ToList();
+            if (targets.Count == 0)
+                return;
+            if (block)
+            {
+                var ask = "拦截名单里全部 " + targets.Count + " 个厂商？\n\n" +
+                          "名单里有腾讯、金山（WPS）、百度、搜狗等常用软件的厂商。拦截后，它们的安装和升级程序都会被 Windows 拦下，" +
+                          "QQ、微信、WPS 等软件可能没法升级。\n" +
+                          "有的软件（比如租号玩）会因为证书被拦而判定环境异常，用这类软件前请先取消拦截。\n\n" +
+                          "建议只拦截你不想要的厂商。确定全部拦截吗？";
+                if (MessageBox.Show(ask, "全部拦截", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    return;
+            }
+            await RunAsync(targets, block);
+        }
+
+        private async Task RunAsync(IList<BlockVendorViewModel> rows, bool block)
+        {
+            NoticeText = null;
+            _working = true;
+            OnPropertyChanged(nameof(IsBusy));
+            CommandManager.InvalidateRequerySuggested();
+            var failed = new List<string>();
+            try
+            {
+                foreach (var row in rows)
+                {
+                    try
+                    {
+                        await VendorIndex.Shared.BlockAsync(row.Vendor, block);
+                    }
+                    catch (Exception ex)
+                    {
+                        failed.Add(row.Name + "（" + ex.Message.Trim() + "）");
+                    }
+                }
+                await VendorIndex.Shared.RefreshStateAsync();
+            }
+            finally
+            {
+                _working = false;
+                OnPropertyChanged(nameof(IsBusy));
+                RefreshRows();
+            }
+            var done = rows.Count - failed.Count;
+            if (failed.Count > 0)
+                NoticeText = (block ? "没能拦截：" : "没能取消拦截：") + string.Join("；", failed.Take(3)) + "。YCBox 需要以管理员身份运行。";
+            if (done > 0)
+                StatusText = rows.Count == 1
+                    ? (block ? "已拦截“" + rows[0].Name + "”。" : "已取消拦截“" + rows[0].Name + "”。")
+                    : (block ? "已拦截 " + done + " 个厂商。" : "已取消拦截 " + done + " 个厂商。");
+        }
+
+        internal void Uninstall(FoundAppViewModel found) => _uninstall(found.App);
+
+        /// <summary>软件卸载页卸载了软件后，让本页下次重新检查。</summary>
+        internal void Invalidate()
+        {
+            if (_phase == CertBlockPhase.Ready)
+                _hasLoaded = _loadStarted = false;
+        }
+
+        // ---- 截图模式 ----
+
+        internal void ShowPreview(List<BlockVendor> vendors, Dictionary<InstalledApp, VendorMatch> matches, string notice, bool loading)
+        {
+            _hasLoaded = _loadStarted = true;
+            if (loading)
+            {
+                Phase = CertBlockPhase.Loading;
+                return;
+            }
+            Fill(vendors, matches);
+            foreach (var f in Found)
+                f.Icon = ShellIcons.ForProgram(f.App.IconFile);
+            NoticeText = notice;
+        }
+    }
+}

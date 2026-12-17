@@ -285,6 +285,13 @@
                         <TextBlock Style="{StaticResource NavLabel}" Text="软件卸载" />
                     </StackPanel>
                 </RadioButton>
+                <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsCertBlockTab}"
+                             AutomationProperties.Name="软件拦截" ToolTip="软件拦截" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource NavIcon}" Data="M 10,2.5 L 16,4.8 V 9.5 C 16,13.3 13.4,16.2 10,17.5 C 6.6,16.2 4,13.3 4,9.5 V 4.8 Z M 7.4,7.4 L 12.6,12.6" />
+                        <TextBlock Style="{StaticResource NavLabel}" Text="软件拦截" />
+                    </StackPanel>
+                </RadioButton>
             </StackPanel>
         </DockPanel>
 
@@ -1446,6 +1453,11 @@
                                                             Visibility="{Binding IsBroken, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Style="{StaticResource TagText}" Text="卸载程序已不在" Foreground="{StaticResource InkSoftBrush}" />
                                                     </Border>
+                                                    <!-- 软件拦截名单里厂商的软件（按数字签名认出） -->
+                                                    <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
+                                                            Visibility="{Binding HasVendor, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="{Binding VendorTag}" Foreground="{StaticResource WarnBrush}" />
+                                                    </Border>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                                 </DockPanel>
                                                 <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
@@ -1622,12 +1634,178 @@
                     </Grid>
                     <TextBlock Style="{StaticResource StateTitle}" Text="{Binding DoneTitle}" />
                     <TextBlock Style="{StaticResource StateBody}" Text="{Binding DoneText}" />
+                    <!-- 卸载的是软件拦截名单里厂商的软件：建议拦截，防止被装回来 -->
+                    <Border Style="{StaticResource InfoBar}" Margin="0,18,0,0" Visibility="{Binding ShowBlockSuggest, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="拦截" Command="{Binding BlockVendorCommand}" Style="{StaticResource SecondaryButton}"
+                                    VerticalAlignment="Center" Margin="12,0,0,0" MinWidth="64" />
+                            <TextBlock Text="{Binding BlockSuggestText}" TextWrapping="Wrap" LineHeight="20" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
                         <Button Content="返回软件列表" Command="{Binding BackCommand}" Style="{StaticResource PrimaryButton}" />
                         <Button Content="查看注册表备份" Command="{Binding OpenBackupCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
                                 Visibility="{Binding HasBackup, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </StackPanel>
+            </Grid>
+        </DockPanel>
+
+        <!-- ================================================================ -->
+        <!-- ======================= 软件拦截 ================================ -->
+        <!-- ================================================================ -->
+        <DockPanel DataContext="{Binding CertBlock}"
+                   Visibility="{Binding DataContext.IsCertBlockTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+
+            <!-- 标题行 -->
+            <Grid DockPanel.Dock="Top" Margin="32,20,32,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource PageTitle}" Text="软件拦截" />
+                <Button Grid.Column="1" Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"
+                        ToolTip="重新检查本机软件和拦截状态" Visibility="{Binding ShowReady, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Data="M 13,8 A 5,5 0 1 1 11.5,4.5 M 13,2.5 V 5 H 10.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" Margin="0,0,8,0" />
+                        <TextBlock Text="重新检查" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- 说明 -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource InfoBar}" Margin="32,0,32,12">
+                <TextBlock TextWrapping="Wrap" LineHeight="20"
+                           Text="把厂商的数字证书加入系统的“不信任的证书”：被拦截厂商签名的安装程序、升级程序和要管理员权限的程序会被 Windows 拦下，不用后台常驻。已经装好的软件通常还能打开。名单来自开源项目 Malware-Patch。" />
+            </Border>
+
+            <!-- 问题提示 -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource WarnBar}" Margin="32,0,32,12"
+                    Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,12,0">
+                        <Ellipse Fill="{StaticResource WarnBrush}" />
+                        <Path Data="M 8,4.5 V 9 M 8,11.3 V 11.5" Stroke="White" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Grid>
+                    <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+                </DockPanel>
+            </Border>
+
+            <Grid Margin="32,0,32,20">
+                <!-- 检查中 -->
+                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowLoading, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="正在检查本机软件的数字签名" />
+                    <ProgressBar IsIndeterminate="{Binding ShowLoading, Mode=OneWay}" Margin="0,18,0,0" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="看看装了哪些名单里厂商的软件。只读取，不做任何改动。" />
+                </StackPanel>
+
+                <Grid Visibility="{Binding ShowReady, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="320" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 本机发现的名单厂商软件 -->
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="16,14,20,10">
+                                <TextBlock Text="{Binding FoundTitle}" FontWeight="SemiBold" />
+                                <TextBlock Text="按数字签名认出。点“卸载”会转到软件卸载页，运行软件自带的卸载程序。" FontSize="12" Margin="0,2,0,0"
+                                           Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Grid>
+                                <TextBlock Text="本机没有发现名单里厂商的软件。" Foreground="{StaticResource InkSoftBrush}" Margin="16,8,20,0"
+                                           Visibility="{Binding ShowFoundEmpty, Converter={StaticResource BoolToVisibility}}" />
+                                <ListBox ItemsSource="{Binding Found}" ItemContainerStyle="{StaticResource StatementRow}"
+                                         Background="Transparent" BorderThickness="0" Margin="0,0,0,2"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         KeyboardNavigation.TabNavigation="Continue" VirtualizingPanel.ScrollUnit="Pixel"
+                                         AutomationProperties.Name="本机发现的名单厂商软件">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Background="Transparent" ToolTip="{Binding ToolTipText}" ToolTipService.ShowDuration="20000">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="44" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Image Source="{Binding Icon}" Width="32" Height="32" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                                <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                    <DockPanel HorizontalAlignment="Left" LastChildFill="True">
+                                                        <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource SuccessBackBrush}"
+                                                                Visibility="{Binding IsBlocked, Converter={StaticResource BoolToVisibility}}">
+                                                            <TextBlock Style="{StaticResource TagText}" Text="厂商已拦截" Foreground="{StaticResource SuccessBrush}" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Content="卸载" Command="{Binding UninstallCommand}" Style="{StaticResource SecondaryButton}"
+                                                        VerticalAlignment="Center" MinWidth="64"
+                                                        AutomationProperties.Name="{Binding Name, StringFormat='卸载 {0}'}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- 厂商名单 -->
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="16,14,16,10">
+                                <TextBlock Text="厂商名单" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding BlockedText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="全部拦截" Command="{Binding BlockAllCommand}" Style="{StaticResource SecondaryButton}" />
+                                    <Button Content="全部取消" Command="{Binding UnblockAllCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding StatusText}" FontSize="12" Margin="0,8,0,0" Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding Vendors}" ItemContainerStyle="{StaticResource StatementRow}"
+                                     Background="Transparent" BorderThickness="0" Margin="0,0,0,2"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     KeyboardNavigation.TabNavigation="Continue" VirtualizingPanel.ScrollUnit="Pixel"
+                                     AutomationProperties.Name="厂商名单">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Background="Transparent" ToolTip="{Binding ToolTipText}" ToolTipService.ShowDuration="20000">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,8,0" VerticalAlignment="Center">
+                                                <DockPanel HorizontalAlignment="Left" LastChildFill="True">
+                                                    <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource SuccessBackBrush}"
+                                                            Visibility="{Binding IsBlocked, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="已拦截" Foreground="{StaticResource SuccessBrush}" />
+                                                    </Border>
+                                                    <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
+                                                            Visibility="{Binding IsPartial, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="部分拦截" Foreground="{StaticResource WarnBrush}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="{Binding ActionText}" Command="{Binding ToggleCommand}" Style="{StaticResource SecondaryButton}"
+                                                    VerticalAlignment="Center" MinWidth="80"
+                                                    AutomationProperties.Name="{Binding Name, StringFormat='拦截或取消拦截 {0}'}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                </Grid>
             </Grid>
         </DockPanel>
 

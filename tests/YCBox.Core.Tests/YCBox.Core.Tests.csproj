@@ -12,6 +12,11 @@
   <ItemGroup>
     <!-- 测试直接使用随程序发布的规则库 -->
     <None Include="..\..\src\YCBox.App\Rules\*.ini" Link="Rules\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 软件拦截：Malware-Patch 的厂商证书名单（MIT），见 third_party/Malware-Patch -->
+    <None Include="..\..\third_party\Malware-Patch\certificate-map.json" Link="CertBlock\certificate-map.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\third_party\Malware-Patch\display-names.json" Link="CertBlock\display-names.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\third_party\Malware-Patch\LICENSE" Link="CertBlock\LICENSE" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\third_party\Malware-Patch\Certificates\*.cer" Link="CertBlock\Certificates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <!-- 启动项测试：服务、计划任务（COM，dynamic 调用） -->

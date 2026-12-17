@@ -30,6 +30,8 @@ release/
 *.p12
 *.snk
 *.cer
+# 例外：Malware-Patch 的厂商公开证书（只有公钥），软件拦截功能要用，见 third_party/Malware-Patch/UPSTREAM.md
+!third_party/Malware-Patch/Certificates/*.cer
 *.key
 *.pem
 signing/
