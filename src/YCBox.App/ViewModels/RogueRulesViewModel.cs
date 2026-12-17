@@ -106,7 +106,7 @@ namespace YCBox.App.ViewModels
             CommandManager.InvalidateRequerySuggested();
         }
 
-        private async Task UpdateAsync()
+        internal async Task UpdateAsync()
         {
             _updating = true;
             ResultText = null;

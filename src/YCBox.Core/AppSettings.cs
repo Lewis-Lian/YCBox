@@ -1,0 +1,92 @@
+using System;
+using System.IO;
+using System.Text.Json;
+
+namespace YCBox.Core
+{
+    /// <summary>
+    /// YCBox 的设置，存在 %LocalAppData%\YCBox\settings.json。文件坏了、版本不认识都按默认值来，不影响使用。
+    /// </summary>
+    public sealed class AppSettings
+    {
+        /// <summary>启动后打开的页面：0 垃圾清理 … 6 右键菜单（和左侧导航顺序一致）。</summary>
+        public int StartPage { get; set; }
+
+        /// <summary>记住窗口大小和位置。</summary>
+        public bool RememberWindow { get; set; } = true;
+
+        public double? WindowLeft { get; set; }
+        public double? WindowTop { get; set; }
+        public double? WindowWidth { get; set; }
+        public double? WindowHeight { get; set; }
+        public bool WindowMaximized { get; set; }
+
+        /// <summary>打开 YCBox 时自动检查新版本。</summary>
+        public bool AutoCheckUpdate { get; set; } = true;
+
+        /// <summary>每周自动更新一次三套规则（垃圾清理规则、软件拦截名单、流氓软件识别规则）。</summary>
+        public bool AutoUpdateRules { get; set; }
+
+        /// <summary>上次自动更新规则的时间。</summary>
+        public DateTimeOffset? LastRulesUpdate { get; set; }
+
+        public const int PageCount = 7;
+
+        public static string DefaultPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "settings.json");
+
+        private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions { WriteIndented = true };
+
+        public static AppSettings Load(string path = null)
+        {
+            path = path ?? DefaultPath;
+            try
+            {
+                if (File.Exists(path))
+                {
+                    var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllBytes(path)) ?? new AppSettings();
+                    settings.Normalize();
+                    return settings;
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
+            {
+            }
+            return new AppSettings();
+        }
+
+        /// <summary>保存（先写临时文件再替换，写一半断电也不会坏）。失败返回 false，不抛异常。</summary>
+        public bool Save(string path = null)
+        {
+            path = path ?? DefaultPath;
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                var temp = path + ".tmp";
+                File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(this, JsonOptions));
+                if (File.Exists(path))
+                    File.Replace(temp, path, null);
+                else
+                    File.Move(temp, path);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>该不该自动更新规则了（开着、而且离上次超过 7 天）。</summary>
+        public bool RulesUpdateDue(DateTimeOffset now) =>
+            AutoUpdateRules && (LastRulesUpdate == null || now - LastRulesUpdate.Value >= TimeSpan.FromDays(7) || LastRulesUpdate.Value > now);
+
+        private void Normalize()
+        {
+            if (StartPage < 0 || StartPage >= PageCount)
+                StartPage = 0;
+            bool Bad(double? value) => value.HasValue && (double.IsNaN(value.Value) || double.IsInfinity(value.Value));
+            if (Bad(WindowLeft) || Bad(WindowTop) || Bad(WindowWidth) || Bad(WindowHeight) || WindowWidth <= 0 || WindowHeight <= 0)
+                WindowLeft = WindowTop = WindowWidth = WindowHeight = null;
+        }
+    }
+}

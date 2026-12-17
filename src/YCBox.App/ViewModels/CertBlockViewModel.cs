@@ -361,7 +361,7 @@ namespace YCBox.App.ViewModels
         internal void Uninstall(FoundAppViewModel found) => _uninstall(found.App);
 
         /// <summary>从 Malware-Patch 获取最新名单，有变化就重新读取。</summary>
-        private async Task UpdateListAsync()
+        internal async Task UpdateListAsync()
         {
             NoticeText = null;
             StatusText = null;

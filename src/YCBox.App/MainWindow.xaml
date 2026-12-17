@@ -208,6 +208,74 @@
             </Setter>
         </Style>
 
+        <!-- 设置页的开关：和启动项开关同样的外观，绑定 IsChecked -->
+        <Style x:Key="SettingSwitch" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <TextBlock x:Name="Label" Text="关" Margin="0,0,12,0" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                            <Grid Width="40" Height="20" VerticalAlignment="Center">
+                                <Border x:Name="Track" CornerRadius="10" BorderThickness="1" BorderBrush="{StaticResource ControlStrongBrush}" Background="#FDFDFD"
+                                        SnapsToDevicePixels="True" />
+                                <Ellipse x:Name="Knob" Width="12" Height="12" Fill="{StaticResource InkSoftBrush}" HorizontalAlignment="Left" Margin="4,0,0,0" />
+                            </Grid>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="#F3F3F3" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Label" Property="Text" Value="开" />
+                                <Setter TargetName="Label" Property="Foreground" Value="{StaticResource InkBrush}" />
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Knob" Property="Fill" Value="White" />
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True" />
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentHoverBrush}" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}" />
+                            </MultiTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 设置页 -->
+        <Style x:Key="SettingSection" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,22,0,8" />
+        </Style>
+        <Style x:Key="SettingRow" TargetType="Border">
+            <Setter Property="Padding" Value="16,12,16,12" />
+            <Setter Property="BorderBrush" Value="{StaticResource DividerBrush}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style x:Key="SettingTitle" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="SettingDesc" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+        </Style>
+
         <!-- 导航图标（20×20 线条） -->
         <Style x:Key="NavIcon" TargetType="Path">
             <Setter Property="Width" Value="20" />
@@ -253,8 +321,9 @@
             </StackPanel>
             <TextBlock DockPanel.Dock="Bottom" Margin="12,0,8,14" FontSize="12" LineHeight="18" TextWrapping="Wrap"
                        Foreground="{StaticResource InkSoftBrush}"
-                       Visibility="{Binding IsNavWide, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
-                <Run Text="免费开源 · MIT 许可" /><LineBreak /><Run Text="规则 Winapp2 · CC BY-SA 4.0" /><LineBreak /><Run Text="引擎 FluentCleaner · MIT" /><LineBreak /><Run Text="流氓软件克星 · MIT" />
+                       Visibility="{Binding IsNavWide, ElementName=Root, Converter={StaticResource BoolToVisibility}}"
+                       ToolTip="用到的开源项目和许可证见“设置 → 关于”">
+                <Run Text="免费开源 · MIT 许可" />
             </TextBlock>
             <!-- 版本号 + 检查更新 -->
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,0,8,6"
@@ -264,6 +333,13 @@
                         Content="{Binding Update.SideLinkText}" Command="{Binding Update.CheckCommand}" ToolTip="{Binding Update.SideToolTip}"
                         AutomationProperties.Name="检查更新" />
             </StackPanel>
+            <RadioButton DockPanel.Dock="Bottom" GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsSettingsTab}" Margin="0,0,0,8"
+                         AutomationProperties.Name="设置" ToolTip="设置" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                <StackPanel Orientation="Horizontal">
+                    <Path Style="{StaticResource NavIcon}" Data="M 12.6,10 A 2.6,2.6 0 1 1 12.599,9.99 M 15.6,10 A 5.6,5.6 0 1 1 15.599,9.99 M 15.17,12.14 L 17.02,12.91 M 12.14,15.17 L 12.91,17.02 M 7.86,15.17 L 7.09,17.02 M 4.83,12.14 L 2.98,12.91 M 4.83,7.86 L 2.98,7.09 M 7.86,4.83 L 7.09,2.98 M 12.14,4.83 L 12.91,2.98 M 15.17,7.86 L 17.02,7.09" />
+                    <TextBlock Style="{StaticResource NavLabel}" Text="设置" />
+                </StackPanel>
+            </RadioButton>
             <StackPanel KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle">
                 <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsJunkTab}"
                              AutomationProperties.Name="垃圾清理" ToolTip="垃圾清理" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
@@ -2445,6 +2521,333 @@
                     </ListBox>
                 </Border>
             </Grid>
+        </DockPanel>
+
+
+        <!-- ================================================================ -->
+        <!-- ======================= 设置 ==================================== -->
+        <!-- ================================================================ -->
+        <DockPanel DataContext="{Binding Settings}"
+                   Visibility="{Binding DataContext.IsSettingsTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource PageTitle}" Text="设置" Margin="32,20,32,6" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <StackPanel Margin="32,0,32,28" MaxWidth="920" HorizontalAlignment="Stretch">
+                    <TextBlock Style="{StaticResource SettingSection}" Text="常规" Margin="2,8,0,8" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                        <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="启动后打开的页面" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="打开 YCBox 时先显示哪一页。" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ComboBox ItemsSource="{Binding Pages}" SelectedIndex="{Binding StartPage, Mode=TwoWay}" Width="150" AutomationProperties.Name="启动后打开的页面" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="记住窗口大小和位置" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="关掉后每次都在屏幕中间以默认大小打开。拔掉外接显示器后窗口跑到屏幕外时，也会自动回到中间。" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ToggleButton Style="{StaticResource SettingSwitch}" IsChecked="{Binding RememberWindow, Mode=TwoWay}" AutomationProperties.Name="记住窗口大小和位置" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SettingSection}" Text="更新" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                        <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="YCBox 版本" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding Update.VersionText}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="{Binding Update.SideLinkText}" Command="{Binding Update.CheckCommand}" Style="{StaticResource SecondaryButton}"
+                                            ToolTip="{Binding Update.SideToolTip}" MinWidth="110" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="打开时自动检查新版本" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="只访问 GitHub 的发布页查有没有新版本，不上传任何信息。有新版本时在顶部提示，可以一键下载替换。" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ToggleButton Style="{StaticResource SettingSwitch}" IsChecked="{Binding AutoCheckUpdate, Mode=TwoWay}" AutomationProperties.Name="打开时自动检查新版本" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}" Visibility="{Binding Update.HasSkipped, Converter={StaticResource BoolToVisibility}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="取消跳过" Command="{Binding Update.ClearSkipCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Update.SkippedText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,24,0" />
+                            </DockPanel>
+                        </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SettingSection}" Text="规则与名单" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                        <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="垃圾清理规则" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding WinappText}" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding WinappStatus}" Foreground="{StaticResource AccentTextBrush}"
+                                               Visibility="{Binding WinappStatus, Converter={x:Static local:NullToCollapsedConverter.Instance}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="更新" Command="{Binding UpdateWinappCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" ToolTip="从 FluentCleaner 获取最新的 Winapp2 规则库" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="软件拦截证书名单" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding CertText}" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding CertStatus}" Foreground="{StaticResource AccentTextBrush}"
+                                               Visibility="{Binding CertStatus, Converter={x:Static local:NullToCollapsedConverter.Instance}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="更新" Command="{Binding UpdateCertCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" ToolTip="从 Malware-Patch 获取最新的厂商证书名单" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="流氓软件识别规则" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding RogueRulesText}" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding RogueStatus}" Foreground="{StaticResource AccentTextBrush}"
+                                               Visibility="{Binding RogueStatus, Converter={x:Static local:NullToCollapsedConverter.Instance}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="更新" Command="{Binding UpdateRogueCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" ToolTip="从流氓软件克星获取最新的厂商识别规则（流氓软件、右键菜单、外壳图标共用）" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="每周自动更新规则" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding AutoRulesText}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ToggleButton Style="{StaticResource SettingSwitch}" IsChecked="{Binding AutoUpdateRules, Mode=TwoWay}" AutomationProperties.Name="每周自动更新规则" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="全部更新" Command="{Binding UpdateAllCommand}" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource SettingDesc}" Margin="0,0,24,0" VerticalAlignment="Center"
+                                           Text="三套规则都从 GitHub 上的开源项目获取，下载后先检查，检查不通过就继续用原来的。" />
+                            </DockPanel>
+                        </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SettingSection}" Text="数据与备份" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                        <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="刷新" Command="{Binding RefreshDataCommand}" Style="{StaticResource SecondaryButton}" />
+                                    <Button Content="打开数据文件夹" Command="{Binding OpenDataRootCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="数据文件夹" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding DataRoot}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding DataRoot}" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding DataStatus}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Folders}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource SettingRow}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,16,0">
+                                                <TextBlock Style="{StaticResource SettingTitle}" Text="{Binding Title}" />
+                                                <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding Description}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding SizeText}" FontFamily="{StaticResource NumberFont}" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" Margin="0,0,16,0" Foreground="{StaticResource InkSoftBrush}" />
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Content="打开" Command="{Binding OpenCommand}" Style="{StaticResource LinkButton}" />
+                                                <Button Content="恢复中心" Command="{Binding DataContext.OpenRecoveryCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        Style="{StaticResource LinkButton}"
+                                                        Visibility="{Binding IsRogueBackups, Converter={StaticResource BoolToVisibility}}" />
+                                                <Button Content="清除" Command="{Binding ClearCommand}" Style="{StaticResource LinkButton}"
+                                                        Visibility="{Binding CanClear, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SettingSection}" Text="关于" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                        <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                            <DockPanel>
+                                <Image DockPanel.Dock="Left" Source="Assets/ycbox.ico" Width="40" Height="40" Margin="0,0,16,0" VerticalAlignment="Top"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                <StackPanel>
+                                    <TextBlock Text="YCBox" FontSize="16" FontWeight="SemiBold" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="免费开源的 Windows 电脑管家：垃圾清理、空间分析、启动项、软件卸载、软件拦截、流氓软件和右键菜单管理。支持 Windows 7 SP1 及以上。" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="{Binding Update.VersionText}" />
+                                    <StackPanel Orientation="Horizontal" Margin="-2,6,0,0">
+                                        <Button Content="GitHub 主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/Lewis-Lian/YCBox" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
+                                        <Button Content="反馈问题" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/Lewis-Lian/YCBox/issues" Style="{StaticResource LinkButton}" Padding="0,2" Margin="16,0,0,0" />
+                                        <Button Content="发布记录" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/Lewis-Lian/YCBox/releases" Style="{StaticResource LinkButton}" Padding="0,2" Margin="16,0,0,0" />
+                                        <Button Content="第三方声明" Command="{Binding OpenNoticesCommand}" Style="{StaticResource LinkButton}" Padding="0,2" Margin="16,0,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Style="{StaticResource SettingSection}" Text="用到的开源项目" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                        <Border Style="{StaticResource SettingRow}" BorderThickness="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="FluentCleaner" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="垃圾清理的规则引擎" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="MIT" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/builtbybel/FluentCleaner" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="Winapp2.ini" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="垃圾清理规则库" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="CC BY-SA 4.0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/MoscaDotTo/Winapp2" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="流氓软件克星（RogueCleaner）" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="流氓软件扫描与恢复、右键菜单管理、厂商识别规则" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="MIT" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/aakk007/RogueCleaner" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="Malware-Patch" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="软件拦截的厂商证书名单" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="MIT" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/the1812/Malware-Patch" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="HiBit Uninstaller" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="软件卸载页按需下载的第三方卸载工具，不随 YCBox 分发" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="免费软件" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://www.hibitsoft.ir/Uninstaller.html" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
         </DockPanel>
 
             </Grid>

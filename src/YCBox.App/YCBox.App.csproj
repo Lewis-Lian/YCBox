@@ -23,6 +23,11 @@
     <None Include="..\..\third_party\Malware-Patch\display-names.json" Link="CertBlock\display-names.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\third_party\Malware-Patch\LICENSE" Link="CertBlock\LICENSE" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\third_party\Malware-Patch\Certificates\*.cer" Link="CertBlock\Certificates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 许可证和第三方声明随程序发布（MIT 要求附上许可证原文） -->
+    <None Include="..\..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\third_party\RogueCleaner\LICENSE" Link="licenses\RogueCleaner-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\third_party\FluentCleaner\LICENSE" Link="licenses\FluentCleaner-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <!-- 空间分析的“选择文件夹”对话框（.NET Framework 自带） -->

@@ -77,9 +77,10 @@ namespace YCBox.App.ViewModels
                 await Rogue.OpenRecoveryAsync();
             });
             RogueRulesViewModel.Shared.IsPageBusy = () => Rogue.IsBusy || ContextMenu.IsBusy;
+            Settings = new SettingsViewModel(this);
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置。</summary>
         private int _tab;
 
         /// <summary>空间分析页。</summary>
@@ -100,6 +101,9 @@ namespace YCBox.App.ViewModels
         /// <summary>右键菜单页（流氓软件克星的右键菜单管理）。</summary>
         public ContextMenuViewModel ContextMenu { get; }
 
+        /// <summary>设置页。</summary>
+        public SettingsViewModel Settings { get; }
+
         /// <summary>检测更新（左侧导航底部 + 内容区顶部的提示条）。</summary>
         public UpdateViewModel Update { get; } = new UpdateViewModel();
 
@@ -115,6 +119,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsCertBlockTab));
             OnPropertyChanged(nameof(IsRogueTab));
             OnPropertyChanged(nameof(IsContextMenuTab));
+            OnPropertyChanged(nameof(IsSettingsTab));
             OnPropertyChanged(nameof(ShowAfterClean));
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
@@ -127,6 +132,8 @@ namespace YCBox.App.ViewModels
                 CertBlock.OnShown();
             if (tab == 6)
                 ContextMenu.OnShown();
+            if (tab == 7)
+                Settings.OnShown();
         }
 
         /// <summary>页签：RadioButton 取消选中时会写 false，忽略即可。</summary>
@@ -170,6 +177,19 @@ namespace YCBox.App.ViewModels
         {
             get => _tab == 6;
             set { if (value) SetTab(6); }
+        }
+
+        public bool IsSettingsTab
+        {
+            get => _tab == 7;
+            set { if (value) SetTab(7); }
+        }
+
+        /// <summary>打开某一页（启动页设置用）：0 垃圾清理 … 6 右键菜单。</summary>
+        internal void OpenPage(int page)
+        {
+            if (page >= 0 && page < Core.AppSettings.PageCount)
+                SetTab(page);
         }
 
         public ObservableCollection<CleanupItemViewModel> Items { get; } = new ObservableCollection<CleanupItemViewModel>();
@@ -598,7 +618,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(UpdateButtonText));
         }
 
-        private async Task UpdateRulesAsync()
+        internal async Task UpdateRulesAsync()
         {
             SetUpdating(true);
             NoticeText = null;

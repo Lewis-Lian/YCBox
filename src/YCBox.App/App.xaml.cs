@@ -49,8 +49,11 @@ namespace YCBox.App
             }
 
             MainWindow = new MainWindow();
+            var main = (ViewModels.MainViewModel)MainWindow.DataContext;
+            main.OpenPage(Infrastructure.Settings.Current.StartPage);
             MainWindow.Show();
-            ((ViewModels.MainViewModel)MainWindow.DataContext).Update.StartAutoCheck();
+            main.Update.StartAutoCheck();
+            main.Settings.StartAutoRulesUpdate();
         }
 
         private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

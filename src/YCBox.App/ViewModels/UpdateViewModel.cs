@@ -150,7 +150,7 @@ namespace YCBox.App.ViewModels
         {
             await Task.Delay(TimeSpan.FromSeconds(4));
             _ = Task.Run(() => UpdateInstaller.CleanupStaging(UpdateInstaller.AppDir));
-            if (_phase == UpdatePhase.Idle)
+            if (_phase == UpdatePhase.Idle && Infrastructure.Settings.Current.AutoCheckUpdate)
                 await CheckAsync(false);
         }
 
@@ -256,6 +256,28 @@ namespace YCBox.App.ViewModels
             Notify();
         }
 
+        /// <summary>设置页：跳过的版本（没有是 null）。</summary>
+        public string SkippedText => SkippedVersion is string v && v.Length > 0 ? "已跳过版本 " + v + "，打开 YCBox 时不再提示它" : null;
+
+        public bool HasSkipped => SkippedText != null;
+
+        /// <summary>取消跳过：下次检查到这个版本还会提示。</summary>
+        public ICommand ClearSkipCommand => _clearSkip ?? (_clearSkip = new RelayCommand(_ =>
+        {
+            try
+            {
+                if (File.Exists(SkipFile))
+                    File.Delete(SkipFile);
+            }
+            catch (Exception)
+            {
+            }
+            _dismissed = false;
+            Notify();
+        }));
+
+        private ICommand _clearSkip;
+
         private static string SkipFile => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YCBox", "skipped-update.txt");
 
@@ -305,6 +327,8 @@ namespace YCBox.App.ViewModels
         {
             OnPropertyChanged(nameof(SideLinkText));
             OnPropertyChanged(nameof(SideToolTip));
+            OnPropertyChanged(nameof(SkippedText));
+            OnPropertyChanged(nameof(HasSkipped));
             OnPropertyChanged(nameof(HasNewVersion));
             OnPropertyChanged(nameof(ShowBanner));
             OnPropertyChanged(nameof(IsBannerError));
