@@ -32,21 +32,27 @@ namespace YCBox.Core.Optimize
         public static async Task RestartExplorerAsync()
         {
             var session = Process.GetCurrentProcess().SessionId;
-            foreach (var p in Process.GetProcessesByName("explorer").Where(p => SafeSession(p) == session))
+            // 结束进程、等它退出放到后台线程，界面不会卡住
+            await Task.Run(() =>
             {
-                try
+                foreach (var p in Process.GetProcessesByName("explorer"))
                 {
-                    p.Kill();
-                    p.WaitForExit(5000);
+                    try
+                    {
+                        if (SafeSession(p) != session)
+                            continue;
+                        p.Kill();
+                        p.WaitForExit(5000);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                    finally
+                    {
+                        p.Dispose();
+                    }
                 }
-                catch (Exception)
-                {
-                }
-                finally
-                {
-                    p.Dispose();
-                }
-            }
+            });
             for (var i = 0; i < 10; i++)
             {
                 await Task.Delay(500);

@@ -342,6 +342,153 @@ namespace YCBox.Core.Tests
             Assert.DoesNotContain("PC\\", warning);
         }
 
+        /// <summary>写到第 N 次时抛异常的注册表（模拟没有权限）。</summary>
+        private sealed class FailingRegistry : IRegistryAccess
+        {
+            private readonly MemoryRegistryAccess _inner = new MemoryRegistryAccess();
+            private int _writes;
+            public int FailOnWrite { get; set; } = int.MaxValue;
+            public MemoryRegistryAccess Inner => _inner;
+
+            public bool TryGetValue(RegistryHive hive, string path, string name, out object value, out RegistryValueKind kind) =>
+                _inner.TryGetValue(hive, path, name, out value, out kind);
+
+            public void SetValue(RegistryHive hive, string path, string name, object value, RegistryValueKind kind)
+            {
+                if (++_writes == FailOnWrite)
+                    throw new UnauthorizedAccessException("拒绝访问");
+                _inner.SetValue(hive, path, name, value, kind);
+            }
+
+            public void DeleteValue(RegistryHive hive, string path, string name) => _inner.DeleteValue(hive, path, name);
+            public bool KeyExists(RegistryHive hive, string path) => _inner.KeyExists(hive, path);
+            public void DeleteKeyTree(RegistryHive hive, string path) => _inner.DeleteKeyTree(hive, path);
+            public bool IsKeyEmpty(RegistryHive hive, string path) => _inner.IsKeyEmpty(hive, path);
+        }
+
+        [Fact]
+        public void Failed_apply_rolls_back_and_leaves_no_backup()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var item = ById("privacy-tips");
+                var first = item.Settings[0];
+                var reg = new FailingRegistry { FailOnWrite = 3 }; // 第 1 次是准备原值，第 2 次改第一个值，第 3 次失败
+                reg.SetValue(first.Hive, first.Path, first.Name, 1, RegistryValueKind.DWord);
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"), "S-A");
+
+                Assert.Throws<UnauthorizedAccessException>(() => optimizer.Apply(item));
+                Assert.False(optimizer.HasBackup(item));
+                Assert.True(reg.Inner.TryGetValue(first.Hive, first.Path, first.Name, out var value, out _));
+                Assert.Equal(1, value);
+                Assert.False(reg.Inner.TryGetValue(item.Settings[1].Hive, item.Settings[1].Path, item.Settings[1].Name, out _, out _));
+                Assert.False(new Optimizer(reg, Path.Combine(temp.Path, "backup.json"), "S-A").HasBackup(item));
+            }
+        }
+
+        [Fact]
+        public void Shared_values_end_up_original_whichever_account_restores_first()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var file = Path.Combine(temp.Path, "backup.json");
+                var item = ById("input-numlock");
+                var logon = item.Settings.Single(s => s.Hive == RegistryHive.Users);
+                var user = item.Settings.Single(s => s.Hive == RegistryHive.CurrentUser);
+                // 两个账号共用 HKEY_USERS\.DEFAULT，各自有自己的 HKCU：用两个假注册表，把 .DEFAULT 的值同步过去
+                var regA = new MemoryRegistryAccess();
+                var regB = new MemoryRegistryAccess();
+                regA.SetValue(logon.Hive, logon.Path, logon.Name, "2147483648", RegistryValueKind.String);
+                regA.SetValue(user.Hive, user.Path, user.Name, "0", RegistryValueKind.String);
+                regB.SetValue(user.Hive, user.Path, user.Name, "0", RegistryValueKind.String);
+                void Sync(MemoryRegistryAccess from, MemoryRegistryAccess to)
+                {
+                    if (from.TryGetValue(logon.Hive, logon.Path, logon.Name, out var v, out var k))
+                        to.SetValue(logon.Hive, logon.Path, logon.Name, v, k);
+                }
+
+                var a = new Optimizer(regA, file, "S-A");
+                var b = new Optimizer(regB, file, "S-B");
+                a.Apply(item);
+                Sync(regA, regB);
+                b.Apply(item);
+                Sync(regB, regA);
+
+                a.Restore(item);
+                Sync(regA, regB);
+                b.Restore(item);
+                Sync(regB, regA);
+
+                Assert.True(regA.TryGetValue(logon.Hive, logon.Path, logon.Name, out var shared, out _));
+                Assert.Equal("2147483648", shared);
+                Assert.True(regB.TryGetValue(user.Hive, user.Path, user.Name, out var mine, out _));
+                Assert.Equal("0", mine);
+            }
+        }
+
+        [Theory]
+        [InlineData("511", "507")] // 用户自己开着粘滞键：只关快捷键，粘滞键保持开着
+        [InlineData("510", "506")]
+        [InlineData(null, "506")]  // 没有这个值：按 Windows 默认 510 算
+        public void Sticky_keys_only_clears_the_hotkey_bit(string before, string after)
+        {
+            using (var temp = new TempDirectory())
+            {
+                var item = ById("system-sticky-keys");
+                var s = item.Settings[0];
+                var reg = new MemoryRegistryAccess();
+                if (before != null)
+                    reg.SetValue(s.Hive, s.Path, s.Name, before, RegistryValueKind.String);
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"), "S-A");
+                Assert.Equal(OptimizeState.NotOptimized, optimizer.Detect(item));
+
+                optimizer.Apply(item);
+                Assert.True(reg.TryGetValue(s.Hive, s.Path, s.Name, out var value, out _));
+                Assert.Equal(after, value);
+                Assert.Equal(OptimizeState.Optimized, optimizer.Detect(item));
+
+                optimizer.Restore(item);
+                Assert.Equal(before != null, reg.TryGetValue(s.Hive, s.Path, s.Name, out var restored, out _));
+                Assert.Equal(before, (string)restored);
+            }
+        }
+
+        [Fact]
+        public void Classic_menu_restore_keeps_a_parent_key_that_already_had_content()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var item = ById("explorer-classic-menu");
+                var s = item.Settings[0];
+                var reg = new MemoryRegistryAccess();
+                reg.SetValue(s.Hive, s.DeleteKeyPath, "Note", "别的软件写的", RegistryValueKind.String);
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"), "S-A");
+
+                optimizer.Apply(item);
+                optimizer.Restore(item);
+                Assert.False(reg.KeyExists(s.Hive, s.Path));
+                Assert.True(reg.TryGetValue(s.Hive, s.DeleteKeyPath, "Note", out _, out _));
+
+                // 父键是 YCBox 建的（空的）就一起删掉
+                reg.DeleteKeyTree(s.Hive, s.DeleteKeyPath);
+                optimizer.Apply(item);
+                reg.CreateKey(s.Hive, s.DeleteKeyPath);
+                optimizer.Restore(item);
+                Assert.False(reg.KeyExists(s.Hive, s.DeleteKeyPath));
+            }
+        }
+
+        [Theory]
+        [InlineData("taskbar-combine-when-full", "10.0.22621", false)]
+        [InlineData("taskbar-combine-when-full", "10.0.22631", true)]
+        [InlineData("taskbar-combine-when-full", "10.0.19045", true)]
+        [InlineData("privacy-search-highlights", "10.0.18363", false)]
+        [InlineData("privacy-search-highlights", "10.0.19041", true)]
+        public void More_items_only_show_where_they_work(string id, string version, bool applies)
+        {
+            Assert.Equal(applies, ById(id).AppliesTo(new Version(version)));
+        }
+
         [Theory]
         [InlineData(RegistryValueKind.DWord)]
         [InlineData(RegistryValueKind.QWord)]

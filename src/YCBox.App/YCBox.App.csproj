@@ -14,6 +14,7 @@
   <ItemGroup>
     <!-- 窗口图标（源文件在 docs/brand） -->
     <Resource Include="Assets\ycbox.ico" />
+    <Resource Include="Assets\ycbox.png" />
   </ItemGroup>
   <ItemGroup>
     <None Update="Rules\*.ini" CopyToOutputDirectory="PreserveNewest" />

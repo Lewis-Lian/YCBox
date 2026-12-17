@@ -33,7 +33,7 @@
             <Setter Property="Background" Value="{StaticResource CardBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource CardStrokeBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="CornerRadius" Value="10" />
             <Setter Property="SnapsToDevicePixels" Value="True" />
         </Style>
 
@@ -69,7 +69,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Grid Margin="0,1">
-                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="14,9,12,9">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="7" Padding="14,9,12,9">
                                 <ContentPresenter />
                             </Border>
                             <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" Background="{StaticResource AccentBrush}"
@@ -80,7 +80,8 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleSelectedBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentTintBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
                                 <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
@@ -99,7 +100,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Grid Margin="0,0,4,0">
-                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="12,7,12,9">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="7" Padding="12,7,12,9">
                                 <ContentPresenter />
                             </Border>
                             <Border x:Name="Line" Width="16" Height="3" CornerRadius="1.5" Background="{StaticResource AccentBrush}"
@@ -112,7 +113,7 @@
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Line" Property="Visibility" Value="Visible" />
-                                <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -185,7 +186,7 @@
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#F3F3F3" />
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource MicaBrush}" />
                                 <Setter TargetName="Knob" Property="Width" Value="14" />
                                 <Setter TargetName="Knob" Property="Height" Value="14" />
                                 <Setter TargetName="Knob" Property="Margin" Value="3,0,0,0" />
@@ -235,7 +236,7 @@
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#F3F3F3" />
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource MicaBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Label" Property="Text" Value="开" />
@@ -372,8 +373,8 @@
         <Grid Grid.Row="0" Grid.ColumnSpan="2" Height="40"
               Visibility="{Binding Space.IsFullscreen, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}">
             <StackPanel Orientation="Horizontal" Margin="20,0,0,0" VerticalAlignment="Center">
-                <Image Source="Assets/ycbox.ico" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" />
-                <TextBlock Text="YCBox" FontSize="12" Margin="12,0,0,1" VerticalAlignment="Center">
+                <Image Source="Assets/ycbox.png" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" />
+                <TextBlock Text="YCBox" FontSize="16" FontWeight="SemiBold" Margin="8,0,0,1" VerticalAlignment="Center">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Style.Triggers>
@@ -721,9 +722,9 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"
                               Visibility="{Binding IsWelcome, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel MaxWidth="560" VerticalAlignment="Center" Margin="0,0,0,12">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="跟着做四步，把电脑整理干净" />
-                        <TextBlock Style="{StaticResource StateBody}"
-                                   Text="每一步都会先检查，再告诉你发现了什么。只默认勾选没有风险的项目，动手前还会再问你一次；不想做的步骤可以直接跳过。" />
+                        <Image Source="Assets/ycbox.png" Width="64" Height="64" Margin="0,0,0,12" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Style="{StaticResource StateTitle}" FontSize="23" Text="四步整理电脑" />
+                        <TextBlock Style="{StaticResource StateBody}" Text="先扫描，再由你确认要处理的项目。每一步都可以跳过。" />
                         <Border Style="{StaticResource Card}" Margin="0,22,0,0" Padding="0">
                             <ItemsControl ItemsSource="{Binding WelcomeSteps}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
@@ -755,10 +756,10 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </Border>
-                        <Button Content="开始" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButtonLarge}" MinWidth="160"
+                        <Button Content="开始扫描" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButtonLarge}" MinWidth="160"
                                 HorizontalAlignment="Center" Margin="0,24,0,0" />
                         <TextBlock Style="{StaticResource StateBody}" FontSize="12" Margin="0,12,0,0"
-                                   Text="熟悉电脑的话，也可以直接用左边的各个功能。" />
+                                   Text="也可以从左侧导航直接打开单项工具。" />
                     </StackPanel>
                 </ScrollViewer>
 
@@ -1428,7 +1429,7 @@
                                                         <ColumnDefinition Width="{Binding Ratio, Converter={x:Static local:StarLengthConverter.Instance}}" />
                                                         <ColumnDefinition Width="{Binding RestRatio, Converter={x:Static local:StarLengthConverter.Instance}}" />
                                                     </Grid.ColumnDefinitions>
-                                                    <Border Grid.ColumnSpan="2" Background="#EDEDED" CornerRadius="2" />
+                                                    <Border Grid.ColumnSpan="2" Background="{StaticResource BarTrackBrush}" CornerRadius="2" />
                                                     <Border Grid.Column="0" Background="{StaticResource AccentBrush}" CornerRadius="2" />
                                                 </Grid>
                                                 <TextBlock Grid.Column="2" Style="{StaticResource Amount}" Text="{Binding SizeText}" />
@@ -1942,7 +1943,7 @@
                                                         <ColumnDefinition Width="{Binding Ratio, Converter={x:Static local:StarLengthConverter.Instance}}" />
                                                         <ColumnDefinition Width="{Binding RestRatio, Converter={x:Static local:StarLengthConverter.Instance}}" />
                                                     </Grid.ColumnDefinitions>
-                                                    <Border Grid.ColumnSpan="2" Background="#EDEDED" CornerRadius="1.5" />
+                                                    <Border Grid.ColumnSpan="2" Background="{StaticResource BarTrackBrush}" CornerRadius="1.5" />
                                                     <Border Grid.Column="0" Background="{StaticResource AccentBrush}" CornerRadius="1.5" />
                                                 </Grid>
                                             </StackPanel>
@@ -3587,7 +3588,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource PageTitle}" Text="常用工具" />
                     <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
-                               Text="装机、找文件、做启动盘、装 Office 时常用的免费工具。点“下载”才从开发者的官网或官方 GitHub 下载最新版，检查过数字签名再放到本机，以后直接打开。" />
+                               Text="按需下载工具，验证数字签名后保存到本机。下次可以直接打开。" />
                 </StackPanel>
                 <Button Grid.Column="1" Command="{Binding OpenRootCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Top" Margin="24,4,0,0"
                         ToolTip="{Binding FolderText}">

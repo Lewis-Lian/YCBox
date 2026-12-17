@@ -18,6 +18,7 @@ namespace YCBox.Core.Optimize
         public static readonly Version Win7 = new Version(6, 1);
         public static readonly Version Win8 = new Version(6, 2);
         public static readonly Version Win10 = new Version(10, 0);
+        public static readonly Version Win10V2004 = new Version(10, 0, 19041);
         public static readonly Version Win11 = new Version(10, 0, 22000);
         public static readonly Version Win11V22H2 = new Version(10, 0, 22621);
         public static readonly Version Win11V23H2 = new Version(10, 0, 22631);
@@ -82,6 +83,17 @@ namespace YCBox.Core.Optimize
         private static OptimizeSetting UserText(string path, string name, string value, string def) => new OptimizeSetting
         {
             Hive = RegistryHive.CurrentUser, Path = path, Name = name, Kind = OptimizeValueKind.String, Optimized = value, Default = def,
+        };
+
+        /// <summary>
+        /// 用文字存的标志位值（粘滞键、筛选键的 Flags）：只清掉 mask 这几位，用户自己开的其他功能不动。
+        /// Optimized 只用来显示（Windows 默认值去掉这几位）。
+        /// </summary>
+        private static OptimizeSetting UserFlagsOff(string path, string name, int mask, int def) => new OptimizeSetting
+        {
+            Hive = RegistryHive.CurrentUser, Path = path, Name = name, Kind = OptimizeValueKind.String, FlagsOff = mask,
+            Optimized = (def & ~mask).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            Default = def.ToString(System.Globalization.CultureInfo.InvariantCulture),
         };
 
         /// <summary>登录界面用的默认用户（HKEY_USERS\.DEFAULT）。</summary>
@@ -177,11 +189,12 @@ namespace YCBox.Core.Optimize
                     OptimizeEffect.Immediate, Win10, true,
                     Machine(@"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "DoNotShowFeedbackNotifications", 1, null),
                     User(@"Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 0, null))
+                    .With("“设置 → 隐私”里会显示“某些设置由你的组织管理”，这是正常的。")
                     .From(OptimizeSourceKind.Official, "Policy CSP - Experience/DoNotShowFeedbackNotifications；NumberOfSIUFInPeriod 是“设置 → 诊断和反馈 → 反馈频率”选“从不”时写的值：https://learn.microsoft.com/windows/client-management/mdm/policy-csp-experience"),
                 Item("privacy-search-highlights", Privacy, "搜索框不显示“搜索要点”", "搜索框和搜索页不再显示每日热点、节日图案这类必应推送的内容。",
-                    OptimizeEffect.Explorer, Win10, true,
+                    OptimizeEffect.Explorer, Win10V2004, true,
                     User(@"Software\Microsoft\Windows\CurrentVersion\SearchSettings", "IsDynamicSearchBoxEnabled", 0, null))
-                    .From(OptimizeSourceKind.Settings, "“设置 → 隐私和安全性 → 搜索权限 → 显示搜索要点”开关背后的值。"),
+                    .From(OptimizeSourceKind.Settings, "“设置 → 隐私和安全性 → 搜索权限 → 显示搜索要点”开关背后的值；搜索要点从 Win10 2004 起才有。"),
                 Item("privacy-start-iris", Privacy, "开始菜单不推荐提示和新应用", "Win11 开始菜单的“推荐”区不再出现提示、推广应用。",
                     OptimizeEffect.Explorer, Win11V22H2, true,
                     User(Advanced, "Start_IrisRecommendations", 0, null))
@@ -274,7 +287,8 @@ namespace YCBox.Core.Optimize
                 Item("taskbar-combine-when-full", Taskbar, "任务栏占满时才合并按钮", "每个窗口单独一个按钮、显示标题，任务栏放不下了才合并，切换窗口更直观。",
                     OptimizeEffect.Explorer, Win7, false,
                     User(Advanced, "TaskbarGlomLevel", 1, null))
-                    .From(OptimizeSourceKind.Settings, "“任务栏设置 → 合并任务栏按钮 → 任务栏已满时”背后的值（0 始终合并，1 占满时，2 从不）。"),
+                    .Skip(Win11, Win11V23H2)
+                    .From(OptimizeSourceKind.Settings, "“任务栏设置 → 合并任务栏按钮 → 任务栏已满时”背后的值（0 始终合并，1 占满时，2 从不）；Win11 23H2 以前没有这个选项，不显示。"),
                 Item("taskbar-all-tray-icons", Taskbar, "通知区域显示所有图标", "右下角的程序图标全部显示出来，不再折叠到小箭头里。",
                     OptimizeEffect.Explorer, Win7, false,
                     User(@"Software\Microsoft\Windows\CurrentVersion\Explorer", "EnableAutoTray", 0, null))
@@ -380,12 +394,12 @@ namespace YCBox.Core.Optimize
                     .From(OptimizeSourceKind.Official, "传递优化策略 DODownloadMode = 0（仅 HTTP，不与其他电脑互传）：https://learn.microsoft.com/windows/deployment/do/waas-delivery-optimization-reference"),
                 Item("system-sticky-keys", Input, "连按 5 次 Shift 不弹粘滞键", "打游戏、打字时不会误弹“粘滞键”窗口。",
                     OptimizeEffect.SignOut, Win7, true,
-                    UserText(@"Control Panel\Accessibility\StickyKeys", "Flags", "506", "510"))
-                    .From(OptimizeSourceKind.Official, "STICKYKEYS 结构：默认 510 去掉 SKF_HOTKEYACTIVE（0x4）就是 506，其他粘滞键功能不变：https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-stickykeys"),
+                    UserFlagsOff(@"Control Panel\Accessibility\StickyKeys", "Flags", 0x4, 510))
+                    .From(OptimizeSourceKind.Official, "STICKYKEYS 结构：只清掉 SKF_HOTKEYACTIVE（0x4）这一位（默认 510 → 506），用户自己开着的粘滞键等其他设置不变：https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-stickykeys"),
                 Item("input-filter-keys", Input, "按住右 Shift 8 秒不弹筛选键", "打游戏时长按 Shift 不会突然弹出“筛选键”窗口、让键盘变迟钝。",
                     OptimizeEffect.SignOut, Win7, true,
-                    UserText(@"Control Panel\Accessibility\Keyboard Response", "Flags", "122", "126"))
-                    .From(OptimizeSourceKind.Official, "FILTERKEYS 结构：默认 126 去掉 FKF_HOTKEYACTIVE（0x4）就是 122，其他筛选键功能不变：https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-filterkeys"),
+                    UserFlagsOff(@"Control Panel\Accessibility\Keyboard Response", "Flags", 0x4, 126))
+                    .From(OptimizeSourceKind.Official, "FILTERKEYS 结构：只清掉 FKF_HOTKEYACTIVE（0x4）这一位（默认 126 → 122），用户自己开着的筛选键等其他设置不变：https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-filterkeys"),
                 Item("input-numlock", Input, "开机自动打开数字小键盘", "登录界面和桌面上 NumLock 默认是开的，输密码时直接用小键盘。",
                     OptimizeEffect.SignOut, Win7, false,
                     UserText(@"Control Panel\Keyboard", "InitialKeyboardIndicators", "2", "0"),

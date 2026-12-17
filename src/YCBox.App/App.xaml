@@ -8,45 +8,45 @@
             控件全部自绘，Win7 / Win10 / Win11 上外观一致，不跟随系统主题。
             蓝色只用于：主按钮、勾选/开关的“开”、当前选中、进度。警示用琥珀色，危险操作不用彩色实底。
         -->
-        <Color x:Key="MicaColor">#F3F3F3</Color>
-        <Color x:Key="LayerColor">#F9F9F9</Color>
+        <Color x:Key="MicaColor">#EDF2F9</Color>
+        <Color x:Key="LayerColor">#F6F8FC</Color>
         <Color x:Key="CardColor">#FFFFFF</Color>
-        <Color x:Key="TextColor">#1B1B1B</Color>
-        <Color x:Key="TextSoftColor">#5C5C5C</Color>
-        <Color x:Key="AccentColor">#0067C0</Color>
+        <Color x:Key="TextColor">#16243D</Color>
+        <Color x:Key="TextSoftColor">#52627A</Color>
+        <Color x:Key="AccentColor">#185DCF</Color>
 
         <SolidColorBrush x:Key="MicaBrush" Color="{StaticResource MicaColor}" />
         <SolidColorBrush x:Key="LayerBrush" Color="{StaticResource LayerColor}" />
         <SolidColorBrush x:Key="CardBrush" Color="{StaticResource CardColor}" />
-        <SolidColorBrush x:Key="CardStrokeBrush" Color="#E5E5E5" />
-        <SolidColorBrush x:Key="DividerBrush" Color="#EBEBEB" />
-        <SolidColorBrush x:Key="ControlStrokeBrush" Color="#D1D1D1" />
-        <SolidColorBrush x:Key="ControlStrongBrush" Color="#8A8A8A" />
+        <SolidColorBrush x:Key="CardStrokeBrush" Color="#DCE3EE" />
+        <SolidColorBrush x:Key="DividerBrush" Color="#E8EDF5" />
+        <SolidColorBrush x:Key="ControlStrokeBrush" Color="#C7D2E3" />
+        <SolidColorBrush x:Key="ControlStrongBrush" Color="#697C98" />
         <SolidColorBrush x:Key="InkBrush" Color="{StaticResource TextColor}" />
         <SolidColorBrush x:Key="InkSoftBrush" Color="{StaticResource TextSoftColor}" />
         <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-        <SolidColorBrush x:Key="AccentHoverBrush" Color="#1975C5" />
-        <SolidColorBrush x:Key="AccentPressedBrush" Color="#3183CA" />
-        <SolidColorBrush x:Key="AccentTintBrush" Color="#E5F0FA" />
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#144FB7" />
+        <SolidColorBrush x:Key="AccentPressedBrush" Color="#103F96" />
+        <SolidColorBrush x:Key="AccentTintBrush" Color="#E0EBFF" />
         <!-- 链接文字、蓝色浅底上的文字 -->
-        <SolidColorBrush x:Key="AccentTextBrush" Color="#005A9E" />
+        <SolidColorBrush x:Key="AccentTextBrush" Color="#154BA8" />
         <SolidColorBrush x:Key="SubtleHoverBrush" Color="#0A000000" />
         <SolidColorBrush x:Key="SubtlePressedBrush" Color="#06000000" />
-        <SolidColorBrush x:Key="SubtleSelectedBrush" Color="#0F000000" />
-        <SolidColorBrush x:Key="RowHoverBrush" Color="#F6F6F6" />
+        <SolidColorBrush x:Key="SubtleSelectedBrush" Color="#E0EBFF" />
+        <SolidColorBrush x:Key="RowHoverBrush" Color="#F1F5FC" />
 
         <SolidColorBrush x:Key="WarnBrush" Color="#8A5300" />
         <SolidColorBrush x:Key="WarnBackBrush" Color="#FFF4CE" />
         <SolidColorBrush x:Key="WarnLineBrush" Color="#F2DCA0" />
         <SolidColorBrush x:Key="SuccessBrush" Color="#0F7B0F" />
         <SolidColorBrush x:Key="SuccessBackBrush" Color="#DFF6DD" />
-        <SolidColorBrush x:Key="InfoBackBrush" Color="#F3F6FA" />
-        <SolidColorBrush x:Key="InfoLineBrush" Color="#DCE4EE" />
-        <SolidColorBrush x:Key="NeutralTagBrush" Color="#F0F0F0" />
+        <SolidColorBrush x:Key="InfoBackBrush" Color="#ECF3FF" />
+        <SolidColorBrush x:Key="InfoLineBrush" Color="#CDDFF9" />
+        <SolidColorBrush x:Key="NeutralTagBrush" Color="#EDF2F9" />
 
         <!-- 容量条 -->
-        <SolidColorBrush x:Key="BarTrackBrush" Color="#E3E3E3" />
-        <SolidColorBrush x:Key="BarUsedBrush" Color="#8A97A6" />
+        <SolidColorBrush x:Key="BarTrackBrush" Color="#E1E9F5" />
+        <SolidColorBrush x:Key="BarUsedBrush" Color="#8399BC" />
 
         <FontFamily x:Key="UiFont">Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
         <!-- 数字：Segoe UI 的数字本身等宽，一列大小能对齐 -->
@@ -83,7 +83,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="#14000000" BorderThickness="0,0,0,1"
-                                CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                CornerRadius="6" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -114,7 +114,7 @@
         <!-- 标准按钮：近白底 + 浅描边 -->
         <Style x:Key="SecondaryButton" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
-            <Setter Property="Background" Value="#FBFBFB" />
+            <Setter Property="Background" Value="#FDFEFF" />
             <Setter Property="BorderBrush" Value="{StaticResource ControlStrokeBrush}" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Padding" Value="14,0" />
@@ -125,7 +125,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -158,7 +158,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
                             <ContentPresenter VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -192,7 +192,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Grid Margin="0,1">
-                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Height="36" Padding="14,0,12,0">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="7" Height="36" Padding="14,0,12,0">
                                 <ContentPresenter VerticalAlignment="Center" />
                             </Border>
                             <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" Background="{StaticResource AccentBrush}"
@@ -203,7 +203,8 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleSelectedBrush}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentTintBrush}" />
+                                <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
                                 <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
@@ -240,7 +241,7 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Box" Property="Background" Value="#F3F3F3" />
+                                <Setter TargetName="Box" Property="Background" Value="#EDF2F9" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Box" Property="Background" Value="{StaticResource AccentBrush}" />
@@ -276,7 +277,7 @@
                     <ControlTemplate TargetType="TextBox">
                         <Grid>
                             <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1"
-                                    CornerRadius="4" SnapsToDevicePixels="True">
+                                    CornerRadius="6" SnapsToDevicePixels="True">
                                 <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                             </Border>
                             <Border x:Name="Underline" Height="1" VerticalAlignment="Bottom" Margin="4,0" Background="{StaticResource ControlStrongBrush}" />
@@ -307,7 +308,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="Bd" Background="#FBFBFB" BorderBrush="{StaticResource ControlStrokeBrush}" BorderThickness="1" CornerRadius="4"
+                        <Border x:Name="Bd" Background="#FDFEFF" BorderBrush="{StaticResource ControlStrokeBrush}" BorderThickness="1" CornerRadius="6"
                                 SnapsToDevicePixels="True">
                             <Path Data="M 0,0 L 4.5,4.5 L 9,0" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.3" HorizontalAlignment="Right"
                                   VerticalAlignment="Center" Margin="0,2,12,0" />
@@ -330,7 +331,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBoxItem">
                         <Grid Margin="4,2">
-                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="12,0" MinHeight="34">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="12,0" MinHeight="34">
                                 <ContentPresenter VerticalAlignment="Center" />
                             </Border>
                             <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" Background="{StaticResource AccentBrush}"
@@ -424,7 +425,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="MenuItem">
                         <Grid Margin="4,1">
-                            <Border x:Name="Bd" Background="Transparent" CornerRadius="4" MinHeight="32" Padding="0,0,12,0">
+                            <Border x:Name="Bd" Background="Transparent" CornerRadius="6" MinHeight="32" Padding="0,0,12,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="32" />
@@ -461,7 +462,7 @@
                                 <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleHoverBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Foreground" Value="#8A8A8A" />
+                                <Setter Property="Foreground" Value="#697C98" />
                                 <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -479,7 +480,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToolTip">
-                        <Border Margin="6,0,6,10" Background="#F9F9F9" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6"
+                        <Border Margin="6,0,6,10" Background="#F6F8FC" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="6"
                                 Padding="9,6,9,7" MaxWidth="460" Effect="{StaticResource FlyoutShadow}">
                             <ContentPresenter>
                                 <ContentPresenter.Resources>
@@ -502,7 +503,7 @@
                         <Border x:Name="T" Background="#B8B8B8" CornerRadius="3" Margin="3,2" />
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="T" Property="Background" Value="#8A8A8A" />
+                                <Setter TargetName="T" Property="Background" Value="#697C98" />
                             </Trigger>
                             <Trigger Property="IsDragging" Value="True">
                                 <Setter TargetName="T" Property="Background" Value="{StaticResource InkSoftBrush}" />

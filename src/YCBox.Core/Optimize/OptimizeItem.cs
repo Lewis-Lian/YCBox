@@ -68,12 +68,21 @@ namespace YCBox.Core.Optimize
         /// <summary>Windows 默认的值；null 表示默认没有这个值（还原时删掉）。</summary>
         public object Default { get; internal set; }
 
-        /// <summary>Key 类型还原时删除的键（连同子键）。</summary>
+        /// <summary>Key 类型还原时，从 Path 往上删到这一层为止（只删 YCBox 建出来的空键）。</summary>
         public string DeleteKeyPath { get; internal set; }
+
+        /// <summary>
+        /// 不为 0 时，这是一个用文字存的“标志位”值（如粘滞键的 Flags）：优化只清掉这几位，其他位保持用户原来的设置。
+        /// </summary>
+        public int FlagsOff { get; internal set; }
+
+        /// <summary>改当前用户的设置（备份按账号分开记）；本机和登录界面的设置所有账号共用。</summary>
+        public bool IsPerUser => Hive == RegistryHive.CurrentUser;
 
         public string Describe() =>
             (Hive == RegistryHive.LocalMachine ? "HKEY_LOCAL_MACHINE\\" : Hive == RegistryHive.Users ? "HKEY_USERS\\" : "HKEY_CURRENT_USER\\") + Path +
-            (Kind == OptimizeValueKind.Key ? "" : "\\" + (string.IsNullOrEmpty(Name) ? "(默认)" : Name) + " = " + Optimized);
+            (Kind == OptimizeValueKind.Key ? ""
+                : "\\" + (string.IsNullOrEmpty(Name) ? "(默认)" : Name) + (FlagsOff != 0 ? " 去掉标志位 0x" + FlagsOff.ToString("X") : " = " + Optimized));
     }
 
     /// <summary>一个优化项：一个或几个注册表值，一起改、一起还原。</summary>

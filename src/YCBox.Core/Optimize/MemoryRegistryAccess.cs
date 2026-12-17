@@ -40,6 +40,21 @@ namespace YCBox.Core.Optimize
 
         public bool KeyExists(RegistryHive hive, string path) => _keys.ContainsKey(K(hive, path));
 
+        /// <summary>建一个空键（测试用）。</summary>
+        public void CreateKey(RegistryHive hive, string path)
+        {
+            var key = K(hive, path);
+            if (!_keys.ContainsKey(key))
+                _keys[key] = new Dictionary<string, KeyValuePair<object, RegistryValueKind>>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        public bool IsKeyEmpty(RegistryHive hive, string path)
+        {
+            var key = K(hive, path);
+            return _keys.TryGetValue(key, out var values) && values.Count == 0
+                   && !_keys.Keys.Any(k => k.StartsWith(key + "\\", StringComparison.OrdinalIgnoreCase));
+        }
+
         public void DeleteKeyTree(RegistryHive hive, string path)
         {
             var key = K(hive, path);

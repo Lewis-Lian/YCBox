@@ -24,6 +24,9 @@ namespace YCBox.Core.Optimize
 
         /// <summary>删除键和它的子键；不存在时什么也不做。</summary>
         void DeleteKeyTree(RegistryHive hive, string path);
+
+        /// <summary>键存在，并且没有值也没有子键。</summary>
+        bool IsKeyEmpty(RegistryHive hive, string path);
     }
 
     /// <summary>真正的注册表：64 位系统上读写 64 位视图（和 regedit 看到的一样）。</summary>
@@ -73,6 +76,13 @@ namespace YCBox.Core.Optimize
             using (var root = Root(hive))
                 root.DeleteSubKeyTree(path, false);
         }
+
+        public bool IsKeyEmpty(RegistryHive hive, string path)
+        {
+            using (var root = Root(hive))
+            using (var key = root.OpenSubKey(path))
+                return key != null && key.SubKeyCount == 0 && key.ValueCount == 0;
+        }
     }
 
     /// <summary>改之前的原值，用来原样还原。</summary>
@@ -92,8 +102,8 @@ namespace YCBox.Core.Optimize
     /// <summary>
     /// 检测、应用、还原优化项。应用前把每个值的原样（有没有、什么类型、什么值）记到数据目录的
     /// Optimize\backup.json；还原时按记录原样写回，没有记录（比如以前就改过）就改回 Windows 默认值。
-    /// 备份文件放在程序目录，电脑上所有账号共用，所以改“当前用户”设置的项按账号（SID）分开记，
-    /// 只改整台电脑设置的项才共用一条记录。
+    /// 备份文件放在程序目录，电脑上所有账号共用：同一项里，当前用户的值按账号（SID）记在“编号@SID”下，
+    /// 本机和登录界面的值记在“编号”下，所有账号共用。
     /// </summary>
     public sealed class Optimizer
     {
@@ -123,15 +133,19 @@ namespace YCBox.Core.Optimize
             }
         }
 
-        /// <summary>备份里的记录名：改当前用户设置的项带上账号 SID。</summary>
-        internal string BackupKey(OptimizeItem item) =>
-            item.Settings.Any(s => s.Hive == RegistryHive.CurrentUser) ? item.Id + "@" + _userId : item.Id;
+        /// <summary>备份里的记录名：当前用户的值带上账号 SID，本机的值不带。</summary>
+        internal string BackupKey(OptimizeItem item, bool perUser) => perUser ? item.Id + "@" + _userId : item.Id;
+
+        /// <summary>这一项按范围分组：(记录名, 这一组的值)。</summary>
+        private IEnumerable<KeyValuePair<string, List<OptimizeSetting>>> Groups(OptimizeItem item) =>
+            item.Settings.GroupBy(s => s.IsPerUser)
+                .Select(g => new KeyValuePair<string, List<OptimizeSetting>>(BackupKey(item, g.Key), g.ToList()));
 
         /// <summary>重新读备份文件（同一台电脑上别的账号可能也改过）。</summary>
         public void Reload() => _backup = LoadBackup(_backupFile);
 
-        /// <summary>这一项是 YCBox 优化过、还没还原的。</summary>
-        public bool HasBackup(OptimizeItem item) => _backup.ContainsKey(BackupKey(item));
+        /// <summary>这一项是 YCBox 优化过、还没还原的（当前账号或本机有记录）。</summary>
+        public bool HasBackup(OptimizeItem item) => Groups(item).Any(g => _backup.ContainsKey(g.Key));
 
         public OptimizeState Detect(OptimizeItem item)
         {
@@ -157,56 +171,114 @@ namespace YCBox.Core.Optimize
 
         private static bool Same(OptimizeSetting s, object value, RegistryValueKind kind)
         {
+            if (s.FlagsOff != 0)
+                return (kind == RegistryValueKind.String || kind == RegistryValueKind.ExpandString)
+                       && int.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out var flags)
+                       && (flags & s.FlagsOff) == 0;
             if (s.Kind == OptimizeValueKind.DWord)
                 return kind == RegistryValueKind.DWord && Convert.ToInt32(value, CultureInfo.InvariantCulture) == (int)s.Optimized;
             return (kind == RegistryValueKind.String || kind == RegistryValueKind.ExpandString)
                    && string.Equals(Convert.ToString(value, CultureInfo.InvariantCulture), (string)s.Optimized, StringComparison.Ordinal);
         }
 
-        /// <summary>应用：先记下原值（已经记过就不再覆盖，保留最早的原样），再写入优化值。</summary>
+        /// <summary>
+        /// 应用：先记下原值（已经记过就不再覆盖，保留最早的原样），再写入优化值。
+        /// 写到一半失败时，把这次已经改的值按刚记下的原值撤回，并删掉这次新建的记录，再把错误抛出去。
+        /// </summary>
         public void Apply(OptimizeItem item)
         {
             Reload();
-            var key = BackupKey(item);
-            if (!_backup.ContainsKey(key))
+            var created = new List<string>();
+            foreach (var g in Groups(item))
             {
-                _backup[key] = item.Settings.Select(Save).ToList();
-                SaveBackup();
+                if (_backup.ContainsKey(g.Key))
+                    continue;
+                _backup[g.Key] = g.Value.Select(Save).ToList();
+                created.Add(g.Key);
             }
-            foreach (var s in item.Settings)
+            if (created.Count > 0)
+                SaveBackup();
+            try
             {
-                if (s.Kind == OptimizeValueKind.Key)
-                    _registry.SetValue(s.Hive, s.Path, "", "", RegistryValueKind.String);
-                else if (s.Kind == OptimizeValueKind.DWord)
-                    _registry.SetValue(s.Hive, s.Path, s.Name, (int)s.Optimized, RegistryValueKind.DWord);
-                else
-                    _registry.SetValue(s.Hive, s.Path, s.Name, (string)s.Optimized, RegistryValueKind.String);
+                foreach (var s in item.Settings)
+                    Write(s);
+            }
+            catch (Exception)
+            {
+                if (created.Count > 0)
+                {
+                    try
+                    {
+                        foreach (var key in created)
+                        {
+                            foreach (var saved in _backup[key])
+                            {
+                                var s = item.Settings.FirstOrDefault(x => Matches(saved, x));
+                                if (s != null)
+                                    Put(s, saved);
+                            }
+                            _backup.Remove(key);
+                        }
+                        SaveBackup();
+                    }
+                    catch (Exception)
+                    {
+                        // 撤回也失败了：保留记录，以后还能按它还原
+                    }
+                }
+                throw;
             }
         }
 
-        /// <summary>还原：有记录按记录原样写回，没有就改回 Windows 默认值。</summary>
+        private void Write(OptimizeSetting s)
+        {
+            if (s.Kind == OptimizeValueKind.Key)
+                _registry.SetValue(s.Hive, s.Path, "", "", RegistryValueKind.String);
+            else if (s.Kind == OptimizeValueKind.DWord)
+                _registry.SetValue(s.Hive, s.Path, s.Name, (int)s.Optimized, RegistryValueKind.DWord);
+            else if (s.FlagsOff != 0)
+                _registry.SetValue(s.Hive, s.Path, s.Name, ClearFlags(s), RegistryValueKind.String);
+            else
+                _registry.SetValue(s.Hive, s.Path, s.Name, (string)s.Optimized, RegistryValueKind.String);
+        }
+
+        /// <summary>标志位值：在现在的值（没有就用 Windows 默认值）上清掉要关的那几位。</summary>
+        private string ClearFlags(OptimizeSetting s)
+        {
+            var text = _registry.TryGetValue(s.Hive, s.Path, s.Name, out var value, out _)
+                ? Convert.ToString(value, CultureInfo.InvariantCulture)
+                : (string)s.Default;
+            if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var flags))
+                return (string)s.Optimized;
+            return (flags & ~s.FlagsOff).ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static bool Matches(SavedValue v, OptimizeSetting s) =>
+            v.Hive == s.Hive.ToString()
+            && string.Equals(v.Path, s.Path, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(v.Name ?? "", s.Kind == OptimizeValueKind.Key ? "" : s.Name ?? "", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>还原：有记录按记录原样写回；没有记录、而现在是优化后的值，就改回 Windows 默认值。</summary>
         public void Restore(OptimizeItem item)
         {
             Reload();
-            var key = BackupKey(item);
-            if (_backup.TryGetValue(key, out var saved))
+            var removed = false;
+            foreach (var g in Groups(item))
             {
-                foreach (var s in item.Settings)
+                _backup.TryGetValue(g.Key, out var saved);
+                foreach (var s in g.Value)
                 {
-                    var match = saved.FirstOrDefault(v => v.Hive == s.Hive.ToString()
-                                                          && string.Equals(v.Path, s.Path, StringComparison.OrdinalIgnoreCase)
-                                                          && string.Equals(v.Name ?? "", s.Kind == OptimizeValueKind.Key ? "" : s.Name ?? "", StringComparison.OrdinalIgnoreCase));
-                    if (match == null)
-                        RestoreDefault(s);
-                    else
+                    var match = saved?.FirstOrDefault(v => Matches(v, s));
+                    if (match != null)
                         Put(s, match);
+                    else if (IsOptimized(s))
+                        RestoreDefault(s); // 没有记录：只把现在确实是优化值的改回默认，别的账号已经还原过的不再动
+
                 }
-                _backup.Remove(key);
-                SaveBackup();
-                return;
+                removed |= _backup.Remove(g.Key);
             }
-            foreach (var s in item.Settings)
-                RestoreDefault(s);
+            if (removed)
+                SaveBackup();
         }
 
         private SavedValue Save(OptimizeSetting s)
@@ -232,7 +304,7 @@ namespace YCBox.Core.Optimize
             if (s.Kind == OptimizeValueKind.Key)
             {
                 if (!saved.Existed)
-                    _registry.DeleteKeyTree(s.Hive, s.DeleteKeyPath ?? s.Path);
+                    DeleteCreatedKey(s);
                 return;
             }
             if (!saved.Existed || !Enum.TryParse(saved.Kind, out RegistryValueKind kind))
@@ -246,13 +318,37 @@ namespace YCBox.Core.Optimize
         private void RestoreDefault(OptimizeSetting s)
         {
             if (s.Kind == OptimizeValueKind.Key)
-                _registry.DeleteKeyTree(s.Hive, s.DeleteKeyPath ?? s.Path);
+                DeleteCreatedKey(s);
             else if (s.Default == null)
                 _registry.DeleteValue(s.Hive, s.Path, s.Name);
             else if (s.Kind == OptimizeValueKind.DWord)
                 _registry.SetValue(s.Hive, s.Path, s.Name, (int)s.Default, RegistryValueKind.DWord);
             else
                 _registry.SetValue(s.Hive, s.Path, s.Name, (string)s.Default, RegistryValueKind.String);
+        }
+
+        /// <summary>
+        /// 删掉 Key 类型建出来的键，再往上删到 DeleteKeyPath 为止，但只删已经空了的键：
+        /// 父键原来就有别的内容（值或其他子键）时保留。
+        /// </summary>
+        private void DeleteCreatedKey(OptimizeSetting s)
+        {
+            _registry.DeleteKeyTree(s.Hive, s.Path);
+            if (string.IsNullOrEmpty(s.DeleteKeyPath))
+                return;
+            var path = s.Path;
+            while (true)
+            {
+                var cut = path.LastIndexOf('\\');
+                if (cut <= 0)
+                    return;
+                path = path.Substring(0, cut);
+                if (path.Length < s.DeleteKeyPath.Length || !_registry.IsKeyEmpty(s.Hive, path))
+                    return;
+                _registry.DeleteKeyTree(s.Hive, path);
+                if (string.Equals(path, s.DeleteKeyPath, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
         }
 
         internal static string Encode(object value, RegistryValueKind kind)

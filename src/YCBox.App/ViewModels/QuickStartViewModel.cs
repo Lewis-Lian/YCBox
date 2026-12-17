@@ -124,10 +124,10 @@ namespace YCBox.App.ViewModels
             _main = main;
             Steps = new[]
             {
-                new QuickStepViewModel(1, "清理垃圾", "删除缓存、日志和临时文件，给 C 盘腾出空间。删掉后软件会自动重新生成，不影响使用。"),
-                new QuickStepViewModel(2, "流氓软件", "关掉一些软件偷偷加上的开机启动、定时任务和右键菜单。处理前会先备份，以后可以还原。"),
-                new QuickStepViewModel(3, "软件拦截", "不让 2345、快压这类捆绑、弹广告的厂商再偷偷装到电脑上。随时可以取消拦截。"),
-                new QuickStepViewModel(4, "右键菜单", "去掉已卸载软件留下的失效图标，和流氓软件加到“此电脑”里的图标。隐藏前会先备份。"),
+                new QuickStepViewModel(1, "清理垃圾", "扫描缓存、日志和临时文件，释放 C 盘空间。"),
+                new QuickStepViewModel(2, "流氓软件", "检查可疑的启动项、计划任务和右键菜单，处理前先备份。"),
+                new QuickStepViewModel(3, "软件拦截", "拦截指定厂商的捆绑软件，随时可以取消拦截。"),
+                new QuickStepViewModel(4, "右键菜单", "隐藏失效的右键菜单项和“此电脑”中的多余图标，隐藏前先备份。"),
                 new QuickStepViewModel(5, "完成", null),
             };
 

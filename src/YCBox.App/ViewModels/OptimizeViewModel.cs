@@ -63,15 +63,21 @@ namespace YCBox.App.ViewModels
             set
             {
                 if (SetProperty(ref _hasBackup, value))
+                {
                     OnPropertyChanged(nameof(WasReverted));
+                    OnPropertyChanged(nameof(CanRestore));
+                }
             }
         }
 
         /// <summary>YCBox 优化过，但现在的设置已经不是优化后的值（被组策略、系统更新或别的软件改回去了）。</summary>
         public bool WasReverted => _hasBackup && _state != OptimizeState.Optimized;
 
-        /// <summary>改过（全部或一部分）就能还原；“部分优化”的行同时显示“优化”和“还原”。</summary>
-        public bool CanRestore => _state != OptimizeState.NotOptimized;
+        /// <summary>
+        /// 改过（全部或一部分）或者 YCBox 有记录就能还原：“部分优化”的行同时显示“优化”和“还原”；
+        /// “已被改回”的行也能还原，写回最早的设置并清掉记录。
+        /// </summary>
+        public bool CanRestore => _state != OptimizeState.NotOptimized || _hasBackup;
 
         public bool IsOptimized => _state == OptimizeState.Optimized;
         public bool IsPartial => _state == OptimizeState.Partial;
@@ -176,7 +182,7 @@ namespace YCBox.App.ViewModels
             RefreshCommand = new AsyncCommand(LoadAsync, () => !IsBusy);
             SelectRecommendedCommand = new RelayCommand(_ => SelectRecommended(), _ => !IsBusy);
             ApplyCheckedCommand = new AsyncCommand(ApplyCheckedAsync, () => !IsBusy && Items.Any(i => i.IsChecked && i.CanApply));
-            RestoreCheckedCommand = new AsyncCommand(RestoreCheckedAsync, () => !IsBusy && Items.Any(i => i.IsChecked && i.State != OptimizeState.NotOptimized));
+            RestoreCheckedCommand = new AsyncCommand(RestoreCheckedAsync, () => !IsBusy && Items.Any(i => i.IsChecked && i.CanRestore));
             ClearChecksCommand = new RelayCommand(_ => ClearChecks(), _ => CheckedCount > 0);
             RestartExplorerCommand = new AsyncCommand(RestartExplorerAsync, () => !IsBusy);
         }
@@ -373,7 +379,7 @@ namespace YCBox.App.ViewModels
         public string CheckedText => "已选 " + CheckedCount + " 项";
         public int CheckedToApply => Items.Count(i => i.IsChecked && i.CanApply);
         public string ApplyCheckedText => "优化选中的 " + CheckedToApply + " 项";
-        public bool ShowRestoreChecked => Items.Any(i => i.IsChecked && i.State != OptimizeState.NotOptimized);
+        public bool ShowRestoreChecked => Items.Any(i => i.IsChecked && i.CanRestore);
 
         internal void OnCheckChanged()
         {
@@ -437,7 +443,11 @@ namespace YCBox.App.ViewModels
                 var snapshot = await Task.Run(() =>
                 {
                     engine.Reload();
-                    var items = OptimizeCatalog.For(os, preview || OptimizeCatalog.EdgeInstalled());
+                    var hasEdge = preview || OptimizeCatalog.EdgeInstalled();
+                    // 系统升级或卸载 Edge 后不再适用的项，只要 YCBox 改过（有记录）就照样列出来，方便还原
+                    var items = OptimizeCatalog.All
+                        .Where(i => (i.AppliesTo(os) && (hasEdge || !i.NeedsEdge)) || engine.HasBackup(i))
+                        .ToList();
                     return new Snapshot
                     {
                         Items = items,
@@ -565,7 +575,7 @@ namespace YCBox.App.ViewModels
 
         private async Task RestoreCheckedAsync()
         {
-            var rows = Items.Where(i => i.IsChecked && i.State != OptimizeState.NotOptimized).ToList();
+            var rows = Items.Where(i => i.IsChecked && i.CanRestore).ToList();
             if (rows.Count == 0)
                 return;
             if (MessageBox.Show("把选中的 " + rows.Count + " 项还原成优化前的设置？", "系统优化", MessageBoxButton.YesNo, MessageBoxImage.Question,
