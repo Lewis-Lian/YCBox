@@ -35,7 +35,7 @@ YCBox 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。以下第三�
 - 用途：“流氓软件”页的扫描、备份处理和恢复，以及“右键菜单”页的读取和修改
 - 位置：`third_party/RogueCleaner`（源码原样复制，未修改），编译成 `RogueCleaner.Core.dll` 随程序发布
 - 来源：https://github.com/aakk007/RogueCleaner
-- 许可证：MIT，Copyright (c) aakk007，全文见 [third_party/RogueCleaner/LICENSE](third_party/RogueCleaner/LICENSE)
+- 许可证：MIT，Copyright (c) 2026 aakk007，全文见 [third_party/RogueCleaner/LICENSE](third_party/RogueCleaner/LICENSE)
 
 ## HiBit Uninstaller（不随 YCBox 分发）
 
