@@ -449,6 +449,22 @@ namespace YCBox.App
             }
         }
 
+        // 快速优化对话框：打开时焦点放进对话框，Esc 关闭（正在扫描、清理时不关）
+        private void QuickLayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if ((bool)e.NewValue)
+                Dispatcher.BeginInvoke(new Action(() => QuickDialog.Focus()), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void QuickLayer_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape && Main.QuickStart.CloseCommand.CanExecute(null))
+            {
+                Main.QuickStart.CloseCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
+
         private void LogLayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             if ((bool)e.NewValue)

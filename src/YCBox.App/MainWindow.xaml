@@ -459,11 +459,11 @@
             <!-- 窗口很矮时导航可以用滚轮滚动（不显示滚动条） -->
             <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel KeyboardNavigation.TabNavigation="Once" KeyboardNavigation.DirectionalNavigation="Cycle">
-                <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsQuickStartTab}"
-                             AutomationProperties.Name="快速开始" ToolTip="快速开始" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsHomeTab}"
+                             AutomationProperties.Name="首页" ToolTip="首页" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
                     <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource NavIcon}" Data="M 5,17.5 V 3 M 5,3.5 H 15.5 L 13,7.25 L 15.5,11 H 5" />
-                        <TextBlock Style="{StaticResource NavLabel}" Text="快速开始" />
+                        <Path Style="{StaticResource NavIcon}" Data="M 3,9.5 L 10,3.5 L 17,9.5 M 5,8 V 16.5 H 15 V 8 M 8.5,16.5 V 12 H 11.5 V 16.5" />
+                        <TextBlock Style="{StaticResource NavLabel}" Text="首页" />
                     </StackPanel>
                 </RadioButton>
                 <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsJunkTab}"
@@ -622,578 +622,125 @@
             <Grid>
 
         <!-- ================================================================ -->
-        <!-- ======================= 快速开始 ================================ -->
+        <!-- ======================= 首页 ==================================== -->
         <!-- ================================================================ -->
-        <!-- 一步一步带新手做完垃圾清理和流氓软件清理；扫描、清理都用那两页的逻辑，只默认勾选没有风险的项目 -->
-        <DockPanel DataContext="{Binding QuickStart}"
-                   Visibility="{Binding DataContext.IsQuickStartTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+        <!-- 上面是“快速优化”入口（点了弹出分步对话框），下面是这台电脑的配置 -->
+        <DockPanel DataContext="{Binding Home}"
+                   Visibility="{Binding DataContext.IsHomeTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource PageTitle}" Text="首页" Margin="32,20,32,14" />
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel Margin="32,0,32,24">
 
-            <!-- 标题行 + 步骤条 -->
-            <Grid DockPanel.Dock="Top" Margin="32,20,32,14">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Style="{StaticResource PageTitle}" Text="快速开始" />
-                <ItemsControl Grid.Column="1" ItemsSource="{Binding Steps}" Focusable="False" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="24,0,0,0"
-                              Visibility="{Binding ShowStepBar, Converter={StaticResource BoolToVisibility}}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <Rectangle Width="20" Height="1" Margin="8,0" VerticalAlignment="Center" Fill="{StaticResource ControlStrokeBrush}"
-                                           Visibility="{Binding IsFirst, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}" />
-                                <Grid Width="22" Height="22">
-                                    <Ellipse x:Name="Dot" Fill="Transparent" Stroke="{StaticResource ControlStrongBrush}" StrokeThickness="1" />
-                                    <TextBlock x:Name="Num" Text="{Binding Number}" FontFamily="{StaticResource NumberFont}" FontSize="12"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource InkSoftBrush}" />
-                                    <Path x:Name="Tick" Data="M 6.5,11 L 9.5,14 L 15.5,8" Stroke="White" StrokeThickness="1.6" Visibility="Collapsed"
-                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
-                                </Grid>
-                                <TextBlock x:Name="Label" Text="{Binding Title}" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13"
-                                           Foreground="{StaticResource InkSoftBrush}" />
-                            </StackPanel>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource AccentBrush}" />
-                                    <Setter TargetName="Dot" Property="Stroke" Value="{StaticResource AccentBrush}" />
-                                    <Setter TargetName="Num" Property="Foreground" Value="White" />
-                                    <Setter TargetName="Label" Property="Foreground" Value="{StaticResource InkBrush}" />
-                                    <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding IsDone}" Value="True">
-                                    <Setter TargetName="Dot" Property="Fill" Value="{StaticResource AccentBrush}" />
-                                    <Setter TargetName="Dot" Property="Stroke" Value="{StaticResource AccentBrush}" />
-                                    <Setter TargetName="Num" Property="Visibility" Value="Collapsed" />
-                                    <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
-                                    <Setter TargetName="Label" Property="Foreground" Value="{StaticResource InkBrush}" />
-                                </DataTrigger>
-                                <!-- 窗口窄时只显示当前这一步的名字 -->
-                                <MultiDataTrigger>
-                                    <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding IsNavWide, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
-                                        <Condition Binding="{Binding IsCurrent}" Value="False" />
-                                    </MultiDataTrigger.Conditions>
-                                    <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
-                                </MultiDataTrigger>
-                            </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </Grid>
-
-            <!-- 底部操作栏：跳过 / 清理 / 下一步 -->
-            <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
-                    Padding="32,12,32,12" Visibility="{Binding ShowFooter, Converter={StaticResource BoolToVisibility}}">
-                <Grid MinHeight="36">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding StepHint}" FontWeight="SemiBold" />
-                        <TextBlock Text="每一步都可以跳过；清理前还会再问你一次。" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
-                                   TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
-                        <Button Content="跳过这一步" Command="{Binding NextCommand}" Style="{StaticResource SecondaryButton}" Height="36" MinWidth="104"
-                                Visibility="{Binding ShowSkip, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="{Binding JunkCleanText}" Command="{Binding JunkCleanCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
-                                Visibility="{Binding ShowJunkAction, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="{Binding RogueCleanText}" Command="{Binding RogueCleanCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
-                                Visibility="{Binding ShowRogueAction, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="{Binding CertActionText}" Command="{Binding CertBlockCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
-                                Visibility="{Binding ShowCertAction, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="{Binding MenuActionText}" Command="{Binding MenuHideCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
-                                Visibility="{Binding ShowMenuAction, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="{Binding NextText}" Command="{Binding NextCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
-                                Visibility="{Binding ShowNext, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <Grid Margin="32,0,32,16">
-
-                <!-- ===== 欢迎 ===== -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"
-                              Visibility="{Binding IsWelcome, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel MaxWidth="560" VerticalAlignment="Center" Margin="0,0,0,12">
-                        <Image Source="Assets/ycbox.png" Width="64" Height="64" Margin="0,0,0,12" RenderOptions.BitmapScalingMode="HighQuality" />
-                        <TextBlock Style="{StaticResource StateTitle}" FontSize="23" Text="四步整理电脑" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="先扫描，再由你确认要处理的项目。每一步都可以跳过。" />
-                        <Border Style="{StaticResource Card}" Margin="0,22,0,0" Padding="0">
-                            <ItemsControl ItemsSource="{Binding WelcomeSteps}" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,14,20,14">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <Grid Width="28" Height="28" VerticalAlignment="Top" Margin="0,0,16,0">
+                    <!-- 快速优化 -->
+                    <Border Style="{StaticResource Card}" Padding="24,20,24,20" DataContext="{Binding Quick}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Image Source="Assets/ycbox.png" Width="56" Height="56" VerticalAlignment="Top" Margin="0,0,20,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="快速优化" FontSize="20" FontWeight="SemiBold" />
+                                <TextBlock Margin="0,4,0,0" FontSize="13" LineHeight="20" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}"
+                                           Text="五步把电脑整理一遍：每一步先检查，只默认勾选没有风险的项目，你确认后才动手；不想做的步骤可以跳过。" />
+                                <ItemsControl ItemsSource="{Binding WelcomeSteps}" Focusable="False" Margin="0,12,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,4,18,4" ToolTip="{Binding Description}">
+                                                <Grid Width="20" Height="20">
                                                     <Ellipse Fill="{StaticResource AccentTintBrush}" />
-                                                    <TextBlock Text="{Binding Number}" FontFamily="{StaticResource NumberFont}" FontWeight="SemiBold"
+                                                    <TextBlock Text="{Binding Number}" FontFamily="{StaticResource NumberFont}" FontSize="12" FontWeight="SemiBold"
                                                                Foreground="{StaticResource AccentTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 </Grid>
+                                                <TextBlock Text="{Binding Title}" FontSize="13" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding HomeStatus}" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}"
+                                           Visibility="{Binding HasHomeStatus, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Content="{Binding StartText}" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButtonLarge}"
+                                    MinWidth="148" VerticalAlignment="Center" Margin="24,0,0,0" />
+                        </Grid>
+                    </Border>
+
+                    <!-- 电脑配置 -->
+                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,12,0,0">
+                        <StackPanel>
+                            <Grid Margin="24,16,16,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="电脑配置" FontSize="16" FontWeight="SemiBold" />
+                                    <TextBlock Text="从 Windows 读出来的硬件信息，只读取，不会改动任何东西。" FontSize="12" Margin="0,2,0,0"
+                                               Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding CopiedText}" FontSize="12" Foreground="{StaticResource InkSoftBrush}"
+                                           VerticalAlignment="Center" Margin="12,0,8,0" />
+                                <Button Grid.Column="2" Command="{Binding CopyCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center"
+                                        ToolTip="复制全部配置，方便发给别人看" AutomationProperties.Name="复制配置">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="M 5.5,5.5 V 3.5 A 1,1 0 0 1 6.5,2.5 H 12.5 A 1,1 0 0 1 13.5,3.5 V 9.5 A 1,1 0 0 1 12.5,10.5 H 10.5 M 3.5,5.5 H 9.5 A 1,1 0 0 1 10.5,6.5 V 12.5 A 1,1 0 0 1 9.5,13.5 H 3.5 A 1,1 0 0 1 2.5,12.5 V 6.5 A 1,1 0 0 1 3.5,5.5 Z"
+                                              Width="16" Height="16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.3"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" />
+                                        <TextBlock Text="复制配置" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <StackPanel Margin="24,8,24,22" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="正在读取电脑配置…" Foreground="{StaticResource InkSoftBrush}" />
+                                <ProgressBar IsIndeterminate="{Binding IsLoading, Mode=OneWay}" Margin="0,12,0,0" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding Specs}" Focusable="False"
+                                          Visibility="{Binding ShowSpecs, Converter={StaticResource BoolToVisibility}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="24,10,24,11">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="96" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Label}" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Top" />
                                                 <StackPanel Grid.Column="1">
-                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                                                    <TextBlock Text="{Binding Description}" Margin="0,2,0,0" FontSize="13" LineHeight="20" TextWrapping="Wrap"
-                                                               Foreground="{StaticResource InkSoftBrush}" />
+                                                    <TextBlock Text="{Binding Value}" TextWrapping="Wrap" LineHeight="22" />
+                                                    <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,1,0,0" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Detail}" Value="{x:Null}">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Detail}" Value="">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
                                                 </StackPanel>
                                             </Grid>
                                         </Border>
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding IsFirst}" Value="True">
-                                                <Setter TargetName="Row" Property="BorderThickness" Value="0" />
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                        </Border>
-                        <Button Content="开始扫描" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButtonLarge}" MinWidth="160"
-                                HorizontalAlignment="Center" Margin="0,24,0,0" />
-                        <TextBlock Style="{StaticResource StateBody}" FontSize="12" Margin="0,12,0,0"
-                                   Text="也可以从左侧导航直接打开单项工具。" />
-                    </StackPanel>
-                </ScrollViewer>
-
-                <!-- ===== 第 1 步：垃圾清理 ===== -->
-                <Grid Visibility="{Binding IsJunkStep, Converter={StaticResource BoolToVisibility}}">
-
-                    <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding JunkWorking, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="{Binding JunkWorkingTitle}" />
-                        <ProgressBar IsIndeterminate="{Binding JunkWorking, Mode=OneWay}" Margin="0,18,0,0" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="{Binding Main.ScanProgressText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                    </StackPanel>
-
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding JunkIdle, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="找出可以清理的垃圾文件" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="检查只读取信息，不会删除任何东西。" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="{Binding Main.NoticeText}" Foreground="{StaticResource WarnBrush}"
-                                   Visibility="{Binding Main.HasNotice, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="开始检查" Command="{Binding JunkScanCommand}" Style="{StaticResource PrimaryButtonLarge}"
-                                HorizontalAlignment="Center" Margin="0,22,0,0" />
-                    </StackPanel>
-
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding JunkEmpty, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="C 盘很干净" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="没有发现需要清理的垃圾文件，点“下一步”继续。" />
-                    </StackPanel>
-
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding JunkDone, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="垃圾文件清理好了" />
-                        <TextBlock HorizontalAlignment="Center" Margin="0,14,0,0">
-                            <Run Text="释放了 " Foreground="{StaticResource InkSoftBrush}" /><Run Text="{Binding Main.FreedText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}"
-                                 FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" />
-                        </TextBlock>
-                        <TextBlock Style="{StaticResource StateBody}" Text="正在使用的文件会被自动跳过，这是正常的。点“下一步”继续。" />
-                    </StackPanel>
-
-                    <!-- 扫描结果：已勾选的安全项目，按分类汇总 -->
-                    <Border Style="{StaticResource Card}" Padding="0"
-                            Visibility="{Binding JunkResults, Converter={StaticResource BoolToVisibility}}">
-                        <DockPanel>
-                            <Grid DockPanel.Dock="Top" Margin="20,16,20,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="已经帮你勾好了可以放心清理的项目" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
-                                               Text="都是缓存、日志和临时文件，删掉后软件会自动重新生成，不影响使用。" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding Main.SelectedSizeText}" FontFamily="{StaticResource NumberFont}"
-                                           FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0" />
-                            </Grid>
-                            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,12,10"
-                                    Visibility="{Binding Main.HasUnselected, Converter={StaticResource BoolToVisibility}}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock FontSize="13" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
-                                        <Run Text="另有 " /><Run Text="{Binding Main.UnselectedCount, Mode=OneWay}" /><Run Text=" 项（共 " /><Run
-                                             Text="{Binding Main.UnselectedSizeText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" /><Run
-                                             Text="）删除后可能要重新登录或无法回退，没有勾选。" />
-                                    </TextBlock>
-                                    <Button Grid.Column="1" Content="自己挑选" Command="{Binding OpenPageCommand}" CommandParameter="0"
-                                            Style="{StaticResource LinkButton}" Margin="16,0,0,0" VerticalAlignment="Center"
-                                            ToolTip="到“垃圾清理”页逐项查看" />
-                                </Grid>
-                            </Border>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                                <ItemsControl ItemsSource="{Binding Main.Summary}" Focusable="False">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="90" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
-                                                        <Run Text="{Binding Name, Mode=OneWay}" />
-                                                        <Run Text="{Binding Count, Mode=OneWay, StringFormat='　{0} 项'}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
-                                                    </TextBlock>
-                                                    <TextBlock Grid.Column="1" Style="{StaticResource Amount}" Text="{Binding SizeText}" />
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </DockPanel>
+                        </StackPanel>
                     </Border>
-                </Grid>
 
-                <!-- ===== 第 2 步：流氓软件 ===== -->
-                <Grid Visibility="{Binding IsRogueStep, Converter={StaticResource BoolToVisibility}}">
-
-                    <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding RogueWorking, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="{Binding RogueWorkingTitle}" />
-                        <ProgressBar IsIndeterminate="{Binding RogueWorking, Mode=OneWay}" Margin="0,18,0,0" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="{Binding RogueStageText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                    </StackPanel>
-
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding RogueIdle, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="检查流氓软件留下的痕迹" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="检查开机启动、后台服务、计划任务和右键菜单。只读取信息，不会改动任何东西。" />
-                        <Button Content="开始检查" Command="{Binding RogueScanCommand}" Style="{StaticResource PrimaryButtonLarge}"
-                                HorizontalAlignment="Center" Margin="0,22,0,0" />
-                    </StackPanel>
-
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding RogueNone, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="没有发现可以放心处理的项目" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="点“下一步”继续。" />
-                        <TextBlock Style="{StaticResource StateBody}" Visibility="{Binding HasRogueOther, Converter={StaticResource BoolToVisibility}}">
-                            <Run Text="另有 " /><Run Text="{Binding RogueOtherCount, Mode=OneWay}" /><Run Text=" 项风险较高或只能提示，需要你自己判断。" />
-                        </TextBlock>
-                        <Button Content="到“流氓软件”页查看" Command="{Binding OpenPageCommand}" CommandParameter="5" Style="{StaticResource LinkButton}"
-                                HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="{Binding HasRogueOther, Converter={StaticResource BoolToVisibility}}" />
-                    </StackPanel>
-
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding RogueDone, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="处理好了" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="{Binding RogueResultText}" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="想撤销的话，到“流氓软件”页右上角的“恢复中心”还原。点“下一步”继续。" />
-                    </StackPanel>
-
-                    <!-- 扫描结果：低风险项目，默认全部勾选 -->
-                    <Border Style="{StaticResource Card}" Padding="0"
-                            Visibility="{Binding RogueResults, Converter={StaticResource BoolToVisibility}}">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Top" Margin="20,16,20,12">
-                                <TextBlock Text="已经帮你勾好了可以放心处理的项目" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
-                                           Text="都是低风险项目。处理前会先备份，以后可以在“流氓软件”页的“恢复中心”还原。" />
-                            </StackPanel>
-                            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,12,10"
-                                    Visibility="{Binding HasRogueOther, Converter={StaticResource BoolToVisibility}}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock FontSize="13" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
-                                        <Run Text="另有 " /><Run Text="{Binding RogueOtherCount, Mode=OneWay}" /><Run Text=" 项风险较高或只能提示，没有勾选，需要你自己判断。" />
-                                    </TextBlock>
-                                    <Button Grid.Column="1" Content="到“流氓软件”页查看" Command="{Binding OpenPageCommand}" CommandParameter="5"
-                                            Style="{StaticResource LinkButton}" Margin="16,0,0,0" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                                <ItemsControl ItemsSource="{Binding LowRows}" Focusable="False">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11" ToolTip="{Binding ToolTip}">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,12,0"
-                                                              AutomationProperties.Name="{Binding Title}" />
-                                                    <Image Grid.Column="1" Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Center"
-                                                           RenderOptions.BitmapScalingMode="HighQuality" />
-                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis">
-                                                            <Run Text="{Binding SoftwareText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ImpactText, Mode=OneWay}" />
-                                                        </TextBlock>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </DockPanel>
-                    </Border>
-                </Grid>
-
-                <!-- ===== 第 3 步：软件拦截 ===== -->
-                <Grid Visibility="{Binding IsCertStep, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding CertWorking, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="{Binding WorkingText}" />
-                        <ProgressBar IsIndeterminate="{Binding CertWorking, Mode=OneWay}" Margin="0,18,0,0" />
-                    </StackPanel>
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding CertNone, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="不需要再拦截了" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="{Binding CertNoneText}" />
-                        <Button Content="到“软件拦截”页查看" Command="{Binding OpenPageCommand}" CommandParameter="4" Style="{StaticResource LinkButton}"
-                                HorizontalAlignment="Center" Margin="0,8,0,0" />
-                    </StackPanel>
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding CertDone, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="拦截好了" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="{Binding CertResultText}" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="以后它们的安装程序会被 Windows 拦下。要取消的话，到“软件拦截”页点“取消拦截”。点“下一步”继续。" />
-                    </StackPanel>
-                    <!-- 结果：可以勾选的清单 -->
-                    <Border Style="{StaticResource Card}" Padding="0"
-                            Visibility="{Binding CertResults, Converter={StaticResource BoolToVisibility}}">
-                        <DockPanel>
-                            <Grid DockPanel.Dock="Top" Margin="20,16,12,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="已经帮你勾好了以捆绑、弹广告为主的厂商" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
-                                               Text="拦截后它们的安装和升级程序会被 Windows 拦下，防止被偷偷装上。本机装了它的软件的厂商没有勾；随时可以在“软件拦截”页取消拦截。" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
-                                    <Button Content="全选" Command="{Binding CertAllCommand}" Style="{StaticResource LinkButton}" />
-                                    <Button Content="全不选" Command="{Binding CertNoneCommand}" Style="{StaticResource LinkButton}" Margin="4,0,0,0" />
-                                </StackPanel>
-                            </Grid>
-                            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,12,10"
-                                    Visibility="{Binding HasCertNotice, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding CertNotice}" FontSize="13" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
-                            </Border>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                                <ItemsControl ItemsSource="{Binding CertRows}" Focusable="False">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,12,0"
-                                                              AutomationProperties.Name="{Binding Title}" />
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
-                                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
-                                                    </StackPanel>
-                                                    <Border Grid.Column="2" Background="{StaticResource NeutralTagBrush}" CornerRadius="4" Padding="8,2" Margin="12,0,0,0"
-                                                            VerticalAlignment="Center" Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
-                                                        <TextBlock Text="{Binding Tag}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
-                                                    </Border>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </DockPanel>
-                    </Border>
-                </Grid>
-
-                <!-- ===== 第 4 步：右键菜单 ===== -->
-                <Grid Visibility="{Binding IsMenuStep, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding MenuWorking, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="{Binding WorkingText}" />
-                        <ProgressBar IsIndeterminate="{Binding MenuWorking, Mode=OneWay}" Margin="0,18,0,0" />
-                    </StackPanel>
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding MenuNone, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="没有需要整理的项目" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="没有找到第三方软件加的右键菜单和“此电脑”图标。点“完成”结束。" />
-                        <Button Content="到“右键菜单”页查看" Command="{Binding OpenPageCommand}" CommandParameter="6" Style="{StaticResource LinkButton}"
-                                HorizontalAlignment="Center" Margin="0,8,0,0" />
-                    </StackPanel>
-                    <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
-                                Visibility="{Binding MenuDone, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="整理好了" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="{Binding MenuResultText}" />
-                        <TextBlock Style="{StaticResource StateBody}" Text="“此电脑”窗口按 F5 刷新就能看到；导航栏里的图标要重启资源管理器或者重新登录后才会消失。想恢复的话，到“右键菜单”页把开关重新打开。点“完成”结束。" />
-                    </StackPanel>
-                    <!-- 结果：可以勾选的清单 -->
-                    <Border Style="{StaticResource Card}" Padding="0"
-                            Visibility="{Binding MenuResults, Converter={StaticResource BoolToVisibility}}">
-                        <DockPanel>
-                            <Grid DockPanel.Dock="Top" Margin="20,16,12,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="已经帮你勾好了失效的图标和流氓软件加的图标" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
-                                               Text="只是隐藏，不会卸载软件，也不会动网盘里的文件；隐藏前会先备份。其他右键菜单项没有勾，觉得没用的可以自己勾上。" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
-                                    <Button Content="全选" Command="{Binding MenuAllCommand}" Style="{StaticResource LinkButton}" />
-                                    <Button Content="全不选" Command="{Binding MenuNoneCommand}" Style="{StaticResource LinkButton}" Margin="4,0,0,0" />
-                                </StackPanel>
-                            </Grid>
-                            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,12,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock FontSize="13" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20"
-                                               Text="“新建”“发送到”和系统自带的菜单不在这里，需要的话到“右键菜单”页整理。" />
-                                    <Button Grid.Column="1" Content="到“右键菜单”页" Command="{Binding OpenPageCommand}" CommandParameter="6"
-                                            Style="{StaticResource LinkButton}" Margin="16,0,0,0" VerticalAlignment="Center" />
-                                </Grid>
-                            </Border>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                                <ItemsControl ItemsSource="{Binding MenuRows}" Focusable="False">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,12,0"
-                                                              AutomationProperties.Name="{Binding Title}" />
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
-                                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
-                                                    </StackPanel>
-                                                    <Border Grid.Column="2" Background="{StaticResource NeutralTagBrush}" CornerRadius="4" Padding="8,2" Margin="12,0,0,0"
-                                                            VerticalAlignment="Center" Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
-                                                        <TextBlock Text="{Binding Tag}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
-                                                    </Border>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </DockPanel>
-                    </Border>
-                </Grid>
-
-                <!-- ===== 完成 ===== -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"
-                              Visibility="{Binding IsFinishStep, Converter={StaticResource BoolToVisibility}}">
-                    <StackPanel MaxWidth="560" VerticalAlignment="Center" Margin="0,0,0,12">
-                        <TextBlock Style="{StaticResource StateTitle}" Text="都做完了" />
-                        <Border Style="{StaticResource Card}" Margin="0,20,0,0" Padding="0">
-                            <ItemsControl ItemsSource="{Binding Summary}" Focusable="False" AlternationCount="100">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,12,20,12">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="104" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <Path x:Name="Mark" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" StrokeThickness="1.6"
-                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                                      Data="M 3,8 H 13" Stroke="{StaticResource ControlStrongBrush}" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Text}" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Border>
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding IsGood}" Value="True">
-                                                <Setter TargetName="Mark" Property="Data" Value="M 2.5,8.5 L 6,12 L 13.5,4.5" />
-                                                <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource SuccessBrush}" />
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="0">
-                                                <Setter TargetName="Row" Property="BorderThickness" Value="0" />
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Border>
-
-                        <TextBlock Text="还可以试试" FontWeight="SemiBold" Margin="2,24,0,8" />
-                        <Border Style="{StaticResource Card}" Padding="0">
-                            <StackPanel>
-                                <Grid Margin="20,12,12,12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="开机太慢？" />
-                                        <TextBlock Text="看看哪些程序开机就自动启动，不认识的先别关，页面上有建议。" FontSize="12" Margin="0,2,0,0"
-                                                   Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Content="启动项" Command="{Binding OpenPageCommand}" CommandParameter="2"
-                                            Style="{StaticResource SecondaryButton}" MinWidth="96" Margin="16,0,0,0" VerticalAlignment="Center" />
-                                </Grid>
-                                <Grid Margin="20,12,12,12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.ColumnSpan="2" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Margin="-20,-12,-12,0" />
-                                    <StackPanel>
-                                        <TextBlock Text="C 盘还是不够用？" />
-                                        <TextBlock Text="找出占地方最多的文件和文件夹，自己决定删不删。" FontSize="12" Margin="0,2,0,0"
-                                                   Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Content="空间分析" Command="{Binding OpenPageCommand}" CommandParameter="1"
-                                            Style="{StaticResource SecondaryButton}" MinWidth="96" Margin="16,0,0,0" VerticalAlignment="Center" />
-                                </Grid>
-                                <Grid Margin="20,12,12,12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.ColumnSpan="2" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Margin="-20,-12,-12,0" />
-                                    <StackPanel>
-                                        <TextBlock Text="装了不用的软件？" />
-                                        <TextBlock Text="卸载后顺便清掉它留下的文件和注册表。" FontSize="12" Margin="0,2,0,0"
-                                                   Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Content="软件卸载" Command="{Binding OpenPageCommand}" CommandParameter="3"
-                                            Style="{StaticResource SecondaryButton}" MinWidth="96" Margin="16,0,0,0" VerticalAlignment="Center" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-                        <Button Content="再从头做一遍" Command="{Binding RestartCommand}" Style="{StaticResource LinkButton}"
-                                HorizontalAlignment="Center" Margin="0,16,0,0" />
-                    </StackPanel>
-                </ScrollViewer>
-            </Grid>
+                    <TextBlock Margin="2,14,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
+                               Text="熟悉电脑的话，也可以从左侧导航直接打开单项工具。" />
+                </StackPanel>
+            </ScrollViewer>
         </DockPanel>
 
         <!-- ================================================================ -->
@@ -4148,6 +3695,635 @@
             </Grid>
             </DockPanel>
         </Border>
+
+        <!-- ============ 快速优化：首页点按钮弹出的分步对话框 ============ -->
+        <!-- 扫描、清理都用对应页面的逻辑，只默认勾选没有风险的项目；中途关掉下次接着做 -->
+        <Grid Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding QuickStart}" Background="#4D000000"
+              Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}"
+              IsVisibleChanged="QuickLayer_IsVisibleChanged" KeyDown="QuickLayer_KeyDown" KeyboardNavigation.TabNavigation="Cycle">
+            <Border x:Name="QuickDialog" Background="White" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8"
+                    MaxWidth="860" MaxHeight="680" Margin="32,24,32,24" Effect="{StaticResource FlyoutShadow}" Focusable="True" FocusVisualStyle="{x:Null}">
+                <DockPanel>
+                    <!-- 标题 + 步骤条 + 关闭 -->
+                    <Grid DockPanel.Dock="Top" Margin="24,18,12,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="快速优化" FontSize="20" FontWeight="SemiBold" />
+                            <ItemsControl ItemsSource="{Binding Steps}" Focusable="False" HorizontalAlignment="Left" Margin="0,14,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Rectangle Width="20" Height="1" Margin="8,0" VerticalAlignment="Center" Fill="{StaticResource ControlStrokeBrush}"
+                                                       Visibility="{Binding IsFirst, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}" />
+                                            <Grid Width="22" Height="22">
+                                                <Ellipse x:Name="Dot" Fill="Transparent" Stroke="{StaticResource ControlStrongBrush}" StrokeThickness="1" />
+                                                <TextBlock x:Name="Num" Text="{Binding Number}" FontFamily="{StaticResource NumberFont}" FontSize="12"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource InkSoftBrush}" />
+                                                <Path x:Name="Tick" Data="M 6.5,11 L 9.5,14 L 15.5,8" Stroke="White" StrokeThickness="1.6" Visibility="Collapsed"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                            </Grid>
+                                            <TextBlock x:Name="Label" Text="{Binding Title}" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13"
+                                                       Foreground="{StaticResource InkSoftBrush}" />
+                                        </StackPanel>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                <Setter TargetName="Dot" Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Dot" Property="Stroke" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Num" Property="Foreground" Value="White" />
+                                                <Setter TargetName="Label" Property="Foreground" Value="{StaticResource InkBrush}" />
+                                                <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                                <Setter TargetName="Dot" Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Dot" Property="Stroke" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Num" Property="Visibility" Value="Collapsed" />
+                                                <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                                                <Setter TargetName="Label" Property="Foreground" Value="{StaticResource InkBrush}" />
+                                            </DataTrigger>
+                                            <!-- 窗口窄时只显示当前这一步的名字 -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsNavWide, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
+                                                    <Condition Binding="{Binding IsCurrent}" Value="False" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                                            </MultiDataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                        </StackPanel>
+                        <Button Grid.Column="1" Command="{Binding CloseCommand}" Style="{StaticResource SubtleButton}" Padding="8" VerticalAlignment="Top"
+                                ToolTip="关闭（做到一半也可以关，下次从这一步接着做）" AutomationProperties.Name="关闭快速优化">
+                            <Path Data="M 1,1 L 9,9 M 9,1 L 1,9" Stroke="{StaticResource InkBrush}" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Width="10" Height="10" />
+                        </Button>
+                    </Grid>
+
+                    <!-- 底部按钮带：跳过 / 清理 / 下一步；完成页只有“完成” -->
+                    <Border DockPanel.Dock="Bottom" Background="{StaticResource MicaBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,8,8" Padding="24,14,24,14">
+                        <Grid MinHeight="36">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Visibility="{Binding ShowFooter, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding StepHint}" FontWeight="SemiBold" />
+                                <TextBlock Text="每一步都可以跳过；动手前还会再问你一次。" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock VerticalAlignment="Center" Text="处理过的项目都可以在对应页面还原。" FontSize="12" Foreground="{StaticResource InkSoftBrush}"
+                                       TextTrimming="CharacterEllipsis" Visibility="{Binding ShowFinishFooter, Converter={StaticResource BoolToVisibility}}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                                <Button Content="完成" Command="{Binding CloseCommand}" Style="{StaticResource PrimaryButtonLarge}" MinWidth="104"
+                                        Visibility="{Binding ShowFinishFooter, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="跳过这一步" Command="{Binding NextCommand}" Style="{StaticResource SecondaryButton}" Height="36" MinWidth="104"
+                                        Visibility="{Binding ShowSkip, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="{Binding JunkCleanText}" Command="{Binding JunkCleanCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
+                                        Visibility="{Binding ShowJunkAction, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="{Binding OptActionText}" Command="{Binding OptApplyCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
+                                        Visibility="{Binding ShowOptAction, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="{Binding RogueCleanText}" Command="{Binding RogueCleanCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
+                                        Visibility="{Binding ShowRogueAction, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="{Binding CertActionText}" Command="{Binding CertBlockCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
+                                        Visibility="{Binding ShowCertAction, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="{Binding MenuActionText}" Command="{Binding MenuHideCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
+                                        Visibility="{Binding ShowMenuAction, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="{Binding NextText}" Command="{Binding NextCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0"
+                                        Visibility="{Binding ShowNext, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+
+                        </Grid>
+                    </Border>
+
+                    <Grid Margin="24,4,24,16">
+
+                        <!-- ===== 第 1 步：垃圾清理 ===== -->
+                        <Grid Visibility="{Binding IsJunkStep, Converter={StaticResource BoolToVisibility}}">
+
+                            <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding JunkWorking, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="{Binding JunkWorkingTitle}" />
+                                <ProgressBar IsIndeterminate="{Binding JunkWorking, Mode=OneWay}" Margin="0,18,0,0" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding Main.ScanProgressText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            </StackPanel>
+
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding JunkIdle, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="找出可以清理的垃圾文件" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="检查只读取信息，不会删除任何东西。" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding Main.NoticeText}" Foreground="{StaticResource WarnBrush}"
+                                           Visibility="{Binding Main.HasNotice, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="开始检查" Command="{Binding JunkScanCommand}" Style="{StaticResource PrimaryButtonLarge}"
+                                        HorizontalAlignment="Center" Margin="0,22,0,0" />
+                            </StackPanel>
+
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding JunkEmpty, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="C 盘很干净" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="没有发现需要清理的垃圾文件，点“下一步”继续。" />
+                            </StackPanel>
+
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding JunkDone, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="垃圾文件清理好了" />
+                                <TextBlock HorizontalAlignment="Center" Margin="0,14,0,0">
+                                    <Run Text="释放了 " Foreground="{StaticResource InkSoftBrush}" /><Run Text="{Binding Main.FreedText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}"
+                                         FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource StateBody}" Text="正在使用的文件会被自动跳过，这是正常的。点“下一步”继续。" />
+                            </StackPanel>
+
+                            <!-- 扫描结果：已勾选的安全项目，按分类汇总 -->
+                            <Border Style="{StaticResource Card}" Padding="0"
+                                    Visibility="{Binding JunkResults, Converter={StaticResource BoolToVisibility}}">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top" Margin="20,16,20,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="已经帮你勾好了可以放心清理的项目" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
+                                                       Text="都是缓存、日志和临时文件，删掉后软件会自动重新生成，不影响使用。" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Main.SelectedSizeText}" FontFamily="{StaticResource NumberFont}"
+                                                   FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0" />
+                                    </Grid>
+                                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,12,10"
+                                            Visibility="{Binding Main.HasUnselected, Converter={StaticResource BoolToVisibility}}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock FontSize="13" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
+                                                <Run Text="另有 " /><Run Text="{Binding Main.UnselectedCount, Mode=OneWay}" /><Run Text=" 项（共 " /><Run
+                                                     Text="{Binding Main.UnselectedSizeText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" /><Run
+                                                     Text="）删除后可能要重新登录或无法回退，没有勾选。" />
+                                            </TextBlock>
+                                            <Button Grid.Column="1" Content="自己挑选" Command="{Binding OpenPageCommand}" CommandParameter="0"
+                                                    Style="{StaticResource LinkButton}" Margin="16,0,0,0" VerticalAlignment="Center"
+                                                    ToolTip="到“垃圾清理”页逐项查看" />
+                                        </Grid>
+                                    </Border>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                        <ItemsControl ItemsSource="{Binding Main.Summary}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="90" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                                                <Run Text="{Binding Name, Mode=OneWay}" />
+                                                                <Run Text="{Binding Count, Mode=OneWay, StringFormat='　{0} 项'}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                                            </TextBlock>
+                                                            <TextBlock Grid.Column="1" Style="{StaticResource Amount}" Text="{Binding SizeText}" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ===== 第 2 步：系统设置 ===== -->
+                        <Grid Visibility="{Binding IsOptimizeStep, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding OptWorking, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="正在读取系统设置…" />
+                                <ProgressBar IsIndeterminate="{Binding OptWorking, Mode=OneWay}" Margin="0,18,0,0" />
+                            </StackPanel>
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding OptNone, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="推荐的设置都已经优化好了" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="更多设置（包括各有取舍的进阶项）在“系统优化”页，可以自己挑着改。" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding OptNotice}" Foreground="{StaticResource WarnBrush}"
+                                           Visibility="{Binding HasOptNotice, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="到“系统优化”页查看" Command="{Binding OpenPageCommand}" CommandParameter="10" Style="{StaticResource LinkButton}"
+                                        HorizontalAlignment="Center" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding OptDone, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="设置改好了" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding OptResultText}" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding OptEffectText}"
+                                           Visibility="{Binding HasOptEffect, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding OptNotice}" Foreground="{StaticResource WarnBrush}"
+                                           Visibility="{Binding HasOptNotice, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="改之前记下了原来的设置，随时可以到“系统优化”页还原。点“下一步”继续。" />
+                            </StackPanel>
+                            <!-- 结果：可以勾选的清单 -->
+                            <Border Style="{StaticResource Card}" Padding="0"
+                                    Visibility="{Binding OptResults, Converter={StaticResource BoolToVisibility}}">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top" Margin="20,16,12,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="已经帮你勾好了推荐的设置" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
+                                                       Text="关掉广告、推荐内容和不常用的打扰。只改注册表，改之前记下原来的设置；有注意事项的没有勾，看清说明再决定。" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                                            <Button Content="全选" Command="{Binding OptAllCommand}" Style="{StaticResource LinkButton}" />
+                                            <Button Content="全不选" Command="{Binding OptNoneCommand}" Style="{StaticResource LinkButton}" Margin="4,0,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,12,10"
+                                            Visibility="{Binding HasOptNotice, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{Binding OptNotice}" FontSize="13" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+                                    </Border>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                        <ItemsControl ItemsSource="{Binding OptRows}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                                      AutomationProperties.Name="{Binding Title}" />
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
+                                                            </StackPanel>
+                                                            <Border Grid.Column="2" Background="{StaticResource NeutralTagBrush}" CornerRadius="4" Padding="8,2" Margin="12,0,0,0"
+                                                                    VerticalAlignment="Center" Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
+                                                                <TextBlock Text="{Binding Tag}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ===== 第 3 步：流氓软件 ===== -->
+                        <Grid Visibility="{Binding IsRogueStep, Converter={StaticResource BoolToVisibility}}">
+
+                            <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding RogueWorking, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="{Binding RogueWorkingTitle}" />
+                                <ProgressBar IsIndeterminate="{Binding RogueWorking, Mode=OneWay}" Margin="0,18,0,0" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding RogueStageText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            </StackPanel>
+
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding RogueIdle, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="检查流氓软件留下的痕迹" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="检查开机启动、后台服务、计划任务和右键菜单。只读取信息，不会改动任何东西。" />
+                                <Button Content="开始检查" Command="{Binding RogueScanCommand}" Style="{StaticResource PrimaryButtonLarge}"
+                                        HorizontalAlignment="Center" Margin="0,22,0,0" />
+                            </StackPanel>
+
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding RogueNone, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="没有发现可以放心处理的项目" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="点“下一步”继续。" />
+                                <TextBlock Style="{StaticResource StateBody}" Visibility="{Binding HasRogueOther, Converter={StaticResource BoolToVisibility}}">
+                                    <Run Text="另有 " /><Run Text="{Binding RogueOtherCount, Mode=OneWay}" /><Run Text=" 项风险较高或只能提示，需要你自己判断。" />
+                                </TextBlock>
+                                <Button Content="到“流氓软件”页查看" Command="{Binding OpenPageCommand}" CommandParameter="5" Style="{StaticResource LinkButton}"
+                                        HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="{Binding HasRogueOther, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding RogueDone, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="处理好了" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding RogueResultText}" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="想撤销的话，到“流氓软件”页右上角的“恢复中心”还原。点“下一步”继续。" />
+                            </StackPanel>
+
+                            <!-- 扫描结果：低风险项目，默认全部勾选 -->
+                            <Border Style="{StaticResource Card}" Padding="0"
+                                    Visibility="{Binding RogueResults, Converter={StaticResource BoolToVisibility}}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Top" Margin="20,16,20,12">
+                                        <TextBlock Text="已经帮你勾好了可以放心处理的项目" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
+                                                   Text="都是低风险项目。处理前会先备份，以后可以在“流氓软件”页的“恢复中心”还原。" />
+                                    </StackPanel>
+                                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,12,10"
+                                            Visibility="{Binding HasRogueOther, Converter={StaticResource BoolToVisibility}}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock FontSize="13" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
+                                                <Run Text="另有 " /><Run Text="{Binding RogueOtherCount, Mode=OneWay}" /><Run Text=" 项风险较高或只能提示，没有勾选，需要你自己判断。" />
+                                            </TextBlock>
+                                            <Button Grid.Column="1" Content="到“流氓软件”页查看" Command="{Binding OpenPageCommand}" CommandParameter="5"
+                                                    Style="{StaticResource LinkButton}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                        <ItemsControl ItemsSource="{Binding LowRows}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11" ToolTip="{Binding ToolTip}">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                                      AutomationProperties.Name="{Binding Title}" />
+                                                            <Image Grid.Column="1" Source="{Binding Icon}" Width="20" Height="20" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis">
+                                                                    <Run Text="{Binding SoftwareText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ImpactText, Mode=OneWay}" />
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ===== 第 4 步：软件拦截 ===== -->
+                        <Grid Visibility="{Binding IsCertStep, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding CertWorking, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="{Binding WorkingText}" />
+                                <ProgressBar IsIndeterminate="{Binding CertWorking, Mode=OneWay}" Margin="0,18,0,0" />
+                            </StackPanel>
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding CertNone, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="不需要再拦截了" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding CertNoneText}" />
+                                <Button Content="到“软件拦截”页查看" Command="{Binding OpenPageCommand}" CommandParameter="4" Style="{StaticResource LinkButton}"
+                                        HorizontalAlignment="Center" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding CertDone, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="拦截好了" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding CertResultText}" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="以后它们的安装程序会被 Windows 拦下。要取消的话，到“软件拦截”页点“取消拦截”。点“下一步”继续。" />
+                            </StackPanel>
+                            <!-- 结果：可以勾选的清单 -->
+                            <Border Style="{StaticResource Card}" Padding="0"
+                                    Visibility="{Binding CertResults, Converter={StaticResource BoolToVisibility}}">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top" Margin="20,16,12,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="已经帮你勾好了以捆绑、弹广告为主的厂商" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
+                                                       Text="拦截后它们的安装和升级程序会被 Windows 拦下，防止被偷偷装上。本机装了它的软件的厂商没有勾；随时可以在“软件拦截”页取消拦截。" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                                            <Button Content="全选" Command="{Binding CertAllCommand}" Style="{StaticResource LinkButton}" />
+                                            <Button Content="全不选" Command="{Binding CertNoneCommand}" Style="{StaticResource LinkButton}" Margin="4,0,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,12,10"
+                                            Visibility="{Binding HasCertNotice, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{Binding CertNotice}" FontSize="13" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
+                                    </Border>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                        <ItemsControl ItemsSource="{Binding CertRows}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                                      AutomationProperties.Name="{Binding Title}" />
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
+                                                            </StackPanel>
+                                                            <Border Grid.Column="2" Background="{StaticResource NeutralTagBrush}" CornerRadius="4" Padding="8,2" Margin="12,0,0,0"
+                                                                    VerticalAlignment="Center" Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
+                                                                <TextBlock Text="{Binding Tag}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ===== 第 5 步：右键菜单 ===== -->
+                        <Grid Visibility="{Binding IsMenuStep, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding MenuWorking, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="{Binding WorkingText}" />
+                                <ProgressBar IsIndeterminate="{Binding MenuWorking, Mode=OneWay}" Margin="0,18,0,0" />
+                            </StackPanel>
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding MenuNone, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="没有需要整理的项目" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="没有找到第三方软件加的右键菜单和“此电脑”图标。点“完成”结束。" />
+                                <Button Content="到“右键菜单”页查看" Command="{Binding OpenPageCommand}" CommandParameter="6" Style="{StaticResource LinkButton}"
+                                        HorizontalAlignment="Center" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                        Visibility="{Binding MenuDone, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="整理好了" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="{Binding MenuResultText}" />
+                                <TextBlock Style="{StaticResource StateBody}" Text="“此电脑”窗口按 F5 刷新就能看到；导航栏里的图标要重启资源管理器或者重新登录后才会消失。想恢复的话，到“右键菜单”页把开关重新打开。点“完成”结束。" />
+                            </StackPanel>
+                            <!-- 结果：可以勾选的清单 -->
+                            <Border Style="{StaticResource Card}" Padding="0"
+                                    Visibility="{Binding MenuResults, Converter={StaticResource BoolToVisibility}}">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top" Margin="20,16,12,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="已经帮你勾好了失效的图标和流氓软件加的图标" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18"
+                                                       Text="只是隐藏，不会卸载软件，也不会动网盘里的文件；隐藏前会先备份。其他右键菜单项没有勾，觉得没用的可以自己勾上。" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                                            <Button Content="全选" Command="{Binding MenuAllCommand}" Style="{StaticResource LinkButton}" />
+                                            <Button Content="全不选" Command="{Binding MenuNoneCommand}" Style="{StaticResource LinkButton}" Margin="4,0,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,12,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock FontSize="13" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20"
+                                                       Text="“新建”“发送到”和系统自带的菜单不在这里，需要的话到“右键菜单”页整理。" />
+                                            <Button Grid.Column="1" Content="到“右键菜单”页" Command="{Binding OpenPageCommand}" CommandParameter="6"
+                                                    Style="{StaticResource LinkButton}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                        <ItemsControl ItemsSource="{Binding MenuRows}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                                      AutomationProperties.Name="{Binding Title}" />
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Detail}" />
+                                                            </StackPanel>
+                                                            <Border Grid.Column="2" Background="{StaticResource NeutralTagBrush}" CornerRadius="4" Padding="8,2" Margin="12,0,0,0"
+                                                                    VerticalAlignment="Center" Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
+                                                                <TextBlock Text="{Binding Tag}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- ===== 完成 ===== -->
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"
+                                      Visibility="{Binding IsFinishStep, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel MaxWidth="560" VerticalAlignment="Center" Margin="0,0,0,12">
+                                <TextBlock Style="{StaticResource StateTitle}" Text="快速优化做完了" />
+                                <Border Style="{StaticResource Card}" Margin="0,20,0,0" Padding="0">
+                                    <ItemsControl ItemsSource="{Binding Summary}" Focusable="False" AlternationCount="100">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,12,20,12">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="104" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Path x:Name="Mark" Width="16" Height="16" Margin="0,0,12,0" VerticalAlignment="Center" StrokeThickness="1.6"
+                                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                              Data="M 3,8 H 13" Stroke="{StaticResource ControlStrongBrush}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Text}" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Border>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsGood}" Value="True">
+                                                        <Setter TargetName="Mark" Property="Data" Value="M 2.5,8.5 L 6,12 L 13.5,4.5" />
+                                                        <Setter TargetName="Mark" Property="Stroke" Value="{StaticResource SuccessBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="0">
+                                                        <Setter TargetName="Row" Property="BorderThickness" Value="0" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+
+                                <TextBlock Text="还可以试试" FontWeight="SemiBold" Margin="2,24,0,8" />
+                                <Border Style="{StaticResource Card}" Padding="0">
+                                    <StackPanel>
+                                        <Grid Margin="20,12,12,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="开机太慢？" />
+                                                <TextBlock Text="看看哪些程序开机就自动启动，不认识的先别关，页面上有建议。" FontSize="12" Margin="0,2,0,0"
+                                                           Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="启动项" Command="{Binding OpenPageCommand}" CommandParameter="2"
+                                                    Style="{StaticResource SecondaryButton}" MinWidth="96" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <Grid Margin="20,12,12,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Margin="-20,-12,-12,0" />
+                                            <StackPanel>
+                                                <TextBlock Text="C 盘还是不够用？" />
+                                                <TextBlock Text="找出占地方最多的文件和文件夹，自己决定删不删。" FontSize="12" Margin="0,2,0,0"
+                                                           Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="空间分析" Command="{Binding OpenPageCommand}" CommandParameter="1"
+                                                    Style="{StaticResource SecondaryButton}" MinWidth="96" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <Grid Margin="20,12,12,12">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.ColumnSpan="2" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Margin="-20,-12,-12,0" />
+                                            <StackPanel>
+                                                <TextBlock Text="装了不用的软件？" />
+                                                <TextBlock Text="卸载后顺便清掉它留下的文件和注册表。" FontSize="12" Margin="0,2,0,0"
+                                                           Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="软件卸载" Command="{Binding OpenPageCommand}" CommandParameter="3"
+                                                    Style="{StaticResource SecondaryButton}" MinWidth="96" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <Button Content="再从头做一遍" Command="{Binding RestartCommand}" Style="{StaticResource LinkButton}"
+                                        HorizontalAlignment="Center" Margin="0,16,0,0" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
 
         <!-- ============ 删除确认（空间分析）：Win11 对话框 ============ -->
         <Grid Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding Space}" Background="#4D000000"

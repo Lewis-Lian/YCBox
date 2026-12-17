@@ -6,11 +6,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using YCBox.App.Infrastructure;
+using YCBox.Core.Optimize;
 using YCBox.Core.ShellIcons;
 
 namespace YCBox.App.ViewModels
 {
-    /// <summary>快速开始顶部的步骤条里的一步（欢迎页上也列出来）。</summary>
+    /// <summary>快速优化对话框顶部步骤条里的一步（首页上也列出来）。</summary>
     public sealed class QuickStepViewModel : ObservableObject
     {
         private bool _isCurrent;
@@ -41,7 +42,7 @@ namespace YCBox.App.ViewModels
         }
     }
 
-    /// <summary>软件拦截 / 右键菜单两步里可以勾选的一行。</summary>
+    /// <summary>系统设置 / 软件拦截 / 右键菜单几步里可以勾选的一行。</summary>
     public sealed class QuickPickViewModel : ObservableObject
     {
         private readonly Action _changed;
@@ -92,19 +93,22 @@ namespace YCBox.App.ViewModels
     }
 
     /// <summary>
-    /// 快速开始：给不熟悉电脑的用户一步一步做完 ① 清理垃圾文件 ② 清除流氓软件 ③ 拦截流氓厂商 ④ 整理右键菜单和此电脑图标。
-    /// 每一步都只默认勾选没有风险的项目，动手前照样弹出确认；每一步都可以跳过。
+    /// 快速优化：在首页点“开始快速优化”弹出对话框，一步一步做完 ① 清理垃圾文件 ② 推荐的系统设置 ③ 清除流氓软件
+    /// ④ 拦截流氓厂商 ⑤ 整理右键菜单和此电脑图标。
+    /// 每一步都只默认勾选没有风险的项目，动手前照样弹出确认；每一步都可以跳过，中途关掉对话框下次接着做。
     /// 扫描和处理直接用对应页面的逻辑，结果两边是同一份。
     /// </summary>
     public sealed class QuickStartViewModel : ObservableObject
     {
+        /// <summary>还没开始（对话框没打开过，或者上次做完了）。</summary>
         public const int WelcomeStep = 0;
         public const int JunkStep = 1;
-        public const int RogueStep = 2;
-        public const int CertStep = 3;
-        public const int MenuStep = 4;
-        public const int FinishStep = 5;
-        private const int ActionSteps = 4;
+        public const int OptimizeStep = 2;
+        public const int RogueStep = 3;
+        public const int CertStep = 4;
+        public const int MenuStep = 5;
+        public const int FinishStep = 6;
+        private const int ActionSteps = 5;
 
         private readonly MainViewModel _main;
         private int _step;
@@ -113,7 +117,10 @@ namespace YCBox.App.ViewModels
         private bool _rogueScanned;
         private bool _certLoaded;
         private bool _menuLoaded;
+        private bool _optLoaded;
+        private bool _isOpen;
         private string _junkResult;
+        private string _optResult;
         private string _rogueResult;
         private string _certResult;
         private string _menuResult;
@@ -125,13 +132,19 @@ namespace YCBox.App.ViewModels
             Steps = new[]
             {
                 new QuickStepViewModel(1, "清理垃圾", "扫描缓存、日志和临时文件，释放 C 盘空间。"),
-                new QuickStepViewModel(2, "流氓软件", "检查可疑的启动项、计划任务和右键菜单，处理前先备份。"),
-                new QuickStepViewModel(3, "软件拦截", "拦截指定厂商的捆绑软件，随时可以取消拦截。"),
-                new QuickStepViewModel(4, "右键菜单", "隐藏失效的右键菜单项和“此电脑”中的多余图标，隐藏前先备份。"),
-                new QuickStepViewModel(5, "完成", null),
+                new QuickStepViewModel(2, "系统设置", "关掉广告、推荐内容等打扰人的设置，改前记下原值，可以还原。"),
+                new QuickStepViewModel(3, "流氓软件", "检查可疑的启动项、计划任务和右键菜单，处理前先备份。"),
+                new QuickStepViewModel(4, "软件拦截", "拦截指定厂商的捆绑软件，随时可以取消拦截。"),
+                new QuickStepViewModel(5, "右键菜单", "隐藏失效的右键菜单项和“此电脑”中的多余图标，隐藏前先备份。"),
+                new QuickStepViewModel(6, "完成", null),
             };
 
-            StartCommand = new RelayCommand(_ => GoTo(JunkStep), _ => !IsBusy);
+            StartCommand = new RelayCommand(_ => Open(), _ => !IsBusy);
+            CloseCommand = new RelayCommand(_ => IsOpen = false, _ => !IsBusy);
+            OptLoadCommand = new AsyncCommand(LoadOptAsync, () => !IsBusy);
+            OptApplyCommand = new AsyncCommand(ApplyOptAsync, () => !IsBusy && OptSelectedCount > 0);
+            OptAllCommand = new RelayCommand(_ => SetAll(OptRows, true), _ => !IsBusy && OptRows.Count > 0);
+            OptNoneCommand = new RelayCommand(_ => SetAll(OptRows, false), _ => !IsBusy && OptRows.Count > 0);
             NextCommand = new RelayCommand(_ => GoTo(_step + 1), _ => !IsBusy && _step > WelcomeStep && _step < FinishStep);
             RestartCommand = new RelayCommand(_ => Restart(), _ => !IsBusy);
             JunkScanCommand = new AsyncCommand(() => _main.ScanForQuickStartAsync(), () => !IsBusy);
@@ -146,10 +159,19 @@ namespace YCBox.App.ViewModels
             CertNoneCommand = new RelayCommand(_ => SetAll(CertRows, false), _ => !IsBusy && CertRows.Count > 0);
             MenuAllCommand = new RelayCommand(_ => SetAll(MenuRows, true), _ => !IsBusy && MenuRows.Count > 0);
             MenuNoneCommand = new RelayCommand(_ => SetAll(MenuRows, false), _ => !IsBusy && MenuRows.Count > 0);
-            OpenPageCommand = new RelayCommand(p => _main.OpenPage(int.Parse((string)p)), _ => !IsBusy);
+            OpenPageCommand = new RelayCommand(p =>
+            {
+                IsOpen = false;
+                _main.OpenPage(int.Parse((string)p));
+            }, _ => !IsBusy);
 
             _main.PropertyChanged += Main_PropertyChanged;
             Rogue.PropertyChanged += Rogue_PropertyChanged;
+            _main.Optimize.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(OptimizeViewModel.IsBusy))
+                    RaiseOpt();
+            };
             UpdateSteps();
         }
 
@@ -158,10 +180,16 @@ namespace YCBox.App.ViewModels
 
         public IReadOnlyList<QuickStepViewModel> Steps { get; }
 
-        /// <summary>欢迎页列出的几步（不含“完成”）。</summary>
+        /// <summary>首页列出的几步（不含“完成”）。</summary>
         public IEnumerable<QuickStepViewModel> WelcomeSteps => Steps.Take(ActionSteps);
 
+        /// <summary>首页的“开始快速优化”：没做过或上次做完了从第 1 步开始，做到一半关掉的接着做。</summary>
         public ICommand StartCommand { get; }
+        public ICommand CloseCommand { get; }
+        public ICommand OptLoadCommand { get; }
+        public ICommand OptApplyCommand { get; }
+        public ICommand OptAllCommand { get; }
+        public ICommand OptNoneCommand { get; }
         public ICommand NextCommand { get; }
         public ICommand RestartCommand { get; }
         public ICommand JunkScanCommand { get; }
@@ -177,21 +205,69 @@ namespace YCBox.App.ViewModels
         public ICommand MenuAllCommand { get; }
         public ICommand MenuNoneCommand { get; }
 
-        /// <summary>参数是 AppSettings.StartPage 的页面编号（字符串）：0 垃圾清理、1 空间分析、2 启动项、3 软件卸载、4 软件拦截、5 流氓软件、6 右键菜单。</summary>
+        /// <summary>关掉对话框再打开某一页。参数是 AppSettings.StartPage 的页面编号（字符串）：0 垃圾清理、1 空间分析、2 启动项、3 软件卸载、4 软件拦截、5 流氓软件、6 右键菜单、10 系统优化。</summary>
         public ICommand OpenPageCommand { get; }
 
-        public bool IsBusy => _main.IsBusy || Rogue.IsBusy || _working;
+        public bool IsBusy => _main.IsBusy || Rogue.IsBusy || _main.Optimize.IsBusy || _working;
+
+        /// <summary>快速优化对话框开着。</summary>
+        public bool IsOpen
+        {
+            get => _isOpen;
+            set
+            {
+                if (SetProperty(ref _isOpen, value))
+                    OnPropertyChanged(nameof(StartText));
+            }
+        }
+
+        /// <summary>首页按钮上的字。</summary>
+        public string StartText => _step > WelcomeStep && _step < FinishStep ? "继续快速优化" : "开始快速优化";
+
+        /// <summary>首页上的说明：做到一半时提示到了第几步，做完了显示上次的结果。</summary>
+        public string HomeStatus
+        {
+            get
+            {
+                if (_step > WelcomeStep && _step < FinishStep)
+                    return "上次做到第 " + _step + " 步“" + Steps[_step - 1].Title + "”，点按钮接着做。";
+                if (_step == FinishStep)
+                {
+                    var done = new[] { _junkResult, _optResult, _rogueResult, _certResult, _menuResult }.Where(r => r != null).ToList();
+                    return done.Count == 0 ? "上次快速优化没有需要处理的项目。" : "上次快速优化：" + string.Join("；", done.Take(3)) + "。";
+                }
+                return null;
+            }
+        }
+
+        public bool HasHomeStatus => HomeStatus != null;
+
+        private void Open()
+        {
+            if (_step == WelcomeStep || _step == FinishStep)
+            {
+                Restart();
+                IsOpen = true;
+                GoTo(JunkStep);
+            }
+            else
+                IsOpen = true;
+        }
 
         // ---- 第几步 ----
 
         public bool IsWelcome => _step == WelcomeStep;
         public bool IsJunkStep => _step == JunkStep;
+        public bool IsOptimizeStep => _step == OptimizeStep;
         public bool IsRogueStep => _step == RogueStep;
         public bool IsCertStep => _step == CertStep;
         public bool IsMenuStep => _step == MenuStep;
         public bool IsFinishStep => _step == FinishStep;
         public bool ShowStepBar => _step != WelcomeStep;
         public bool ShowFooter => _step > WelcomeStep && _step < FinishStep;
+
+        /// <summary>完成页底部只有一个“完成”按钮（关掉对话框）。</summary>
+        public bool ShowFinishFooter => _step == FinishStep;
 
         public string StepHint => ShowFooter ? "第 " + _step + " 步，共 " + ActionSteps + " 步" : null;
 
@@ -203,6 +279,7 @@ namespace YCBox.App.ViewModels
                 switch (_step)
                 {
                     case JunkStep: return JunkFinished;
+                    case OptimizeStep: return OptFinished;
                     case RogueStep: return RogueFinished;
                     case CertStep: return CertFinished;
                     case MenuStep: return MenuFinished;
@@ -216,6 +293,7 @@ namespace YCBox.App.ViewModels
         public bool ShowNext => ShowFooter && StepFinished;
         public string NextText => _step == MenuStep ? "完成" : "下一步";
         public bool ShowJunkAction => _step == JunkStep && JunkResults;
+        public bool ShowOptAction => _step == OptimizeStep && OptResults;
         public bool ShowRogueAction => _step == RogueStep && RogueResults;
         public bool ShowCertAction => _step == CertStep && CertResults;
         public bool ShowMenuAction => _step == MenuStep && MenuResults;
@@ -235,6 +313,8 @@ namespace YCBox.App.ViewModels
             // 进到哪一步就自动开始检查：检查只读取信息，不会改动任何东西
             if (step == JunkStep && !_main.IsBusy)
                 JunkScanCommand.Execute(null);
+            else if (step == OptimizeStep)
+                OptLoadCommand.Execute(null);
             else if (step == RogueStep && !Rogue.IsBusy)
                 RogueScanCommand.Execute(null);
             else if (step == CertStep)
@@ -245,8 +325,9 @@ namespace YCBox.App.ViewModels
 
         private void Restart()
         {
-            _junkResult = _rogueResult = _certResult = _menuResult = null;
-            _rogueScanned = _certLoaded = _menuLoaded = false;
+            _junkResult = _optResult = _rogueResult = _certResult = _menuResult = null;
+            _rogueScanned = _certLoaded = _menuLoaded = _optLoaded = false;
+            OptRows.Clear();
             LowRows.Clear();
             CertRows.Clear();
             MenuRows.Clear();
@@ -301,7 +382,74 @@ namespace YCBox.App.ViewModels
             RaiseAll();
         }
 
-        // ---- 第 2 步：流氓软件 ----
+        // ---- 第 2 步：系统设置 ----
+
+        /// <summary>还没优化的推荐项：没有注意事项的默认勾选，有注意事项的列出来不勾。</summary>
+        public ObservableCollection<QuickPickViewModel> OptRows { get; } = new ObservableCollection<QuickPickViewModel>();
+
+        public bool OptWorking => _step == OptimizeStep && (_working || _main.Optimize.IsBusy);
+        public bool OptResults => _optLoaded && !OptWorking && _optResult == null && OptRows.Count > 0;
+        public bool OptNone => _optLoaded && !OptWorking && _optResult == null && OptRows.Count == 0;
+        public bool OptDone => _optResult != null && !OptWorking;
+        private bool OptFinished => OptNone || OptDone;
+
+        public int OptSelectedCount => OptRows.Count(r => r.IsChecked);
+        public string OptActionText => "优化 " + OptSelectedCount + " 项";
+        public string OptResultText => _optResult;
+        public string OptNotice => _main.Optimize.NoticeText;
+        public bool HasOptNotice => _step == OptimizeStep && !string.IsNullOrEmpty(OptNotice);
+
+        /// <summary>改完后要重启资源管理器、注销或重启才生效的提示。</summary>
+        public string OptEffectText { get; private set; }
+        public bool HasOptEffect => OptDone && OptEffectText != null;
+
+        private async Task LoadOptAsync()
+        {
+            _optResult = null;
+            SetWorking(true, "正在读取系统设置…");
+            try
+            {
+                await _main.Optimize.LoadForQuickStartAsync();
+                FillOptRows();
+            }
+            finally
+            {
+                SetWorking(false);
+            }
+        }
+
+        private void FillOptRows()
+        {
+            OptRows.Clear();
+            foreach (var row in _main.Optimize.QuickStartRows().OrderBy(r => r.HasNote))
+            {
+                var detail = row.HasNote ? "注意：" + row.Note : row.Description;
+                OptRows.Add(new QuickPickViewModel(row, row.Title, detail, row.HasNote ? "看清说明再改" : row.EffectText == null ? null : EffectTag(row.Item.Effect),
+                    !row.HasNote, RaiseOpt));
+            }
+            _optLoaded = true;
+            RaiseOpt();
+        }
+
+        private static string EffectTag(OptimizeEffect effect) =>
+            effect == OptimizeEffect.Explorer ? "重启资源管理器生效" : effect == OptimizeEffect.SignOut ? "重新登录生效" : effect == OptimizeEffect.Reboot ? "重启电脑生效" : null;
+
+        private async Task ApplyOptAsync()
+        {
+            var rows = OptRows.Where(r => r.IsChecked).Select(r => (OptimizeItemViewModel)r.Source).ToList();
+            var result = await _main.Optimize.ApplyForQuickStartAsync(rows);
+            if (result == null)
+                return;
+            var (done, failed, effect) = result.Value;
+            _optResult = "优化了 " + done + " 项设置" + (failed > 0 ? "，" + failed + " 项没有改成功" : "");
+            OptEffectText = effect == OptimizeEffect.Explorer ? "有几项要重启资源管理器才生效：到“系统优化”页点“重启资源管理器”，或者下次开机自动生效。"
+                : effect == OptimizeEffect.SignOut ? "有几项要注销重新登录后才生效。"
+                : effect == OptimizeEffect.Reboot ? "有几项要重启电脑后才生效。"
+                : null;
+            FillOptRows();
+        }
+
+        // ---- 第 3 步：流氓软件 ----
 
         /// <summary>扫描结果里可以放心处理的低风险项目（默认全部勾选）。</summary>
         public ObservableCollection<FindingRowViewModel> LowRows { get; } = new ObservableCollection<FindingRowViewModel>();
@@ -349,7 +497,7 @@ namespace YCBox.App.ViewModels
             RaiseRogue();
         }
 
-        // ---- 第 3 步：软件拦截 ----
+        // ---- 第 4 步：软件拦截 ----
 
         /// <summary>还没拦截的厂商：以捆绑、弹广告为主、本机又没装的默认勾选，其余列出来不勾。</summary>
         public ObservableCollection<QuickPickViewModel> CertRows { get; } = new ObservableCollection<QuickPickViewModel>();
@@ -425,7 +573,7 @@ namespace YCBox.App.ViewModels
             FillCertRows();
         }
 
-        // ---- 第 4 步：右键菜单 ----
+        // ---- 第 5 步：右键菜单 ----
 
         /// <summary>还显示着的“此电脑”/导航栏图标和第三方右键菜单：失效的、流氓厂商的图标默认勾选。</summary>
         public ObservableCollection<QuickPickViewModel> MenuRows { get; } = new ObservableCollection<QuickPickViewModel>();
@@ -497,6 +645,7 @@ namespace YCBox.App.ViewModels
         public IReadOnlyList<QuickSummaryViewModel> Summary => new[]
         {
             new QuickSummaryViewModel("清理垃圾文件", _junkResult ?? (JunkEmpty ? "没有发现需要清理的垃圾文件" : "跳过了"), _junkResult != null || JunkEmpty),
+            new QuickSummaryViewModel("系统设置", _optResult ?? (OptNone ? "推荐的设置都已经优化好了" : "跳过了"), _optResult != null || OptNone),
             new QuickSummaryViewModel("清除流氓软件", _rogueResult ?? (RogueNone ? "没有发现可以放心处理的项目" : "跳过了"), _rogueResult != null || RogueNone),
             new QuickSummaryViewModel("软件拦截", _certResult ?? (CertNone ? "名单里的厂商都已经拦截了" : "跳过了"), _certResult != null || CertNone),
             new QuickSummaryViewModel("右键菜单", _menuResult ?? (MenuNone ? "没有需要整理的项目" : "跳过了"), _menuResult != null || MenuNone),
@@ -561,6 +710,23 @@ namespace YCBox.App.ViewModels
             RaiseFooter();
         }
 
+        private void RaiseOpt()
+        {
+            OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(OptWorking));
+            OnPropertyChanged(nameof(OptResults));
+            OnPropertyChanged(nameof(OptNone));
+            OnPropertyChanged(nameof(OptDone));
+            OnPropertyChanged(nameof(OptSelectedCount));
+            OnPropertyChanged(nameof(OptActionText));
+            OnPropertyChanged(nameof(OptResultText));
+            OnPropertyChanged(nameof(OptNotice));
+            OnPropertyChanged(nameof(HasOptNotice));
+            OnPropertyChanged(nameof(OptEffectText));
+            OnPropertyChanged(nameof(HasOptEffect));
+            RaiseFooter();
+        }
+
         private void RaiseCert()
         {
             OnPropertyChanged(nameof(CertWorking));
@@ -594,10 +760,14 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(ShowNext));
             OnPropertyChanged(nameof(NextText));
             OnPropertyChanged(nameof(ShowJunkAction));
+            OnPropertyChanged(nameof(ShowOptAction));
             OnPropertyChanged(nameof(ShowRogueAction));
             OnPropertyChanged(nameof(ShowCertAction));
             OnPropertyChanged(nameof(ShowMenuAction));
             OnPropertyChanged(nameof(Summary));
+            OnPropertyChanged(nameof(StartText));
+            OnPropertyChanged(nameof(HomeStatus));
+            OnPropertyChanged(nameof(HasHomeStatus));
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -605,14 +775,17 @@ namespace YCBox.App.ViewModels
         {
             OnPropertyChanged(nameof(IsWelcome));
             OnPropertyChanged(nameof(IsJunkStep));
+            OnPropertyChanged(nameof(IsOptimizeStep));
             OnPropertyChanged(nameof(IsRogueStep));
             OnPropertyChanged(nameof(IsCertStep));
             OnPropertyChanged(nameof(IsMenuStep));
             OnPropertyChanged(nameof(IsFinishStep));
             OnPropertyChanged(nameof(ShowStepBar));
             OnPropertyChanged(nameof(ShowFooter));
+            OnPropertyChanged(nameof(ShowFinishFooter));
             OnPropertyChanged(nameof(StepHint));
             RaiseJunk();
+            RaiseOpt();
             RaiseRogue();
             RaiseCert();
             RaiseMenu();
@@ -620,11 +793,22 @@ namespace YCBox.App.ViewModels
 
         // ---- 截图模式 ----
 
-        /// <summary>直接摆到某一步（示例数据由调用方先放进对应页面）。</summary>
+        /// <summary>直接摆到某一步（示例数据由调用方先放进对应页面）；不是“还没开始”就打开对话框。</summary>
         internal void ShowPreview(int step, bool rogueScanned = false, bool certLoaded = false, bool menuLoaded = false,
-            string junkResult = null, string rogueResult = null, string certResult = null, string menuResult = null)
+            string junkResult = null, string rogueResult = null, string certResult = null, string menuResult = null,
+            bool optLoaded = false, string optResult = null, bool open = true)
         {
             _step = step;
+            IsOpen = open && step != WelcomeStep;
+            _optResult = optResult;
+            OptEffectText = optResult == null ? null : "有几项要重启资源管理器才生效：到“系统优化”页点“重启资源管理器”，或者下次开机自动生效。";
+            if (optLoaded)
+                FillOptRows();
+            else
+            {
+                OptRows.Clear();
+                _optLoaded = false;
+            }
             _rogueScanned = rogueScanned;
             _junkResult = junkResult;
             _rogueResult = rogueResult;

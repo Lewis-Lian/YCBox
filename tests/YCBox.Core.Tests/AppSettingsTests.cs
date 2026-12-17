@@ -14,7 +14,7 @@ namespace YCBox.Core.Tests
             {
                 var path = Path.Combine(temp.Path, "settings.json");
                 var missing = AppSettings.Load(path);
-                Assert.Equal(AppSettings.QuickStartPage, missing.StartPage);
+                Assert.Equal(AppSettings.HomePage, missing.StartPage);
                 Assert.True(missing.RememberWindow);
                 Assert.True(missing.AutoCheckUpdate);
                 Assert.False(missing.AutoUpdateRules);
@@ -59,7 +59,7 @@ namespace YCBox.Core.Tests
                 var path = Path.Combine(temp.Path, "settings.json");
                 File.WriteAllText(path, "{\"StartPage\": 42, \"WindowLeft\": 1, \"WindowTop\": 2, \"WindowWidth\": -5, \"WindowHeight\": 300}");
                 var loaded = AppSettings.Load(path);
-                Assert.Equal(AppSettings.QuickStartPage, loaded.StartPage);
+                Assert.Equal(AppSettings.HomePage, loaded.StartPage);
                 Assert.Null(loaded.WindowWidth);
                 Assert.Null(loaded.WindowLeft);
             }

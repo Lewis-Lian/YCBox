@@ -99,11 +99,16 @@ namespace YCBox.App.Capture
             await Shot("done-advanced", 1100, 720, () => vm.ShowPreview(true, Phase.Done, rest, total, free + (long)(5.1 * GB), free, (long)(5.1 * GB),
                 "已释放 5.1 GB。正在使用的文件已自动跳过，关闭相关软件后可以再扫一次。", null, false));
 
-            // ---- 快速开始 ----
+            // ---- 首页 + 快速优化对话框 ----
             var quick = vm.QuickStart;
             vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false);
-            await Shot("quickstart", 1100, 720, () => { vm.IsQuickStartTab = true; quick.ShowPreview(QuickStartViewModel.WelcomeStep); });
-            await Shot("quickstart-min", 860, 540, () => { });
+            await Shot("home", 1100, 720, () =>
+            {
+                vm.Home.ShowPreview(SampleSpecs());
+                vm.IsHomeTab = true;
+                quick.ShowPreview(QuickStartViewModel.WelcomeStep);
+            });
+            await Shot("home-min", 860, 540, () => { });
             await Shot("quickstart-junk", 1100, 720, () => quick.ShowPreview(QuickStartViewModel.JunkStep));
             await Shot("quickstart-junk-min", 860, 540, () => { });
             await Shot("quickstart-junk-done", 1100, 720, () =>
@@ -122,8 +127,13 @@ namespace YCBox.App.Capture
             await Shot("quickstart-rogue-min", 860, 540, () => { });
             await Shot("quickstart-finish", 1100, 720, () => quick.ShowPreview(QuickStartViewModel.FinishStep, rogueScanned: true,
                 junkResult: "释放了 5.10 GB 空间", rogueResult: "已处理 3 项。已自动重新扫描，可在恢复中心还原。",
-                certResult: "拦截了 12 个厂商"));
+                certResult: "拦截了 12 个厂商", optResult: "优化了 9 项设置"));
             await Shot("quickstart-finish-min", 860, 540, () => { });
+            // 关掉对话框后首页显示上次的结果
+            await Shot("home-done", 1100, 720, () => quick.ShowPreview(QuickStartViewModel.FinishStep, rogueScanned: true,
+                junkResult: "释放了 5.10 GB 空间", rogueResult: "已处理 3 项", certResult: "拦截了 12 个厂商", optResult: "优化了 9 项设置", open: false));
+            // 做到一半关掉：按钮变成“继续快速优化”
+            await Shot("home-paused", 1100, 720, () => quick.ShowPreview(QuickStartViewModel.RogueStep, open: false, junkResult: "释放了 5.10 GB 空间"));
             quick.ShowPreview(QuickStartViewModel.WelcomeStep);
             vm.Rogue.ShowPreview(RoguePhase.Idle, null, "扫描只读取注册表、服务和计划任务，不会改动任何东西。");
 
@@ -164,6 +174,17 @@ namespace YCBox.App.Capture
                 optimize.InfoText = "推荐的项都已经优化好了。";
             });
             optimize.InfoText = null;
+
+            // 快速优化第 2 步：系统设置（用上面的假注册表）
+            await Shot("quickstart-optimize", 1100, 720, () =>
+            {
+                vm.IsHomeTab = true;
+                quick.ShowPreview(QuickStartViewModel.OptimizeStep, optLoaded: true, junkResult: "释放了 5.10 GB 空间");
+            });
+            await Shot("quickstart-optimize-min", 860, 540, () => { });
+            await Shot("quickstart-optimize-done", 1100, 720, () =>
+                quick.ShowPreview(QuickStartViewModel.OptimizeStep, junkResult: "释放了 5.10 GB 空间", optResult: "优化了 9 项设置"));
+            quick.ShowPreview(QuickStartViewModel.WelcomeStep);
             try
             {
                 File.Delete(backupFile);
@@ -359,11 +380,11 @@ namespace YCBox.App.Capture
             await Shot("contextmenu-shell", 1100, 720, () => menus.ShowPreview(MenuSection.Shell, SampleShellIcons(), "已隐藏 9 个 Windows 自带的图标（不能处理）。"));
             await Shot("contextmenu-shell-min", 860, 540, () => { });
 
-            // 快速开始第 3、4 步（用上面软件拦截和右键菜单的示例数据）
+            // 快速优化第 4、5 步（用上面软件拦截和右键菜单的示例数据）
             await Shot("quickstart-cert", 1100, 720, () =>
             {
                 certBlock.ShowPreview(vendors, matches, null, loading: false);
-                vm.IsQuickStartTab = true;
+                vm.IsHomeTab = true;
                 quick.ShowPreview(QuickStartViewModel.CertStep, certLoaded: true);
             });
             await Shot("quickstart-cert-min", 860, 540, () => { });
@@ -465,7 +486,20 @@ namespace YCBox.App.Capture
             };
         }
 
-        /// <summary>快速开始第 2 步：3 项低风险（默认勾选），另有中、高风险和只能提示的各一项。</summary>
+        /// <summary>首页的示例配置（截图里不出现跑截图那台机器的配置）。</summary>
+        private static List<YCBox.Core.Machine.MachineSpec> SampleSpecs() => new List<YCBox.Core.Machine.MachineSpec>
+        {
+            new YCBox.Core.Machine.MachineSpec("电脑型号", "Lenovo ThinkBook 14 G4+ IAP"),
+            new YCBox.Core.Machine.MachineSpec("操作系统", "Windows 11 专业版", "23H2 · 64 位 · 版本号 22631.4602"),
+            new YCBox.Core.Machine.MachineSpec("处理器", "12th Gen Intel Core i5-12500H", "12 核 16 线程"),
+            new YCBox.Core.Machine.MachineSpec("主板", "Lenovo LNVNB161216", "BIOS J6CN50WW（2024-03-18）"),
+            new YCBox.Core.Machine.MachineSpec("内存", "16 GB LPDDR5 4800 MHz", "2 × 8 GB · 三星"),
+            new YCBox.Core.Machine.MachineSpec("显卡", "Intel Iris Xe Graphics（2 GB）\nNVIDIA GeForce RTX 2050（4 GB）"),
+            new YCBox.Core.Machine.MachineSpec("硬盘", "WDC PC SN740 SDDPNQD-512G（512 GB · NVMe 固态）"),
+            new YCBox.Core.Machine.MachineSpec("显示器", "LEN 14 inch", "2880 × 1800 · 90 Hz"),
+        };
+
+        /// <summary>快速优化第 3 步：3 项低风险（默认勾选），另有中、高风险和只能提示的各一项。</summary>
         private static List<RogueCleanerV2.Finding> QuickStartFindings()
         {
             RogueCleanerV2.Finding F(string category, string risk, string vendor, string title, string impact, string action) => new RogueCleanerV2.Finding

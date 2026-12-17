@@ -79,12 +79,13 @@ namespace YCBox.App.ViewModels
             RogueRulesViewModel.Shared.IsPageBusy = () => Rogue.IsBusy || ContextMenu.IsBusy;
             Settings = new SettingsViewModel(this);
             QuickStart = new QuickStartViewModel(this);
+            Home = new HomeViewModel(QuickStart);
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 快速开始，9 = 常用工具，10 = 打印修复，11 = 系统优化。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 首页，9 = 常用工具，10 = 打印修复，11 = 系统优化。</summary>
         private int _tab;
 
-        private const int QuickStartTab = 8;
+        private const int HomeTab = 8;
         private const int ToolsTab = 9;
         private const int PrinterTab = 10;
         private const int OptimizeTab = 11;
@@ -98,8 +99,11 @@ namespace YCBox.App.ViewModels
         /// <summary>常用工具页：按需下载第三方工具、共享打印修复。</summary>
         public ToolsViewModel Tools { get; } = new ToolsViewModel();
 
-        /// <summary>快速开始：一步一步带新手做完垃圾清理和流氓软件清理。</summary>
+        /// <summary>快速优化：首页点按钮弹出的分步对话框，一步一步带新手做完清理和优化。</summary>
         public QuickStartViewModel QuickStart { get; }
+
+        /// <summary>首页：快速优化入口和电脑配置。</summary>
+        public HomeViewModel Home { get; }
 
         /// <summary>空间分析页。</summary>
         public SpaceViewModel Space { get; } = new SpaceViewModel();
@@ -138,7 +142,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsRogueTab));
             OnPropertyChanged(nameof(IsContextMenuTab));
             OnPropertyChanged(nameof(IsSettingsTab));
-            OnPropertyChanged(nameof(IsQuickStartTab));
+            OnPropertyChanged(nameof(IsHomeTab));
             OnPropertyChanged(nameof(IsToolsTab));
             OnPropertyChanged(nameof(IsPrinterTab));
             OnPropertyChanged(nameof(IsOptimizeTab));
@@ -146,6 +150,8 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
             OnPropertyChanged(nameof(BarReclaim));
+            if (tab == HomeTab)
+                Home.OnShown();
             if (tab == ToolsTab)
                 Tools.OnShown();
             if (tab == PrinterTab)
@@ -213,10 +219,10 @@ namespace YCBox.App.ViewModels
             set { if (value) SetTab(7); }
         }
 
-        public bool IsQuickStartTab
+        public bool IsHomeTab
         {
-            get => _tab == QuickStartTab;
-            set { if (value) SetTab(QuickStartTab); }
+            get => _tab == HomeTab;
+            set { if (value) SetTab(HomeTab); }
         }
 
         public bool IsToolsTab
@@ -237,11 +243,11 @@ namespace YCBox.App.ViewModels
             set { if (value) SetTab(OptimizeTab); }
         }
 
-        /// <summary>打开某一页（启动页设置、快速开始里的链接用）：0 垃圾清理 … 6 右键菜单，7 快速开始，8 常用工具，9 打印修复，10 系统优化。</summary>
+        /// <summary>打开某一页（启动页设置、快速优化里的链接用）：0 垃圾清理 … 6 右键菜单，7 首页，8 常用工具，9 打印修复，10 系统优化。</summary>
         internal void OpenPage(int page)
         {
-            if (page == Core.AppSettings.QuickStartPage)
-                SetTab(QuickStartTab);
+            if (page == Core.AppSettings.HomePage)
+                SetTab(HomeTab);
             else if (page == Core.AppSettings.ToolsPage)
                 SetTab(ToolsTab);
             else if (page == Core.AppSettings.PrinterPage)

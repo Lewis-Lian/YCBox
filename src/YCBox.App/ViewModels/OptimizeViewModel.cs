@@ -564,13 +564,38 @@ namespace YCBox.App.ViewModels
             var rows = Items.Where(i => i.IsChecked && i.CanApply).ToList();
             if (rows.Count == 0)
                 return;
-            var notes = rows.Where(r => r.HasNote).ToList();
-            var message = "优化选中的 " + rows.Count + " 项？\n\n改之前会记下原来的设置，以后可以随时还原。";
-            if (notes.Count > 0)
-                message += "\n\n请留意：\n" + string.Join("\n", notes.Select(r => "· " + r.Title + "：" + r.Note));
-            if (MessageBox.Show(message, "系统优化", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes)
+            if (!ConfirmApply(rows))
                 return;
             await RunAsync(rows, true);
+        }
+
+        private static bool ConfirmApply(IList<OptimizeItemViewModel> rows)
+        {
+            var notes = rows.Where(r => r.HasNote).ToList();
+            var message = "优化选中的 " + rows.Count + " 项？\n\n改之前会记下原来的设置，以后可以随时到“系统优化”页还原。";
+            if (notes.Count > 0)
+                message += "\n\n请留意：\n" + string.Join("\n", notes.Select(r => "· " + r.Title + "：" + r.Note));
+            return MessageBox.Show(message, "系统优化", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) == MessageBoxResult.Yes;
+        }
+
+        // ---- 快速优化（首页弹出的分步对话框）用 ----
+
+        /// <summary>重新读一遍状态（正在改的时候不读）。</summary>
+        internal Task LoadForQuickStartAsync() => _isBusy ? Task.CompletedTask : LoadAsync();
+
+        /// <summary>还没优化好的基础推荐项。</summary>
+        internal IEnumerable<OptimizeItemViewModel> QuickStartRows() =>
+            Items.Where(i => i.Item.Level == OptimizeLevel.Basic && i.Recommended && i.CanApply);
+
+        /// <summary>确认后应用；取消返回 null。结果是改好的项数、没改好的项数、最费事的生效方式。</summary>
+        internal async Task<(int Done, int Failed, OptimizeEffect Effect)?> ApplyForQuickStartAsync(IList<OptimizeItemViewModel> rows)
+        {
+            if (_isBusy || rows.Count == 0 || !ConfirmApply(rows))
+                return null;
+            await RunAsync(rows, true);
+            var done = rows.Where(r => r.IsOptimized).ToList();
+            var effect = done.Select(r => r.Item.Effect).DefaultIfEmpty(OptimizeEffect.Immediate).Max();
+            return (done.Count, rows.Count - done.Count, effect);
         }
 
         private async Task RestoreCheckedAsync()
