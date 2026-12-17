@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    流氓软件克星（RogueCleaner v2，MIT，作者 aakk007）的源码，原样编成库供 YCBox 调用。
+    src/ 下的文件不做修改；它自带的 WinForms 窗体也一起编译（YCBox 不显示它们，只用扫描、清理、恢复和右键菜单服务）。
+    上游信息见 UPSTREAM.md。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>RogueCleaner.Core</AssemblyName>
+    <RootNamespace>RogueCleanerV2</RootNamespace>
+    <!-- 源码里自带 AssemblyTitle / AssemblyVersion 等特性 -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- 上游代码的警告不在这里处理 -->
+    <WarningLevel>0</WarningLevel>
+    <NoWarn>$(NoWarn);CS0162;CS0168;CS0169;CS0219;CS0414;CS0649;CS0618;CS1998;CS4014</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\*.cs" />
+    <!-- 和上游 Build-Exe.ps1 的 /resource 参数一致 -->
+    <EmbeddedResource Include="assets\52pojie-favicon.ico" LogicalName="RogueCleanerV2.Assets.52PojieFavicon" />
+    <EmbeddedResource Include="assets\github-favicon.ico" LogicalName="RogueCleanerV2.Assets.GitHubFavicon" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.ServiceProcess" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 上游类型都是 internal，YCBox 的界面和测试要直接用 -->
+    <InternalsVisibleTo Include="YCBox" />
+    <InternalsVisibleTo Include="YCBox.Core.Tests" />
+  </ItemGroup>
+
+</Project>
