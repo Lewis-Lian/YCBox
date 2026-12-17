@@ -2241,7 +2241,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding CheckedText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="依次运行每个软件自己的卸载程序，全部结束后一起扫描残留。" FontSize="12" Margin="0,2,0,0"
+                        <TextBlock Text="{Binding CheckedHintText}" FontSize="12" Margin="0,2,0,0"
                                    Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">

@@ -478,11 +478,17 @@ namespace YCBox.App.ViewModels
 
         public string UninstallCheckedText => "卸载选中的 " + CheckedCount + " 个";
 
+        /// <summary>底栏第二行：按选中的是普通软件还是 Windows 应用说明会发生什么。</summary>
+        public string CheckedHintText => Apps.Where(a => a.IsChecked).All(a => a.App.IsStoreApp)
+            ? "Windows 自带的应用直接卸载，不会弹窗口，只对当前用户。"
+            : "依次运行每个软件自己的卸载程序，全部结束后一起扫描残留。";
+
         internal void OnCheckChanged()
         {
             OnPropertyChanged(nameof(CheckedCount));
             OnPropertyChanged(nameof(CheckedText));
             OnPropertyChanged(nameof(UninstallCheckedText));
+            OnPropertyChanged(nameof(CheckedHintText));
             OnPropertyChanged(nameof(ShowCheckBar));
             CommandManager.InvalidateRequerySuggested();
         }
