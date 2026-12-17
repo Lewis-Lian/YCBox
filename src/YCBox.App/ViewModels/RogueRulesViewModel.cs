@@ -3,7 +3,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
-using YCBox.App.Capture;
 using YCBox.App.Infrastructure;
 using YCBox.Core.Rogue;
 
@@ -28,7 +27,7 @@ namespace YCBox.App.ViewModels
             DismissCommand = new RelayCommand(_ => ResultText = null);
 
             // 加载下载过的规则要跑一遍检查（一两秒），放到后台；界面启动时先显示随程序发布的版本
-            if (Application.Current != null && !CaptureMode.IsActive)
+            if (Application.Current != null && !Capture.CaptureMode.IsActive)
                 Task.Run(() => RogueRules.EnsureLoaded()).ContinueWith(_ =>
                 {
                     _source = RogueRules.Current;
