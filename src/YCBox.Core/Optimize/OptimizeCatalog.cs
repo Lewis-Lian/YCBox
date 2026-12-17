@@ -18,7 +18,7 @@ namespace YCBox.Core.Optimize
         public static readonly Version Win11 = new Version(10, 0, 22000);
 
         public const string Privacy = "隐私与广告";
-        public const string Taskbar = "任务栏与开始菜单";
+        public const string Taskbar = "任务栏";
         public const string Explorer = "资源管理器";
         public const string Performance = "视觉效果与性能";
         public const string SystemUpdate = "系统与更新";
@@ -33,7 +33,7 @@ namespace YCBox.Core.Optimize
             switch (category)
             {
                 case Privacy: return "少发数据给微软，关掉系统里的推广和广告。";
-                case Taskbar: return "让任务栏和开始菜单更清爽。";
+                case Taskbar: return "让任务栏更清爽，只留下常用的按钮。";
                 case Explorer: return "让资源管理器更顺手。";
                 case Performance: return "减少动画和后台开销，老电脑更明显。";
                 case SystemUpdate: return "更新和系统行为的调整，看清说明再选。";
