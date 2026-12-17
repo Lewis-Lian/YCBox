@@ -66,7 +66,7 @@ namespace YCBox.Core.Tests
                 {
                     // 注释
                     new VendorRule { Name = ""A \""引号\"" \u4E2D"", Snark = ""x"" + ""y"", Boost = 3, BehaviorOnly = true,
-                        Patterns = new string[] { @""C:\Path\""""q"""", ""tab\tend"", }, BadComponents = new string[0] }, /* 块注释 */
+                        Patterns = new string[] { @""C:\Path\""""q"""""", ""tab\tend"", }, BadComponents = new string[0] }, /* 块注释 */
                 };";
             var parsed = RogueRuleParser.Parse(source);
             Assert.Equal("9.1.0", parsed.Version);

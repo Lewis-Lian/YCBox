@@ -129,7 +129,12 @@ namespace YCBox.Core.Rogue
             return list;
         }
 
-        public static List<VendorRuleData> BundledRules() => Bundled.ToList();
+        /// <summary>随程序发布的规则（副本，改了不影响原表）。</summary>
+        public static List<VendorRuleData> BundledRules() => Bundled.Select(r => new VendorRuleData
+        {
+            Name = r.Name, Snark = r.Snark, Boost = r.Boost, BehaviorOnly = r.BehaviorOnly,
+            Patterns = r.Patterns.ToArray(), BadComponents = r.BadComponents.ToArray(),
+        }).ToList();
 
         private static FieldInfo Field(string name) =>
             RuleType.GetField(name, BindingFlags.Public | BindingFlags.Instance)
