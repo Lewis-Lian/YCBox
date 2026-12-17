@@ -2204,8 +2204,8 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
                     <TextBlock Text="{Binding CountText}" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding StatusText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
-                               TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}" />
+                    <TextBlock Text="{Binding SubtitleText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding SubtitleText}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Grid Width="240">
@@ -2230,6 +2230,27 @@
                               AutomationProperties.Name="排序方式" />
                 </StackPanel>
             </Grid>
+
+            <!-- 勾选了软件时的底部操作栏：批量卸载 -->
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
+                    Padding="32,12,32,12" Visibility="{Binding ShowCheckBar, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CheckedText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="依次运行每个软件自己的卸载程序，全部结束后一起扫描残留。" FontSize="12" Margin="0,2,0,0"
+                                   Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                        <Button Content="清空选择" Command="{Binding ClearChecksCommand}" Style="{StaticResource LinkButton}" VerticalAlignment="Center" />
+                        <Button Content="{Binding UninstallCheckedText}" Command="{Binding UninstallCheckedCommand}" Style="{StaticResource PrimaryButtonLarge}"
+                                Margin="16,0,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
 
             <!-- 残留结果的底部操作栏 -->
             <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
@@ -2263,11 +2284,42 @@
                     <TextBlock Style="{StaticResource StateBody}" Text="和“控制面板 → 程序和功能”同一份清单。只读取，不做任何改动。" />
                 </StackPanel>
 
-                <!-- 软件列表 -->
-                <Border Style="{StaticResource Card}" Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
+                <!-- 软件列表：左边分类，右边软件 -->
+                <Grid Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="196" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource Card}">
+                        <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" ItemContainerStyle="{StaticResource CategoryItem}"
+                                 Background="Transparent" BorderThickness="0" Margin="4,6,4,6" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 AutomationProperties.Name="软件分类">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid x:Name="Row">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="Label" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="12,0,8,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding CountText}" FontFamily="{StaticResource NumberFont}" FontWeight="Normal"
+                                                   Foreground="{StaticResource InkSoftBrush}" />
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                                            <Setter TargetName="Label" Property="Margin" Value="0,0,8,0" />
+                                            <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
                     <DockPanel>
                         <!-- 栏目标题 -->
-                        <Grid DockPanel.Dock="Top" Margin="70,12,20,6">
+                        <Grid DockPanel.Dock="Top" Margin="102,12,20,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="88" />
@@ -2279,8 +2331,8 @@
                             <TextBlock Grid.Column="2" Text="安装日期" Style="{StaticResource ColumnHead}" TextAlignment="Right" />
                         </Grid>
                         <Grid>
-                            <TextBlock Text="没有找到匹配的软件。" Foreground="{StaticResource InkSoftBrush}" Margin="16,16,20,0"
-                                       Visibility="{Binding ShowSearchEmpty, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding EmptyText}" Foreground="{StaticResource InkSoftBrush}" Margin="16,16,20,0" TextWrapping="Wrap"
+                                       Visibility="{Binding ShowEmpty, Converter={StaticResource BoolToVisibility}}" />
                             <ListBox x:Name="UninstallList" ItemsSource="{Binding AppsView}" ItemContainerStyle="{StaticResource StatementRow}"
                                      Background="Transparent" BorderThickness="0" Margin="0,0,0,2"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -2292,6 +2344,7 @@
                                     <DataTemplate>
                                         <Grid Background="Transparent" ToolTip="{Binding ToolTipText}" ToolTipService.ShowDuration="20000">
                                             <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
                                                 <ColumnDefinition Width="48" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="88" />
@@ -2307,14 +2360,22 @@
                                                 </ContextMenu>
                                             </Grid.ContextMenu>
 
-                                            <Image Source="{Binding Icon}" Width="32" Height="32" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                            <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"
+                                                      AutomationProperties.Name="{Binding Name, StringFormat='选择 {0}'}" />
+
+                                            <Image Grid.Column="1" Source="{Binding Icon}" Width="32" Height="32" VerticalAlignment="Center" HorizontalAlignment="Left"
                                                    RenderOptions.BitmapScalingMode="HighQuality" />
 
-                                            <StackPanel Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center">
+                                            <StackPanel Grid.Column="2" Margin="0,0,16,0" VerticalAlignment="Center">
                                                 <DockPanel HorizontalAlignment="Left" LastChildFill="True">
                                                     <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}"
                                                             Visibility="{Binding IsBroken, Converter={StaticResource BoolToVisibility}}">
                                                         <TextBlock Style="{StaticResource TagText}" Text="卸载程序已不在" Foreground="{StaticResource InkSoftBrush}" />
+                                                    </Border>
+                                                    <!-- 卸载了会影响别的功能（商店、运行库、解码器等） -->
+                                                    <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
+                                                            Visibility="{Binding HasKeepReason, Converter={StaticResource BoolToVisibility}}">
+                                                        <TextBlock Style="{StaticResource TagText}" Text="建议保留" Foreground="{StaticResource WarnBrush}" />
                                                     </Border>
                                                     <!-- 软件拦截名单里厂商的软件（按数字签名认出） -->
                                                     <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
@@ -2327,9 +2388,9 @@
                                                            TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
 
-                                            <TextBlock Grid.Column="2" Text="{Binding SizeText}" Style="{StaticResource Amount}" />
-                                            <TextBlock Grid.Column="3" Text="{Binding DateText}" Style="{StaticResource Amount}" Foreground="{StaticResource InkSoftBrush}" />
-                                            <Button Grid.Column="4" Content="{Binding ActionText}" Command="{Binding UninstallCommand}" Style="{StaticResource SecondaryButton}"
+                                            <TextBlock Grid.Column="3" Text="{Binding SizeText}" Style="{StaticResource Amount}" />
+                                            <TextBlock Grid.Column="4" Text="{Binding DateText}" Style="{StaticResource Amount}" Foreground="{StaticResource InkSoftBrush}" />
+                                            <Button Grid.Column="5" Content="{Binding ActionText}" Command="{Binding UninstallCommand}" Style="{StaticResource SecondaryButton}"
                                                     HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="72"
                                                     AutomationProperties.Name="{Binding Name, StringFormat='卸载 {0}'}" />
                                         </Grid>
@@ -2339,6 +2400,7 @@
                         </Grid>
                     </DockPanel>
                 </Border>
+                </Grid>
 
                 <!-- 卸载程序运行中 -->
                 <StackPanel Width="540" VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -2348,11 +2410,14 @@
                     <TextBlock Style="{StaticResource StateTitle}">
                         <Run Text="正在卸载“" /><Run Text="{Binding CurrentName, Mode=OneWay}" /><Run Text="”" />
                     </TextBlock>
+                    <TextBlock Text="{Binding QueueProgressText}" HorizontalAlignment="Center" Margin="0,6,0,0" Foreground="{StaticResource InkSoftBrush}"
+                               FontFamily="{StaticResource NumberFont}" Visibility="{Binding HasQueueProgress, Converter={StaticResource BoolToVisibility}}" />
                     <ProgressBar IsIndeterminate="{Binding ShowWaiting, Mode=OneWay}" Margin="0,18,0,0" />
                     <TextBlock Style="{StaticResource StateBody}" Text="{Binding WaitText}" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
-                        <Button Content="卸载已完成，扫描残留" Command="{Binding ScanNowCommand}" Style="{StaticResource SecondaryButton}" />
-                        <Button Content="卸载没有完成" Command="{Binding NotFinishedCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0"
+                                Visibility="{Binding ShowWaitButtons, Converter={StaticResource BoolToVisibility}}">
+                        <Button Content="卸载已完成" Command="{Binding ScanNowCommand}" Style="{StaticResource SecondaryButton}" />
+                        <Button Content="{Binding NotFinishedText}" Command="{Binding NotFinishedCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
                     </StackPanel>
                 </StackPanel>
 
@@ -2361,9 +2426,7 @@
                             Visibility="{Binding ShowScanning, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Style="{StaticResource StateTitle}" Text="正在扫描残留" />
                     <ProgressBar IsIndeterminate="{Binding ShowScanning, Mode=OneWay}" Margin="0,18,0,0" />
-                    <TextBlock Style="{StaticResource StateBody}">
-                        <Run Text="查找“" /><Run Text="{Binding CurrentName, Mode=OneWay}" /><Run Text="”留下的文件夹、注册表和快捷方式。只读取，不做任何改动。" />
-                    </TextBlock>
+                    <TextBlock Style="{StaticResource StateBody}" Text="{Binding ScanningText}" />
                 </StackPanel>
 
                 <!-- 残留清单 -->

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace YCBox.App.Infrastructure
@@ -48,7 +49,8 @@ namespace YCBox.App.Infrastructure
             {
                 try
                 {
-                    result = ShellIcons.ForProgram(path);
+                    // 商店应用的图标是包里的 PNG 图片，直接读图；其他是程序文件，取它的图标
+                    result = path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? LoadPng(path) : ShellIcons.ForProgram(path);
                 }
                 catch (Exception)
                 {
@@ -58,6 +60,18 @@ namespace YCBox.App.Infrastructure
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
             return thread.Join(TimeoutMs) ? result : null;
+        }
+
+        private static ImageSource LoadPng(string path)
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.UriSource = new Uri(path, UriKind.Absolute);
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 64;
+            image.EndInit();
+            image.Freeze();
+            return image;
         }
     }
 }

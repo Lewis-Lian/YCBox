@@ -39,6 +39,9 @@ namespace YCBox.Core.Uninstall
         /// <summary>文件夹大小（字节）。</summary>
         public long SizeBytes { get; internal set; }
 
+        /// <summary>它属于哪个软件（一次扫描多个软件时用来分组）。</summary>
+        public InstalledApp App { get; internal set; }
+
         internal RegistryHive Hive { get; set; }
         internal RegistryView View { get; set; }
         internal string SubKey { get; set; }
@@ -63,6 +66,44 @@ namespace YCBox.Core.Uninstall
         private const int MinScore = 2;
 
         private static readonly Regex Guid = new Regex(@"^\{?[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}?(_is1)?$", RegexOptions.IgnoreCase);
+
+        /// <summary>
+        /// 一次扫描几个刚卸载的软件（批量卸载之后）。同一个文件夹或注册表键可能被几个软件都认出来
+        /// （同一家厂商的软件），只留一条，算在把握最大的那个软件名下。
+        /// </summary>
+        public static List<Leftover> ScanMany(IList<InstalledApp> apps, IEnumerable<InstalledApp> allApps, CancellationToken cancel = default(CancellationToken))
+        {
+            var all = allApps.ToList();
+            var results = new List<KeyValuePair<InstalledApp, List<Leftover>>>();
+            foreach (var app in apps)
+            {
+                cancel.ThrowIfCancellationRequested();
+                results.Add(new KeyValuePair<InstalledApp, List<Leftover>>(app, Scan(app, all, cancel)));
+            }
+            return Merge(results);
+        }
+
+        internal static List<Leftover> Merge(IEnumerable<KeyValuePair<InstalledApp, List<Leftover>>> results)
+        {
+            var byPath = new Dictionary<string, Leftover>(StringComparer.OrdinalIgnoreCase);
+            var order = new List<string>();
+            foreach (var result in results)
+            {
+                foreach (var item in result.Value)
+                {
+                    item.App = result.Key;
+                    var key = (item.Path ?? "").TrimEnd('\\');
+                    if (!byPath.TryGetValue(key, out var existing))
+                    {
+                        byPath[key] = item;
+                        order.Add(key);
+                    }
+                    else if (item.Score > existing.Score)
+                        byPath[key] = item;
+                }
+            }
+            return order.Select(k => byPath[k]).ToList();
+        }
 
         public static List<Leftover> Scan(InstalledApp app, IEnumerable<InstalledApp> allApps, CancellationToken cancel = default(CancellationToken))
         {

@@ -217,7 +217,8 @@ namespace YCBox.App.Capture
             var uninstall = vm.Uninstall;
             var apps = SampleApps();
             // 先摆好数据再切页签，避免切过去时真的去读本机软件列表
-            uninstall.ShowListPreview(apps);
+            var storeApps = SampleStoreApps();
+            uninstall.ShowListPreview(apps, storeApps);
             // 软件拦截名单：用随程序发布的真实名单（只读文件，不碰系统证书存储），拦截状态是示例
             var vendors = CertCatalog.LoadFiles(CertCatalog.DefaultDir);
             foreach (var v in vendors.Where(v => v.Id == "360" || v.Id == "2345"))
@@ -233,11 +234,28 @@ namespace YCBox.App.Capture
             await Shot("uninstall-search-empty", 1100, 720, () => uninstall.SearchText = "没有这个软件");
             uninstall.SearchText = null;
             uninstall.SortIndex = 0;
+            await Shot("uninstall-recent", 1100, 720, () => uninstall.ShowCategoryPreview(YCBox.Core.Uninstall.AppCategory.Recent));
+            await Shot("uninstall-vendor", 1100, 720, () => uninstall.ShowCategoryPreview(YCBox.Core.Uninstall.AppCategory.Vendor));
+            await Shot("uninstall-runtime", 1100, 720, () => uninstall.ShowCategoryPreview(YCBox.Core.Uninstall.AppCategory.DriverOrRuntime));
+            await Shot("uninstall-store", 1100, 720, () => uninstall.ShowCategoryPreview(YCBox.Core.Uninstall.AppCategory.Store));
+            await Shot("uninstall-store-checked", 1100, 720, () => uninstall.ShowCheckedPreview("天气", "资讯", "纸牌游戏", "微软商店"));
+            await Shot("uninstall-checked", 1100, 720, () =>
+            {
+                uninstall.ShowCategoryPreview(YCBox.Core.Uninstall.AppCategory.All);
+                uninstall.ShowCheckedPreview("百度网盘", "剪映", "QQ音乐");
+            });
+            await Shot("uninstall-checked-min", 860, 540, () => { });
+            uninstall.ShowCheckedPreview();
             var target = apps.First(a => a.Name.StartsWith("剪映", StringComparison.Ordinal));
+            var baidu = apps.First(a => a.Name == "百度网盘");
             await Shot("uninstall-waiting", 1100, 720, () => uninstall.ShowWaitingPreview(target, false));
             await Shot("uninstall-waiting-registered", 1100, 720, () => uninstall.ShowWaitingPreview(target, true));
-            await Shot("uninstall-leftovers", 1100, 720, () => uninstall.ShowLeftoversPreview(target, SampleLeftovers()));
+            await Shot("uninstall-batch-waiting", 1100, 720, () => uninstall.ShowWaitingPreview(target, false, 1, 3));
+            await Shot("uninstall-store-waiting", 1100, 720, () => uninstall.ShowWaitingPreview(storeApps[0], false, 2, 3));
+            await Shot("uninstall-leftovers", 1100, 720, () => uninstall.ShowLeftoversPreview(new[] { target }, SampleLeftovers(target)));
             await Shot("uninstall-leftovers-min", 860, 540, () => { });
+            await Shot("uninstall-leftovers-batch", 1100, 720, () =>
+                uninstall.ShowLeftoversPreview(new[] { target, baidu }, SampleLeftovers(target).Take(5).Concat(SampleBaiduLeftovers(baidu)).ToList(), notDone: 1));
             await Shot("uninstall-done", 1100, 720, () => uninstall.ShowDonePreview("已清理 6 项残留",
                 "文件夹已移到回收站（1.84 GB），清空回收站后才会腾出空间。\n删掉的注册表项已备份，双击备份文件就能恢复。",
                 @"C:\Users\User\AppData\Local\YCBox\Backups\注册表备份.reg"));
@@ -611,6 +629,8 @@ namespace YCBox.App.Capture
                 App("WPS Office (12.1.0.18276)", "Kingsoft Corp.", "12.1.0.18276", 1240, "20250820", @"C:\Users\User\AppData\Local\Kingsoft\WPS Office", user: true),
                 App("火绒安全软件", "北京火绒网络科技有限公司", "6.0.5.6", 96, "20250405", @"C:\Program Files\Huorong\Sysdiag"),
                 App("NVIDIA 图形驱动程序 566.36", "NVIDIA Corporation", "566.36", 0, null, null),
+                App("Microsoft Visual C++ 2015-2022 Redistributable (x64) - 14.42.34433", "Microsoft Corporation", "14.42.34433.0", 20.5, "20251203", null),
+                App("Realtek High Definition Audio Driver", "Realtek Semiconductor Corp.", "6.0.9549.1", 0, "20240316", null),
             };
         }
 
@@ -633,10 +653,56 @@ namespace YCBox.App.Capture
             return result;
         }
 
-        private static List<YCBox.Core.Uninstall.Leftover> SampleLeftovers()
+        private static List<YCBox.Core.Uninstall.InstalledApp> SampleStoreApps()
+        {
+            YCBox.Core.Uninstall.InstalledApp Store(string package, string version)
+            {
+                var known = YCBox.Core.Uninstall.StoreAppCatalog.Find(package);
+                var full = package + "_" + version + "_x64__8wekyb3d8bbwe";
+                return new YCBox.Core.Uninstall.InstalledApp
+                {
+                    Name = known?.Name ?? package,
+                    Publisher = "Microsoft Corporation",
+                    Version = version,
+                    PackageName = package,
+                    PackageFullName = full,
+                    KeyName = full,
+                    Description = known?.Description,
+                    KeepReason = known?.KeepReason,
+                };
+            }
+            return new List<YCBox.Core.Uninstall.InstalledApp>
+            {
+                Store("Microsoft.BingWeather", "4.53.61981.0"),
+                Store("Microsoft.BingNews", "4.55.62231.0"),
+                Store("Microsoft.Copilot", "1.25034.133.0"),
+                Store("Microsoft.MicrosoftSolitaireCollection", "4.22.3200.0"),
+                Store("Microsoft.WindowsStore", "22503.1401.4.0"),
+                Store("Microsoft.Windows.Photos", "2025.11040.9001.0"),
+                Store("Microsoft.HEIFImageExtension", "1.2.3.0"),
+                Store("Microsoft.XboxGamingOverlay", "7.325.5191.0"),
+                Store("Microsoft.YourPhone", "1.25032.76.0"),
+                Store("Microsoft.ZuneMusic", "11.2502.6.0"),
+                Store("Microsoft.WindowsCalculator", "11.2502.2.0"),
+            };
+        }
+
+        private static List<YCBox.Core.Uninstall.Leftover> SampleBaiduLeftovers(YCBox.Core.Uninstall.InstalledApp app)
         {
             YCBox.Core.Uninstall.Leftover Item(YCBox.Core.Uninstall.LeftoverKind kind, string path, int score, string reason, double mb = 0) =>
-                new YCBox.Core.Uninstall.Leftover { Kind = kind, Path = path, Score = score, Reason = reason, SizeBytes = (long)(mb * 1024 * 1024) };
+                new YCBox.Core.Uninstall.Leftover { Kind = kind, Path = path, Score = score, Reason = reason, SizeBytes = (long)(mb * 1024 * 1024), App = app };
+            return new List<YCBox.Core.Uninstall.Leftover>
+            {
+                Item(YCBox.Core.Uninstall.LeftoverKind.Folder, @"C:\Users\User\AppData\Roaming\baidu\BaiduNetdisk", 8, "这是软件登记的安装文件夹，卸载后还留着。", 342),
+                Item(YCBox.Core.Uninstall.LeftoverKind.Shortcut, @"C:\Users\User\Desktop\百度网盘.lnk", 8, "快捷方式指向这个软件的安装文件夹。"),
+                Item(YCBox.Core.Uninstall.LeftoverKind.RegistryKey, @"HKEY_CURRENT_USER\Software\Baidu\BaiduYunGuanjia", 6, "在“Baidu”文件夹下，名字和软件相近。"),
+            };
+        }
+
+        private static List<YCBox.Core.Uninstall.Leftover> SampleLeftovers(YCBox.Core.Uninstall.InstalledApp app)
+        {
+            YCBox.Core.Uninstall.Leftover Item(YCBox.Core.Uninstall.LeftoverKind kind, string path, int score, string reason, double mb = 0) =>
+                new YCBox.Core.Uninstall.Leftover { Kind = kind, Path = path, Score = score, Reason = reason, SizeBytes = (long)(mb * 1024 * 1024), App = app };
             const YCBox.Core.Uninstall.LeftoverKind folder = YCBox.Core.Uninstall.LeftoverKind.Folder;
             const YCBox.Core.Uninstall.LeftoverKind link = YCBox.Core.Uninstall.LeftoverKind.Shortcut;
             const YCBox.Core.Uninstall.LeftoverKind reg = YCBox.Core.Uninstall.LeftoverKind.RegistryKey;

@@ -4,7 +4,10 @@ using Microsoft.Win32;
 
 namespace YCBox.Core.Uninstall
 {
-    /// <summary>“程序和功能”里的一个软件，读自注册表的 Uninstall 键。</summary>
+    /// <summary>
+    /// 一个已安装的软件：“程序和功能”里的（读自注册表的 Uninstall 键），
+    /// 或者 Win10/11 的商店应用（Windows 预装应用，<see cref="IsStoreApp"/>）。
+    /// </summary>
     public sealed class InstalledApp
     {
         internal const string UninstallPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
@@ -29,11 +32,26 @@ namespace YCBox.Core.Uninstall
         /// <summary>Windows Installer（MSI）安装的软件，用 msiexec /x 卸载。</summary>
         public bool IsMsi { get; internal set; }
 
+        /// <summary>商店应用（AppX 包），用 Remove-AppxPackage 卸载，没有卸载程序和注册表登记。</summary>
+        public bool IsStoreApp => PackageFullName != null;
+
+        /// <summary>商店应用的包全名，如 Microsoft.BingWeather_4.53.0.0_x64__8wekyb3d8bbwe；普通软件为 null。</summary>
+        public string PackageFullName { get; internal set; }
+
+        /// <summary>商店应用的包名，如 Microsoft.BingWeather。</summary>
+        public string PackageName { get; internal set; }
+
+        /// <summary>一句话说明它是做什么的（YCBox 认识的商店应用才有）。</summary>
+        public string Description { get; internal set; }
+
+        /// <summary>建议保留的原因（卸载了会影响别的功能）；没有时为 null。</summary>
+        public string KeepReason { get; internal set; }
+
         /// <summary>只给当前用户安装（注册在 HKCU）。</summary>
-        public bool CurrentUserOnly => Hive == RegistryHive.CurrentUser;
+        public bool CurrentUserOnly => !IsStoreApp && Hive == RegistryHive.CurrentUser;
 
         /// <summary>64 位系统上的 32 位软件。</summary>
-        public bool Is32BitOn64 => View == RegistryView.Registry32 && Environment.Is64BitOperatingSystem;
+        public bool Is32BitOn64 => !IsStoreApp && View == RegistryView.Registry32 && Environment.Is64BitOperatingSystem;
 
         internal RegistryHive Hive { get; set; }
         internal RegistryView View { get; set; }
@@ -42,7 +60,7 @@ namespace YCBox.Core.Uninstall
         public string KeyName { get; internal set; }
 
         /// <summary>同一个软件在列表里的唯一标识。</summary>
-        public string Key => Hive + "|" + View + "|" + KeyName;
+        public string Key => IsStoreApp ? "Store|" + PackageFullName : Hive + "|" + View + "|" + KeyName;
 
         /// <summary>注册表编辑器里看到的完整路径。</summary>
         public string RegistryPath =>
@@ -53,7 +71,7 @@ namespace YCBox.Core.Uninstall
         public string UninstallerFile { get; internal set; }
 
         /// <summary>卸载程序文件已经不在了（常见于手动删过文件夹的软件）。</summary>
-        public bool UninstallerMissing => !IsMsi && (UninstallerFile == null || !SafeExists(UninstallerFile));
+        public bool UninstallerMissing => !IsMsi && !IsStoreApp && (UninstallerFile == null || !SafeExists(UninstallerFile));
 
         /// <summary>注册表里还登记着这个软件（卸载完成后这个键通常会被删掉）。</summary>
         public bool StillRegistered()
