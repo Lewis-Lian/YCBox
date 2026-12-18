@@ -61,6 +61,12 @@ YCBox 不包含、也不分发下面这些工具的任何文件。用户在“�
 - **PDFium**（`x64\pdfium.dll`、`x86\pdfium.dll`，来自 NuGet 包 `PdfiumViewer.Native.x86_64.no_v8-no_xfa` / `PdfiumViewer.Native.x86.no_v8-no_xfa`，2018 年构建，Win7 可用）：Google Chrome 使用的 PDF 引擎。来源 https://pdfium.googlesource.com/pdfium/ ，许可证 BSD 3-Clause 与 Apache License 2.0，Copyright 2014 The PDFium Authors，全文见 https://pdfium.googlesource.com/pdfium/+/main/LICENSE 。
 - Word、Excel、PPT 相关的转换不带任何 Office 组件：借用用户电脑上已经安装的 Microsoft Office 或 WPS Office（通过它们公开的自动化接口），YCBox 和微软、金山都没有关联。
 
+## 其它小工具用到的组件（我的应用）
+
+- **QRCoder**（NuGet 包 `QRCoder`）：二维码生成。来源 https://github.com/codebude/QRCoder ，许可证 MIT，Copyright (c) 2013-2018 Raffael Herrmann，全文见 https://github.com/codebude/QRCoder/blob/master/LICENSE.txt 。
+- **图片转文字**调用 Windows 10 / 11 自带的文字识别（Windows.Media.Ocr），不带任何识别引擎或语言模型。编译时引用的 `Microsoft.Windows.SDK.Contracts` 只是接口声明，不随 YCBox 分发。
+- 图片压缩、证件照只用 .NET 自带的 GDI+。
+
 ## NuGet 依赖
 
 | 包 | 许可证 |

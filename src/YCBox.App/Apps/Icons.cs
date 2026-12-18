@@ -44,6 +44,18 @@ namespace YCBox.App.Apps
         /// <summary>证件照：相框里一个人。</summary>
         public const string IdPhoto = "M 4,3 H 16 A 1,1 0 0 1 17,4 V 16 A 1,1 0 0 1 16,17 H 4 A 1,1 0 0 1 3,16 V 4 A 1,1 0 0 1 4,3 Z M 12.5,8.5 A 2.5,2.5 0 1 1 12.499,8.49 M 5.5,17 C 6,13.6 8,12.6 10,12.6 C 12,12.6 14,13.6 14.5,17";
 
+        /// <summary>图片压缩：图片 + 向内的箭头。</summary>
+        public const string Compress = "M 4,3.5 H 16 A 1,1 0 0 1 17,4.5 V 15.5 A 1,1 0 0 1 16,16.5 H 4 A 1,1 0 0 1 3,15.5 V 4.5 A 1,1 0 0 1 4,3.5 Z M 6.5,7 L 9,9.5 M 9,7 V 9.5 H 6.5 M 13.5,13 L 11,10.5 M 11,13 V 10.5 H 13.5";
+
+        /// <summary>图片转文字：取景框里几行字。</summary>
+        public const string Ocr = "M 3,7 V 4 A 1,1 0 0 1 4,3 H 7 M 13,3 H 16 A 1,1 0 0 1 17,4 V 7 M 17,13 V 16 A 1,1 0 0 1 16,17 H 13 M 7,17 H 4 A 1,1 0 0 1 3,16 V 13 M 6.5,7.5 H 13.5 M 10,7.5 V 13";
+
+        /// <summary>批量重命名：文本框里的光标。</summary>
+        public const string Rename = "M 2.5,6.5 H 13 M 2.5,13.5 H 13 M 2.5,6.5 V 13.5 M 15,4 V 16 M 13.5,4 H 16.5 M 13.5,16 H 16.5 M 5.5,10 H 10";
+
+        /// <summary>二维码：三个定位角 + 几个小块。</summary>
+        public const string Qr = "M 3,3 H 8 V 8 H 3 Z M 12,3 H 17 V 8 H 12 Z M 3,12 H 8 V 17 H 3 Z M 12,12 H 13.5 V 13.5 H 12 Z M 15.5,15.5 H 17 V 17 H 15.5 Z M 15.5,12 H 17 V 13.5 H 15.5 Z M 12,15.5 H 13.5 V 17 H 12 Z";
+
         /// <summary>添加文件：纸 + 加号。</summary>
         public const string AddFile = Page + "M 10.25,9 V 15 M 7.25,12 H 13.25";
     }

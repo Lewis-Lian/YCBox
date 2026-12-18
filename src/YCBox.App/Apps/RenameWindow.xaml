@@ -1,0 +1,203 @@
+<Window x:Class="YCBox.App.Apps.RenameWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:apps="clr-namespace:YCBox.App.Apps"
+        xmlns:local="clr-namespace:YCBox.App.Infrastructure"
+        xmlns:controls="clr-namespace:YCBox.App.Controls"
+        Title="批量重命名" Icon="/YCBox;component/Assets/ycbox.ico" Width="1040" Height="700" MinWidth="860" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource MicaBrush}" Foreground="{StaticResource InkBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="AppStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel AllowDrop="True" DragOver="Content_DragOver" Drop="Content_Drop" Background="Transparent">
+        <controls:WindowTitleBar DockPanel.Dock="Top" />
+
+        <Grid DockPanel.Dock="Top" Margin="32,12,32,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="批量重命名" />
+                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
+                           Text="一次改一批文件的名字：替换文字、加前后缀、统一编号。先看新名字再改，改错了能撤销。" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,4,0,0"
+                        Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+                <Button Content="添加文件" Command="{Binding AddFilesCommand}" Style="{StaticResource SecondaryButton}" />
+                <Button Content="添加文件夹" Command="{Binding AddFolderCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 底部 -->
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0" Padding="32,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}">
+                        <apps:ResultBadge Ok="{Binding StatusOk}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="560" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding SummaryText}" FontSize="13" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
+                               Visibility="{Binding HasStatus, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="撤销" Command="{Binding UndoCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" MinWidth="80"
+                            Visibility="{Binding CanUndo, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="开始改名" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButtonLarge}" MinWidth="120" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Margin="32,0,32,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="20" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：规则 -->
+            <Border Style="{StaticResource Card}" Padding="20,16" VerticalAlignment="Top" IsEnabled="{Binding IsIdle}">
+                <StackPanel>
+                    <TextBlock Text="怎么改" FontWeight="SemiBold" />
+                    <ComboBox Margin="0,8,0,16" ItemsSource="{Binding Modes}" SelectedIndex="{Binding ModeIndex}" AutomationProperties.Name="改名方式" />
+
+                    <StackPanel Visibility="{Binding IsReplace, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="把这段文字" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBox Margin="0,6,0,12" Text="{Binding Find, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="要替换的文字" />
+                        <TextBlock Text="换成（留空就是删掉）" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBox Margin="0,6,0,0" Text="{Binding ReplaceWith, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="替换成" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding IsAffix, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="前面加" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBox Margin="0,6,0,12" Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="前缀" />
+                        <TextBlock Text="后面加（在扩展名前面）" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBox Margin="0,6,0,0" Text="{Binding Suffix, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="后缀" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding UsesBaseName, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="名字（可以留空）" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBox Margin="0,6,0,12" Text="{Binding BaseName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="名字" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding IsNumber, Converter={StaticResource BoolToVisibility}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="从几开始" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                                <TextBox Margin="0,6,0,12" Text="{Binding StartText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="起始编号" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="编号位数" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                                <ComboBox Margin="0,6,0,12" ItemsSource="{Binding DigitOptions}" SelectedIndex="{Binding DigitsIndex}" AutomationProperties.Name="编号位数" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="编号顺序" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <ComboBox Margin="0,6,0,0" ItemsSource="{Binding Orders}" SelectedIndex="{Binding OrderIndex}" AutomationProperties.Name="编号顺序" />
+                    </StackPanel>
+
+                    <TextBlock Margin="0,4,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
+                               Visibility="{Binding IsDate, Converter={StaticResource BoolToVisibility}}"
+                               Text="改成文件的修改时间，例如“2026-12-01 093000.jpg”；同一秒的会在后面加 _2、_3。" />
+
+                    <TextBlock Margin="0,16,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
+                               Text="扩展名（.jpg、.docx 这些）不会被改动。" />
+                </StackPanel>
+            </Border>
+
+            <!-- 右：文件和新名字 -->
+            <Button Grid.Column="2" Style="{StaticResource DropZone}" Command="{Binding AddFilesCommand}" AutomationProperties.Name="添加文件"
+                    Visibility="{Binding NoRows, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel HorizontalAlignment="Center" Margin="16">
+                    <Path Data="M 7,22 H 17 M 12,4 V 17 M 7,9 L 12,4 L 17,9 M 3,15 V 19 A 2,2 0 0 0 5,21 H 19 A 2,2 0 0 0 21,19 V 15"
+                          Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                          Width="24" Height="24" HorizontalAlignment="Center" />
+                    <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击添加文件，或把文件、文件夹拖到这里" TextWrapping="Wrap" TextAlignment="Center" />
+                    <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="拖进文件夹会加入里面的所有文件（不含子文件夹）" />
+                    <Button Margin="0,14,0,0" HorizontalAlignment="Center" Content="添加文件夹" Command="{Binding AddFolderCommand}" Style="{StaticResource SecondaryButton}" />
+                </StackPanel>
+            </Button>
+            <Border Grid.Column="2" Style="{StaticResource Card}" Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="16,8,8,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="28" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="现在的名字" FontSize="13" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="新名字" FontSize="13" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
+                        <Button Grid.Column="3" Content="清空列表" Command="{Binding ClearCommand}" Style="{StaticResource LinkButton}" FontSize="13" Padding="6,2" />
+                    </Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="16,8,8,8" Background="Transparent">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding OldName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" VerticalAlignment="Center" />
+                                            <Path Grid.Column="1" Data="M 3,8 H 13 M 9,4 L 13,8 L 9,12" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.2"
+                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16" HorizontalAlignment="Left" />
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                <TextBlock x:Name="NewName" Text="{Binding NewName}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource InkSoftBrush}" ToolTip="{Binding NewName}" />
+                                                <TextBlock Text="{Binding Problem}" FontSize="12" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"
+                                                           Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="3" Style="{StaticResource RowIconButton}" Command="{Binding RemoveCommand}" ToolTip="从列表移除（不会删除文件）" AutomationProperties.Name="移除"
+                                                    VerticalAlignment="Center" IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                <Path Style="{StaticResource RowIcon}" Data="M 4,4 L 12,12 M 12,4 L 4,12" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Row" Property="Background" Value="{StaticResource RowHoverBrush}" />
+                                        </Trigger>
+                                        <DataTrigger Binding="{Binding Changes}" Value="True">
+                                            <Setter TargetName="NewName" Property="Foreground" Value="{StaticResource InkBrush}" />
+                                            <Setter TargetName="NewName" Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HasProblem}" Value="True">
+                                            <Setter TargetName="NewName" Property="TextDecorations" Value="Strikethrough" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

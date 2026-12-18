@@ -1,0 +1,249 @@
+<Window x:Class="YCBox.App.Apps.ImageToolWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:YCBox.App.Infrastructure"
+        xmlns:apps="clr-namespace:YCBox.App.Apps"
+        xmlns:controls="clr-namespace:YCBox.App.Controls"
+        x:Name="Root"
+        Title="图片压缩" Icon="/YCBox;component/Assets/ycbox.ico" Width="960" Height="700" MinWidth="780" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource MicaBrush}" Foreground="{StaticResource InkBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="AppStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel AllowDrop="True" DragOver="Content_DragOver" Drop="Content_Drop" Background="Transparent">
+        <controls:WindowTitleBar DockPanel.Dock="Top" />
+
+        <!-- 标题 -->
+        <Grid DockPanel.Dock="Top" Margin="32,12,32,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="图片压缩 / 格式转换" />
+                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
+                           Text="把照片变小、改尺寸、改格式，可以限制文件大小（报名网站常要求“不超过 200KB”）。原图不会被改动。" />
+            </StackPanel>
+            <Button Grid.Column="1" Command="{Binding AddFilesCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Top" Margin="24,4,0,0"
+                    Visibility="{Binding HasFiles, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <Path Data="M 8,3 V 13 M 3,8 H 13" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="16" Height="16" Margin="0,0,8,0" />
+                    <TextBlock Text="添加图片" />
+                </StackPanel>
+            </Button>
+        </Grid>
+
+        <!-- 底部操作栏 -->
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0" Padding="32,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+                    <StackPanel Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{Binding ProgressText}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                        <ProgressBar Margin="0,8,0,2" Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" MaxWidth="420" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding HasResult}" Value="True" />
+                                            <Condition Binding="{Binding IsBusy}" Value="False" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <apps:ResultBadge Ok="{Binding ResultOk}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding ResultText}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="440" />
+                        <Button Content="打开所在文件夹" Command="{Binding OpenOutputCommand}" Style="{StaticResource LinkButton}" Margin="8,0,0,0" Padding="6,2" FontSize="13"
+                                Visibility="{Binding HasOutput, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsIdle, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="保存到：" FontSize="13" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding OutputText}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420"
+                                   ToolTip="{Binding OutputText}" />
+                        <Button Content="更改…" Command="{Binding ChooseFolderCommand}" Style="{StaticResource LinkButton}" FontSize="13" Padding="6,2" Margin="6,0,0,0" />
+                        <Button Content="改回原文件夹" Command="{Binding UseSourceFolderCommand}" Style="{StaticResource LinkButton}" FontSize="13" Padding="6,2"
+                                Visibility="{Binding SaveToSource, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="停止" Command="{Binding StopCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" MinWidth="80"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="开始处理" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButtonLarge}" MinWidth="120" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="32,0,32,24" MaxWidth="900">
+                <Border Style="{StaticResource InfoBar}" Margin="0,0,0,12" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="知道了" Command="{Binding DismissNoticeCommand}" Style="{StaticResource LinkButton}" FontSize="13" Padding="6,1" Margin="12,0,0,0" />
+                        <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+
+                <!-- 还没有图片 -->
+                <Button Style="{StaticResource DropZone}" Command="{Binding AddFilesCommand}" Height="180" AutomationProperties.Name="添加图片"
+                        Visibility="{Binding NoFiles, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Path Data="M 7,22 H 17 M 12,4 V 17 M 7,9 L 12,4 L 17,9 M 3,15 V 19 A 2,2 0 0 0 5,21 H 19 A 2,2 0 0 0 21,19 V 15"
+                              Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                              Width="24" Height="24" HorizontalAlignment="Center" />
+                        <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击添加图片，或把图片、文件夹拖到这里" />
+                        <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="支持 JPG、PNG、BMP、GIF、TIFF，可以一次处理很多张" />
+                    </StackPanel>
+                </Button>
+
+                <!-- 图片列表 -->
+                <Border Style="{StaticResource Card}" Visibility="{Binding HasFiles, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <Grid Margin="16,8,8,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource InkSoftBrush}" Text="{Binding FileCountText}" />
+                            <Button Grid.Column="1" Content="清空列表" Command="{Binding ClearCommand}" Style="{StaticResource LinkButton}" FontSize="13" Padding="6,2" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Files}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="16,10,8,10" Background="Transparent">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="40" Height="40" CornerRadius="6" Background="{StaticResource NeutralTagBrush}" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Badge}" FontFamily="{StaticResource NumberFont}" FontSize="11" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource InkSoftBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                                <TextBlock Text="{Binding MetaText}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="380" Margin="0,0,8,0">
+                                                <TextBlock x:Name="Status" Text="{Binding StatusText}" FontSize="13" TextWrapping="Wrap" TextAlignment="Right"
+                                                           Foreground="{StaticResource InkSoftBrush}" />
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,2,-6,0"
+                                                            Visibility="{Binding HasOutputs, Converter={StaticResource BoolToVisibility}}">
+                                                    <Button Content="打开" Command="{Binding OpenResultCommand}" Style="{StaticResource LinkButton}" FontSize="12" Padding="6,1" />
+                                                    <Button Content="所在位置" Command="{Binding RevealCommand}" Style="{StaticResource LinkButton}" FontSize="12" Padding="6,1" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <Button Grid.Column="3" Style="{StaticResource RowIconButton}" Command="{Binding RemoveCommand}" ToolTip="从列表移除（不会删除文件）" AutomationProperties.Name="移除"
+                                                    VerticalAlignment="Center" IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                <Path Style="{StaticResource RowIcon}" Data="M 4,4 L 12,12 M 12,4 L 4,12" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Row" Property="Background" Value="{StaticResource RowHoverBrush}" />
+                                        </Trigger>
+                                        <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                            <Setter TargetName="Status" Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                            <Setter TargetName="Status" Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsWorking}" Value="True">
+                                            <Setter TargetName="Status" Property="Foreground" Value="{StaticResource InkBrush}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- 设置 -->
+                <TextBlock Margin="2,20,0,8" FontSize="14" FontWeight="SemiBold" Text="设置" />
+                <Border Style="{StaticResource Card}" IsEnabled="{Binding IsIdle}">
+                    <StackPanel Margin="0,4">
+                        <Grid Style="{StaticResource OptionRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource OptionLabel}" Text="保存格式" />
+                            <ComboBox Grid.Column="1" Width="260" ItemsSource="{Binding Formats}" SelectedIndex="{Binding FormatIndex}" AutomationProperties.Name="保存格式" />
+                        </Grid>
+                        <Grid Style="{StaticResource OptionRow}" Visibility="{Binding QualityMatters, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="260" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource OptionLabel}" Text="JPG 质量" />
+                            <Slider Grid.Column="1" Minimum="10" Maximum="100" Value="{Binding Quality}" IsSnapToTickEnabled="True" TickFrequency="5" VerticalAlignment="Center"
+                                    AutomationProperties.Name="JPG 质量" />
+                            <TextBlock Grid.Column="2" Margin="12,0,0,0" FontSize="13" VerticalAlignment="Center" Text="{Binding QualityText}" TextWrapping="Wrap" />
+                        </Grid>
+                        <Grid Style="{StaticResource OptionRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource OptionLabel}" Text="尺寸" />
+                            <ComboBox Grid.Column="1" Width="160" ItemsSource="{Binding ResizeModes}" SelectedIndex="{Binding ResizeIndex}" AutomationProperties.Name="尺寸" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="12,0,0,0" Visibility="{Binding ShowMaxSide, Converter={StaticResource BoolToVisibility}}">
+                                <TextBox Width="80" Text="{Binding MaxSideText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="长边像素" />
+                                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="像素" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="12,0,0,0" Visibility="{Binding ShowPercent, Converter={StaticResource BoolToVisibility}}">
+                                <TextBox Width="80" Text="{Binding PercentText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="缩小到百分之几" />
+                                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="%" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="3" Margin="12,0,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="手机照片一般 4000 像素宽，发微信、传网站 1920 就够了" Visibility="{Binding ShowMaxSide, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+                        <Grid Style="{StaticResource OptionRow}" Visibility="{Binding QualityMatters, Converter={StaticResource BoolToVisibility}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource OptionLabel}" Text="文件大小" />
+                            <CheckBox Grid.Column="1" Content="不超过" IsChecked="{Binding LimitSize}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="12,0,0,0" IsEnabled="{Binding LimitSize}">
+                                <TextBox Width="80" Text="{Binding MaxKbText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="文件大小上限 KB" />
+                                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="KB" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="3" Margin="12,0,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Text="会存成 JPG，先降质量，还不够再缩小尺寸" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <TextBlock Margin="2,8,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
+                           Text="手机拍的照片会按拍摄方向转正；存出来的图片不带拍摄地点等信息，发给别人更放心。" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

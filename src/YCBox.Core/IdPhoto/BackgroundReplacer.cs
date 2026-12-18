@@ -125,8 +125,8 @@ namespace YCBox.Core.IdPhoto
         {
             tolerance = Math.Max(1, Math.Min(100, tolerance));
             int w = img.Width, h = img.Height, n = w * h;
-            var t1 = 4 + tolerance * 0.9;     // 小于它：完全是背景
-            var t2 = t1 * 1.6 + 8;            // 大于它：完全是人；中间是边缘
+            var t1 = 3 + tolerance * 0.6;     // 小于它：背景（漫水只走这些像素）
+            var t2 = t1 * 1.5 + 6;            // 紧挨背景的一圈里：t1–t2 之间是半透明的边缘
 
             Ycc(background.R, background.G, background.B, out var by, out var bcb, out var bcr);
             var dist = new float[n];
@@ -141,20 +141,21 @@ namespace YCBox.Core.IdPhoto
                 dist[i] = (float)Math.Sqrt(dy * dy + dcb * dcb + dcr * dcr);
             }
 
-            // 从四周往里漫水：只经过不太像人的像素（< t2）
+            // 从四周往里漫水，只经过确实像背景的像素（< t1）。
+            // 不能放宽到 t2：白墙和浅色皮肤只差 30 多，放宽了会一路漫进脸里，整张脸变成半透明。
             var reached = new bool[n];
             var queue = new int[n];
             int head = 0, tail = 0;
             void Seed(int i)
             {
-                if (!reached[i] && dist[i] < t2)
+                if (!reached[i] && dist[i] < t1)
                 {
                     reached[i] = true;
                     queue[tail++] = i;
                 }
             }
             for (var x = 0; x < w; x++)
-                Seed(x);
+                Seed(x);                       // 下边多半是衣服，不从下边开始
             for (var y = 0; y < h; y++)
             {
                 Seed(y * w);
@@ -170,16 +171,33 @@ namespace YCBox.Core.IdPhoto
                 if (y < h - 1) Seed(i + w);
             }
 
+            // 离背景 2 像素以内的一圈是边缘（头发丝、衣服轮廓），按颜色远近给半透明
+            var ring = new byte[n]; // 0 = 里面，1/2 = 离背景几像素
+            for (var pass = 1; pass <= 2; pass++)
+            {
+                for (var i = 0; i < n; i++)
+                {
+                    if (reached[i] || ring[i] != 0)
+                        continue;
+                    int x = i % w, y = i / w;
+                    bool Near(int k) => reached[k] || (ring[k] != 0 && ring[k] < pass);
+                    if ((x > 0 && Near(i - 1)) || (x < w - 1 && Near(i + 1)) || (y > 0 && Near(i - w)) || (y < h - 1 && Near(i + w)))
+                        ring[i] = (byte)pass;
+                }
+            }
+
             var alpha = new byte[n];
             for (var i = 0; i < n; i++)
             {
-                if (!reached[i])
+                if (reached[i])
+                    continue;
+                if (ring[i] == 0)
                 {
                     alpha[i] = 255;
                     continue;
                 }
                 var d = dist[i];
-                alpha[i] = d <= t1 ? (byte)0 : d >= t2 ? (byte)255 : (byte)Math.Round((d - t1) / (t2 - t1) * 255);
+                alpha[i] = d >= t2 ? (byte)255 : d <= t1 ? (byte)0 : (byte)Math.Round((d - t1) / (t2 - t1) * 255);
             }
             alpha = Smooth(alpha, w, h);
 

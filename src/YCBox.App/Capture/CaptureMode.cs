@@ -440,6 +440,7 @@ namespace YCBox.App.Capture
             await Shot("apps-min", 860, 540, () => { });
             await CapturePdfTool(outDir);
             await CaptureIdPhoto(outDir);
+            await CaptureSmallApps(outDir);
             await Shot("printer", 1100, 720, () => { vm.Printer.ShowPreview(); vm.IsPrinterTab = true; });
             await Shot("printer-min", 860, 540, () => { });
             await Shot("printer-end", 1100, 720, () => window.PrinterScroll.ScrollToEnd());
@@ -543,6 +544,98 @@ namespace YCBox.App.Capture
             }, result: "完成 1 个，1 个没有成功（原因写在文件后面）。", resultOk: false));
             await Shot("pdf-word-failed-min", 860, 560, () => { });
             window.Close();
+        }
+
+        // ---- 我的应用 → 图片压缩、图片转文字、批量重命名、二维码 ----
+
+        private static async Task ShotWindow(Window window, string name, double w, double h, Action arrange, string outDir)
+        {
+            window.Width = w;
+            window.Height = h;
+            arrange();
+            await Task.Delay(400);
+            ((FrameworkElement)window.Content).InvalidateMeasure();
+            window.UpdateLayout();
+            await Task.Delay(100);
+            Save(window, Path.Combine(outDir, name + ".png"));
+        }
+
+        private static T Place<T>(T window) where T : Window
+        {
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = 0;
+            window.Top = 0;
+            window.ShowActivated = false;
+            window.Show();
+            return window;
+        }
+
+        private static async Task CaptureSmallApps(string outDir)
+        {
+            var image = new ImageToolViewModel();
+            var imageWindow = Place(new ImageToolWindow(image));
+            await ShotWindow(imageWindow, "image-empty", 960, 700, () => image.ShowPreview(false), outDir);
+            await ShotWindow(imageWindow, "image-done", 960, 700, () => image.ShowPreview(true, done: true), outDir);
+            await ShotWindow(imageWindow, "image-done-min", 780, 560, () => { }, outDir);
+            imageWindow.Close();
+
+            var ocr = new OcrViewModel();
+            var ocrWindow = Place(new OcrWindow(ocr, loadLanguages: false));
+            await ShotWindow(ocrWindow, "ocr-empty", 1040, 700, () => ocr.ShowPreview(true), outDir);
+            await ShotWindow(ocrWindow, "ocr-done", 1040, 700, () => ocr.ShowPreview(true, SampleDocument(),
+                "关于年终总结会的通知\r\n各部门：\r\n定于 12 月 26 日（周五）下午 2 点在三楼会议室召开年终总结会，请各部门负责人准备 10 分钟发言。\r\n行政部\r\n2026 年 12 月 18 日",
+                "认出 78 个字。可以直接在右边修改，再复制。"), outDir);
+            await ShotWindow(ocrWindow, "ocr-win7", 1040, 700, () => ocr.ShowPreview(false), outDir);
+            await ShotWindow(ocrWindow, "ocr-done-min", 840, 560, () => ocr.ShowPreview(true, SampleDocument(), "关于年终总结会的通知", null), outDir);
+            ocrWindow.Close();
+
+            var rename = new RenameViewModel();
+            var renameWindow = Place(new RenameWindow(rename));
+            await ShotWindow(renameWindow, "rename-empty", 1040, 700, () => rename.ShowPreview(0, "", new (string, string)[0]), outDir);
+            var photos = new[]
+            {
+                ("IMG_20261201_093012.jpg", (string)null), ("IMG_20261201_093745.jpg", null), ("IMG_20261201_101530.jpg", null),
+                ("IMG_20261201_102204.jpg", null), ("IMG_20261202_081500.jpg", "文件夹里已经有叫这个名字的文件"), ("VID_20261202_090011.mp4", null),
+            };
+            await ShotWindow(renameWindow, "rename-number", 1040, 700, () => rename.ShowPreview(2, "大理旅行_", photos), outDir);
+            await ShotWindow(renameWindow, "rename-done", 1040, 700, () => rename.ShowPreview(2, "大理旅行_", photos, "改好了 5 个文件。改错了可以点“撤销”。", canUndo: true), outDir);
+            await ShotWindow(renameWindow, "rename-number-min", 860, 560, () => rename.ShowPreview(2, "大理旅行_", photos), outDir);
+            renameWindow.Close();
+
+            var qr = new QrCodeViewModel();
+            var qrWindow = Place(new QrCodeWindow(qr));
+            await ShotWindow(qrWindow, "qr-empty", 920, 640, () => qr.ShowPreview(0), outDir);
+            await ShotWindow(qrWindow, "qr-text", 920, 640, () => qr.ShowPreview(0, "https://github.com/"), outDir);
+            await ShotWindow(qrWindow, "qr-wifi", 920, 640, () => qr.ShowPreview(1, wifi: "家里的Wi-Fi", password: "12345678", result: "已复制，可以直接粘贴到微信、QQ、Word 里。"), outDir);
+            await ShotWindow(qrWindow, "qr-wifi-min", 780, 540, () => { }, outDir);
+            qrWindow.Close();
+        }
+
+        /// <summary>图片转文字的示例：画一张通知的“截图”。</summary>
+        private static System.Windows.Media.Imaging.BitmapSource SampleDocument()
+        {
+            var visual = new System.Windows.Media.DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                dc.DrawRectangle(System.Windows.Media.Brushes.White, null, new Rect(0, 0, 640, 480));
+                var face = new System.Windows.Media.Typeface("Microsoft YaHei");
+                void Line(string text, double x, double y, double size, bool bold = false)
+                {
+                    var ft = new System.Windows.Media.FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                        bold ? new System.Windows.Media.Typeface(face.FontFamily, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal) : face,
+                        size, System.Windows.Media.Brushes.Black, 1.0) { MaxTextWidth = 560 };
+                    dc.DrawText(ft, new Point(x, y));
+                }
+                Line("关于年终总结会的通知", 200, 40, 24, true);
+                Line("各部门：", 40, 110, 18);
+                Line("　　定于 12 月 26 日（周五）下午 2 点在三楼会议室召开年终总结会，请各部门负责人准备 10 分钟发言。", 40, 150, 18);
+                Line("行政部", 520, 340, 18);
+                Line("2026 年 12 月 18 日", 440, 375, 18);
+            }
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(640, 480, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bmp.Render(visual);
+            bmp.Freeze();
+            return bmp;
         }
 
         // ---- 我的应用 → 证件照（画出来的示例人像）----

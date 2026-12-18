@@ -3854,6 +3854,22 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="QRCoder" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="二维码生成" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="MIT" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/codebude/QRCoder" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0">
                                     <TextBlock Style="{StaticResource SettingTitle}" Text="HiBit Uninstaller" />
                                     <TextBlock Style="{StaticResource SettingDesc}" Text="常用工具页按需下载的第三方卸载工具，不随 YCBox 分发" />
                                 </StackPanel>

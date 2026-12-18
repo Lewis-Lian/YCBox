@@ -57,6 +57,31 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public void KeepsFairSkinInFrontOfLightWall()
+        {
+            // 浅灰墙和白皙的皮肤颜色很接近：脸不能被当成背景换掉
+            var wall = Color.FromArgb(236, 238, 240);
+            var skin = Color.FromArgb(232, 192, 165);
+            using (var bmp = new Bitmap(200, 260))
+            {
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.Clear(wall);
+                    using (var b = new SolidBrush(skin))
+                        g.FillEllipse(b, 50, 40, 100, 130);
+                    using (var b = new SolidBrush(Shirt))
+                        g.FillRectangle(b, 30, 180, 140, 80);
+                }
+                var px = PixelImage.FromBitmap(bmp);
+                var mask = BackgroundReplacer.BuildMask(px, BackgroundReplacer.EstimateBackground(px), BackgroundReplacer.DefaultTolerance);
+                var result = BackgroundReplacer.Compose(px, mask, Color.FromArgb(67, 142, 219));
+                Assert.Equal(Color.FromArgb(67, 142, 219).ToArgb(), Pixel(result, 5, 5).ToArgb());
+                Assert.Equal(skin.ToArgb(), Pixel(result, 100, 105).ToArgb());
+                Assert.Equal(skin.ToArgb(), Pixel(result, 60, 105).ToArgb());   // 靠近脸的边上也还是皮肤
+            }
+        }
+
+        [Fact]
         public void WarnsWhenBackgroundIsBusy()
         {
             using (var bmp = new Bitmap(120, 160))
