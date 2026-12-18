@@ -45,6 +45,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\YCBox.Core\YCBox.Core.csproj" />
+    <!-- 以普通权限调用 Office 的转换程序，复制到程序文件夹 -->
+    <ProjectReference Include="..\YCBox.OfficeWorker\YCBox.OfficeWorker.csproj" />
     <!-- 流氓软件、右键菜单：流氓软件克星（MIT），见 third_party/RogueCleaner -->
     <ProjectReference Include="..\..\third_party\RogueCleaner\RogueCleaner.Core.csproj" />
   </ItemGroup>

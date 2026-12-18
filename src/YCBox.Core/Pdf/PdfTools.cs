@@ -368,9 +368,17 @@ namespace YCBox.Core.Pdf
             }
             catch (Exception ex) when (!(ex is PdfToolException) && !(ex is OperationCanceledException))
             {
-                if (LooksLikePassword(ex))
-                    throw new PdfToolException(Path.GetFileName(path) + " 有密码保护，请先去掉密码再处理。", ex);
-                throw new PdfToolException(Path.GetFileName(path) + " 读不了，可能已经损坏或不是 PDF：" + ex.Message, ex);
+                // PDFsharp 很严格：目录表（xref）不规范、设了权限密码的文件它都打不开，而看图软件能正常打开。
+                // 交给 PDFium 读（它会自己修复目录），去掉权限限制后重新存一份规范的，再给 PDFsharp。
+                var repaired = PdfiumRepair.Rewrite(path);
+                try
+                {
+                    return PdfReader.Open(new MemoryStream(repaired), PdfDocumentOpenMode.Import);
+                }
+                catch (Exception again) when (!(again is OperationCanceledException))
+                {
+                    throw new PdfToolException(Path.GetFileName(path) + " 无法读取。", again);
+                }
             }
         }
 
@@ -425,7 +433,7 @@ namespace YCBox.Core.Pdf
         }
 
         /// <summary>用 PDFium 打开（画页面、取文字）。</summary>
-        private static Pdfium.PdfDocument OpenRender(string path)
+        internal static Pdfium.PdfDocument OpenRender(string path)
         {
             CheckExists(path);
             EnsurePdfium();
@@ -436,8 +444,8 @@ namespace YCBox.Core.Pdf
             catch (Pdfium.PdfException ex)
             {
                 if (ex.Error == Pdfium.PdfError.PasswordProtected)
-                    throw new PdfToolException(Path.GetFileName(path) + " 有密码保护，请先去掉密码再处理。", ex);
-                throw new PdfToolException(Path.GetFileName(path) + " 读不了，可能已经损坏或不是 PDF。", ex);
+                    throw new PdfToolException(Path.GetFileName(path) + " 有打开密码，请先去掉密码。", ex);
+                throw new PdfToolException(Path.GetFileName(path) + " 无法读取，文件可能已损坏。", ex);
             }
             catch (DllNotFoundException ex)
             {
@@ -453,17 +461,6 @@ namespace YCBox.Core.Pdf
         {
             if (!File.Exists(path))
                 throw new PdfToolException("找不到文件：" + path);
-        }
-
-        private static bool LooksLikePassword(Exception ex)
-        {
-            for (var e = ex; e != null; e = e.InnerException)
-            {
-                var m = e.Message ?? "";
-                if (m.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0 || m.IndexOf("encrypt", StringComparison.OrdinalIgnoreCase) >= 0)
-                    return true;
-            }
-            return false;
         }
 
         /// <summary>先写到旁边的临时文件，成功后改成正式名字；失败或取消时删掉临时文件。</summary>

@@ -29,8 +29,8 @@ namespace YCBox.Core.Pdf
         public bool HasWpsSheet { get; internal set; }
         public bool HasWpsSlides { get; internal set; }
 
-        /// <summary>Word 2013 起才能直接打开 PDF（“PDF 重排”）。</summary>
-        public bool CanPdfToWord => HasWord && WordVersion >= 15;
+        /// <summary>Word 2013 起才能直接打开 PDF（“PDF 重排”）。读不出版本号时也让用户试。</summary>
+        public bool CanPdfToWord => HasWord && (WordVersion >= 15 || WordVersion == 0);
 
         public bool CanToPdf(OfficeKind kind)
         {
@@ -127,15 +127,73 @@ namespace YCBox.Core.Pdf
             }
         }
 
-        /// <summary>HKCR\Word.Application\CurVer = “Word.Application.16” → 16。</summary>
+        /// <summary>
+        /// Word 的主版本号。先看 HKCR\Word.Application\CurVer（“Word.Application.16”）；
+        /// Office 365 等即点即用版有时没有这一项，再看自动化接口指向的 WINWORD.EXE 的文件版本，最后看即点即用的配置。
+        /// </summary>
         internal static int ProgIdVersion(string progId)
         {
-            try
+            var v = Safe(() =>
             {
                 using (var key = Registry.ClassesRoot.OpenSubKey(progId + "\\CurVer"))
                     return ParseCurVer(key?.GetValue(null) as string);
+            });
+            if (v > 0)
+                return v;
+            v = Safe(() => ServerExeVersion(progId));
+            if (v > 0)
+                return v;
+            return Safe(() =>
+            {
+                using (var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (var key = hklm.OpenSubKey(@"SOFTWARE\Microsoft\Office\ClickToRun\Configuration"))
+                    return ParseCurVer("x." + ((key?.GetValue("VersionToReport") as string) ?? "").Split('.')[0]);
+            });
+        }
+
+        /// <summary>ProgID → CLSID → LocalServer32 里的 exe → 文件主版本号（64 位、32 位注册表都看）。</summary>
+        private static int ServerExeVersion(string progId)
+        {
+            string clsid;
+            using (var key = Registry.ClassesRoot.OpenSubKey(progId + "\\CLSID"))
+                clsid = key?.GetValue(null) as string;
+            if (string.IsNullOrEmpty(clsid))
+                return 0;
+            foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+            {
+                using (var root = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, view))
+                using (var key = root.OpenSubKey("CLSID\\" + clsid + "\\LocalServer32"))
+                {
+                    var exe = ExePath(key?.GetValue(null) as string);
+                    if (exe != null && File.Exists(exe))
+                        return FileVersionInfo.GetVersionInfo(exe).FileMajorPart;
+                }
             }
-            catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException)
+            return 0;
+        }
+
+        /// <summary>“"C:\...\WINWORD.EXE" /Automation” 或 “C:\...\WINWORD.EXE /Automation” → exe 路径。</summary>
+        internal static string ExePath(string command)
+        {
+            if (string.IsNullOrWhiteSpace(command))
+                return null;
+            command = command.Trim();
+            if (command.StartsWith("\"", StringComparison.Ordinal))
+            {
+                var end = command.IndexOf('"', 1);
+                return end > 1 ? command.Substring(1, end - 1) : null;
+            }
+            var exe = command.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            return exe > 0 ? command.Substring(0, exe + 4) : command;
+        }
+
+        private static int Safe(Func<int> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException || ex is ArgumentException)
             {
                 return 0;
             }
@@ -154,6 +212,17 @@ namespace YCBox.Core.Pdf
         /// <summary>Word / Excel / PPT（或 WPS 对应格式）转 PDF。</summary>
         public static void ToPdf(OfficeInfo office, string input, string output, CancellationToken cancel = default(CancellationToken))
         {
+            if (KindOf(input) == null)
+                throw new PdfToolException(Path.GetFileName(input) + " 不是 Word、Excel 或 PPT 文档。");
+            if (!File.Exists(input))
+                throw new PdfToolException("找不到文件：" + input);
+            if (!OfficeWorker.TryRun("topdf", input, output, cancel))
+                ToPdfHere(office, input, output, cancel);
+        }
+
+        /// <summary>在本进程里调用 Office 转 PDF。</summary>
+        internal static void ToPdfHere(OfficeInfo office, string input, string output, CancellationToken cancel)
+        {
             var kind = KindOf(input) ?? throw new PdfToolException(Path.GetFileName(input) + " 不是 Word、Excel 或 PPT 文档。");
             if (!File.Exists(input))
                 throw new PdfToolException("找不到文件：" + input);
@@ -166,7 +235,7 @@ namespace YCBox.Core.Pdf
                 {
                     var useWps = office.HasWpsWriter && (preferWps || !office.HasWord);
                     if (!useWps && !office.HasWord)
-                        throw new PdfToolException("没有找到 Word 或 WPS 文字，转不了 Word 文档。");
+                        throw new PdfToolException("没有找到 Word 或 WPS。");
                     WriteVia(output, ".pdf", temp => Run(useWps ? "KWps.Application" : "Word.Application", useWps ? "wps" : "WINWORD",
                         app => WordToPdf(app, input, temp), cancel));
                     break;
@@ -175,7 +244,7 @@ namespace YCBox.Core.Pdf
                 {
                     var useWps = office.HasWpsSheet && (preferWps || !office.HasExcel);
                     if (!useWps && !office.HasExcel)
-                        throw new PdfToolException("没有找到 Excel 或 WPS 表格，转不了表格。");
+                        throw new PdfToolException("没有找到 Excel 或 WPS。");
                     WriteVia(output, ".pdf", temp => Run(useWps ? "KET.Application" : "Excel.Application", useWps ? "et" : "EXCEL",
                         app => ExcelToPdf(app, input, temp), cancel));
                     break;
@@ -184,7 +253,7 @@ namespace YCBox.Core.Pdf
                 {
                     var useWps = office.HasWpsSlides && (preferWps || !office.HasPowerPoint);
                     if (!useWps && !office.HasPowerPoint)
-                        throw new PdfToolException("没有找到 PowerPoint 或 WPS 演示，转不了 PPT。");
+                        throw new PdfToolException("没有找到 PowerPoint 或 WPS。");
                     WriteVia(output, ".pdf", temp => Run(useWps ? "KWPP.Application" : "PowerPoint.Application", useWps ? "wpp" : "POWERPNT",
                         app => PowerPointToPdf(app, input, temp), cancel));
                     break;
@@ -196,9 +265,16 @@ namespace YCBox.Core.Pdf
         public static void PdfToWord(OfficeInfo office, string input, string output, CancellationToken cancel = default(CancellationToken))
         {
             if (!office.CanPdfToWord)
-                throw new PdfToolException("PDF 转 Word 要用 Microsoft Word 2013 或更新的版本，这台电脑上没有找到。");
+                throw new PdfToolException("需要 Word 2013 或更新版本。");
             if (!File.Exists(input))
                 throw new PdfToolException("找不到文件：" + input);
+            if (!OfficeWorker.TryRun("pdftoword", input, output, cancel))
+                PdfToWordHere(input, output, cancel);
+        }
+
+        /// <summary>在本进程里调用 Word 把 PDF 另存为 docx。</summary>
+        internal static void PdfToWordHere(string input, string output, CancellationToken cancel)
+        {
             WriteVia(output, ".docx", temp => Run("Word.Application", "WINWORD", app =>
             {
                 PrepareWord(app);
@@ -289,7 +365,7 @@ namespace YCBox.Core.Pdf
                 }
                 catch (COMException ex)
                 {
-                    throw new PdfToolException("这个表格没有能打印的内容，或者打印区域设置有问题：" + ex.Message, ex);
+                    throw new PdfToolException("表格没有可打印的内容。", ex);
                 }
             }
             finally
@@ -341,6 +417,30 @@ namespace YCBox.Core.Pdf
         /// </summary>
         private static void Run(string progId, string processName, Action<dynamic> work, CancellationToken cancel)
         {
+            try
+            {
+                RunOnce(progId, processName, work, cancel);
+            }
+            catch (PdfToolException ex) when (IsDisconnect(ex.InnerException))
+            {
+                // Office 刚启动就退出了（第一次运行的初始化、加载项崩溃等），换一个新进程再试一次
+                cancel.ThrowIfCancellationRequested();
+                Thread.Sleep(1500);
+                RunOnce(progId, processName, work, cancel);
+            }
+        }
+
+        /// <summary>和 Office 的连接断了：对象不存在、已断开、RPC 服务器不可用、调用失败。</summary>
+        private static bool IsDisconnect(Exception ex)
+        {
+            if (!(ex is COMException com))
+                return false;
+            var code = (uint)com.ErrorCode;
+            return code == 0x80010114 || code == 0x80010108 || code == 0x800706BA || code == 0x800706BE;
+        }
+
+        private static void RunOnce(string progId, string processName, Action<dynamic> work, CancellationToken cancel)
+        {
             var before = new HashSet<int>(ProcessIds(processName));
             Exception error = null;
             var thread = new Thread(() =>
@@ -376,7 +476,7 @@ namespace YCBox.Core.Pdf
                 KillNewProcesses(processName, before);
                 thread.Join(TimeSpan.FromSeconds(10));
                 cancel.ThrowIfCancellationRequested();
-                throw new PdfToolException("转换超过 " + (int)Timeout.TotalMinutes + " 分钟还没完成，已经停止。文件可能有密码、损坏，或者 Office 弹出了需要处理的提示。");
+                throw new PdfToolException("超过 " + (int)Timeout.TotalMinutes + " 分钟没完成，已停止。");
             }
 
             if (error == null)
@@ -388,9 +488,11 @@ namespace YCBox.Core.Pdf
             {
                 var message = com.Message ?? "";
                 if (message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0 || message.IndexOf("密码", StringComparison.Ordinal) >= 0)
-                    throw new PdfToolException("文档有密码保护，请先在 " + name + " 里去掉密码再转换。", com);
+                    throw new PdfToolException("文档有密码，请先去掉密码。", com);
                 if ((uint)com.ErrorCode == 0x80080005)
-                    throw new PdfToolException(name + " 没能启动（可能正在升级、未激活，或者弹出了需要先处理的窗口）。请先手动打开 " + name + " 看看。", com);
+                    throw new PdfToolException(name + " 启动不了，请先手动打开一次 " + name + "。", com);
+                if (IsDisconnect(com))
+                    throw new PdfToolException(name + " 意外退出，请先手动打开一次 " + name + "，处理完弹出的窗口再试。", com);
                 throw new PdfToolException(name + " 转换失败：" + message, com);
             }
             throw new PdfToolException(name + " 转换失败：" + error.Message, error);
@@ -444,7 +546,7 @@ namespace YCBox.Core.Pdf
             }
             catch (UnauthorizedAccessException ex)
             {
-                throw new PdfToolException("没有权限写入 " + folder + "，换一个保存位置试试。", ex);
+                throw new PdfToolException("没有权限写入 " + folder + "，请换个保存位置。", ex);
             }
             finally
             {

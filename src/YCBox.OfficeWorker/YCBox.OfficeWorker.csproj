@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 以普通权限调用 Office 做转换（YCBox 本身以管理员身份运行，见 YCBox.Core/Pdf/OfficeWorker.cs） -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>YCBox.OfficeWorker</AssemblyName>
+    <RootNamespace>YCBox.OfficeWorker</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\YCBox.Core\YCBox.Core.csproj" />
+  </ItemGroup>
+</Project>

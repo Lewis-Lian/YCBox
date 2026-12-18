@@ -101,6 +101,29 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public void MergesPdfWithBrokenXrefTable()
+        {
+            using (var dir = new TempDirectory())
+            {
+                // 目录表（xref）声明的条数比实际多一条：看图软件照常打开，PDFsharp 会报 “Unexpected token”
+                var good = MakePdf(dir.Path, "正常.pdf", 2);
+                var broken = MakePdf(dir.Path, "目录坏了.pdf", 3);
+                var text = System.Text.Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(broken));
+                var at = text.LastIndexOf("\nxref\n0 ", System.StringComparison.Ordinal);
+                Assert.True(at >= 0, "PDFsharp 写的是传统目录表");
+                var start = at + "\nxref\n0 ".Length;
+                var end = text.IndexOf('\n', start);
+                var count = int.Parse(text.Substring(start, end - start).Trim());
+                text = text.Substring(0, start) + (count + 1) + text.Substring(end);
+                File.WriteAllBytes(broken, System.Text.Encoding.GetEncoding(28591).GetBytes(text));
+
+                var output = Path.Combine(dir.Path, "合并.pdf");
+                PdfTools.Merge(new[] { good, broken }, output);
+                Assert.Equal(5, PageCount(output));
+            }
+        }
+
+        [Fact]
         public void ImagesBecomePagesAndRotatedPhotosAreUpright()
         {
             using (var dir = new TempDirectory())
@@ -159,6 +182,15 @@ namespace YCBox.Core.Tests
             Assert.Equal(OfficeKind.Excel, OfficeConverter.KindOf(@"C:\a\表.XLSX"));
             Assert.Equal(OfficeKind.Word, OfficeConverter.KindOf("a.wps"));
             Assert.Null(OfficeConverter.KindOf("a.pdf"));
+        }
+
+        [Fact]
+        public void ReadsOfficeServerPath()
+        {
+            Assert.Equal(@"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE",
+                OfficeConverter.ExePath(@"""C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE"" /Automation"));
+            Assert.Equal(@"C:\PROGRA~1\MICROS~1\Office15\WINWORD.EXE", OfficeConverter.ExePath(@"C:\PROGRA~1\MICROS~1\Office15\WINWORD.EXE /Automation"));
+            Assert.Null(OfficeConverter.ExePath(""));
         }
 
         // ---------- 帮助 ----------

@@ -1,4 +1,4 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -12,6 +12,10 @@ EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FluentCleaner.Core", "third_party\FluentCleaner\FluentCleaner.Core\FluentCleaner.Core.csproj", "{B9F70DE2-3B28-4689-9546-C7BA452589BD}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "RogueCleaner.Core", "third_party\RogueCleaner\RogueCleaner.Core.csproj", "{6C2E4F1A-8B3D-4E7A-9F21-3A5B7C9D0E14}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{593781C2-44D4-4B5F-A39A-34EA25E0AF0E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YCBox.OfficeWorker", "src\YCBox.OfficeWorker\YCBox.OfficeWorker.csproj", "{99E10AAC-F13F-455A-97E6-E0895BBD48CF}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -39,8 +43,15 @@ Global
 		{6C2E4F1A-8B3D-4E7A-9F21-3A5B7C9D0E14}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6C2E4F1A-8B3D-4E7A-9F21-3A5B7C9D0E14}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6C2E4F1A-8B3D-4E7A-9F21-3A5B7C9D0E14}.Release|Any CPU.Build.0 = Release|Any CPU
+		{99E10AAC-F13F-455A-97E6-E0895BBD48CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{99E10AAC-F13F-455A-97E6-E0895BBD48CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{99E10AAC-F13F-455A-97E6-E0895BBD48CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{99E10AAC-F13F-455A-97E6-E0895BBD48CF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{99E10AAC-F13F-455A-97E6-E0895BBD48CF} = {593781C2-44D4-4B5F-A39A-34EA25E0AF0E}
 	EndGlobalSection
 EndGlobal

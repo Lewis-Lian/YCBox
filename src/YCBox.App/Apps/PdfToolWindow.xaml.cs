@@ -14,6 +14,8 @@ namespace YCBox.App.Apps
         {
             InitializeComponent();
             DataContext = vm;
+            // 以管理员身份运行时 WPF 收不到从资源管理器拖进来的文件，改用 WM_DROPFILES
+            ElevatedDrop.Attach(this, files => vm.Drop(files));
             SourceInitialized += (s, e) => MaximizeFix.Attach(this);
             // 关窗口就停下正在做的转换（后台开的 Office 也会被结束）
             Closed += (s, e) => vm.CancelWork();
