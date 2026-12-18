@@ -56,8 +56,9 @@
             </Grid.ColumnDefinitions>
 
             <!-- 左：内容和设置 -->
-            <Border Style="{StaticResource Card}" Padding="20,16">
-                <DockPanel>
+            <Border Style="{StaticResource Card}" Padding="0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <DockPanel Margin="20,16">
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -67,26 +68,12 @@
                         <ComboBox Grid.Column="1" Width="180" HorizontalAlignment="Left" ItemsSource="{Binding Modes}" SelectedIndex="{Binding ModeIndex}" AutomationProperties.Name="内容类型" />
                     </Grid>
 
-                    <Grid DockPanel.Dock="Bottom" Margin="0,16,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="10" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="容错级别" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <ComboBox Grid.Column="1" Width="260" HorizontalAlignment="Left" ItemsSource="{Binding Levels}" SelectedIndex="{Binding LevelIndex}" AutomationProperties.Name="容错级别" />
-                        <TextBlock Grid.Row="2" Text="图片大小" VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <ComboBox Grid.Row="2" Grid.Column="1" Width="260" HorizontalAlignment="Left" ItemsSource="{Binding Sizes}" SelectedIndex="{Binding SizeIndex}" AutomationProperties.Name="图片大小" />
-                    </Grid>
 
+                    <StackPanel>
                     <Grid>
                         <!-- 文字 -->
                         <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                 VerticalContentAlignment="Top" MinHeight="120" AutomationProperties.Name="二维码内容"
+                                 VerticalContentAlignment="Top" MinHeight="150" MaxHeight="260" AutomationProperties.Name="二维码内容"
                                  Visibility="{Binding IsTextMode, Converter={StaticResource BoolToVisibility}}" />
                         <!-- Wi-Fi -->
                         <StackPanel Visibility="{Binding IsWifiMode, Converter={StaticResource BoolToVisibility}}">
@@ -101,7 +88,24 @@
                             <CheckBox Content="这是隐藏的 Wi-Fi（搜不到名字的那种）" IsChecked="{Binding WifiHidden}" />
                         </StackPanel>
                     </Grid>
+                    <Grid Margin="0,20,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="10" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="容错级别" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <ComboBox Grid.Column="1" Width="260" HorizontalAlignment="Left" ItemsSource="{Binding Levels}" SelectedIndex="{Binding LevelIndex}" AutomationProperties.Name="容错级别" />
+                        <TextBlock Grid.Row="2" Text="图片大小" VerticalAlignment="Center" Margin="0,0,16,0" />
+                        <ComboBox Grid.Row="2" Grid.Column="1" Width="260" HorizontalAlignment="Left" ItemsSource="{Binding Sizes}" SelectedIndex="{Binding SizeIndex}" AutomationProperties.Name="图片大小" />
+                    </Grid>
+                    </StackPanel>
                 </DockPanel>
+                </ScrollViewer>
             </Border>
 
             <!-- 右：预览 -->

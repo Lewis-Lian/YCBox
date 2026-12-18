@@ -35,7 +35,7 @@
                 <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
                            Text="把截图、拍的文件、照片里的字认出来，可以修改后复制。用的是 Windows 自带的文字识别，不联网。" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,4,0,0" IsEnabled="{Binding CanUse}">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,4,0,0" Visibility="{Binding CanUse, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="语言" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource InkSoftBrush}" />
                 <ComboBox Width="190" ItemsSource="{Binding Languages}" DisplayMemberPath="Name" SelectedIndex="{Binding LanguageIndex}" AutomationProperties.Name="识别语言" />
                 <Button Content="重新识别" Command="{Binding RecognizeCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
