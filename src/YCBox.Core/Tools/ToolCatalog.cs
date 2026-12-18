@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Runtime.InteropServices;
@@ -19,6 +20,9 @@ namespace YCBox.Core.Tools
 
         /// <summary>zip，整个解压。</summary>
         Zip,
+
+        /// <summary>Windows Installer 安装包，用“管理安装”（msiexec /a）只解出文件，不装进系统。</summary>
+        Msi,
     }
 
     /// <summary>官网上的最新版。</summary>
@@ -90,6 +94,9 @@ namespace YCBox.Core.Tools
 
         /// <summary>解压到临时文件夹后、替换旧版前调用（比如给 Rufus 放 rufus.ini 让它便携运行）。</summary>
         internal Action<string> Prepare { get; set; }
+
+        /// <summary>更新时把旧版里多出来的文件（工具自己的设置）搬到新版。整套软件（LibreOffice）不搬，免得新旧文件混在一起。</summary>
+        internal bool KeepFilesOnUpdate { get; set; } = true;
 
         public bool IsSupported => UnsupportedReason == null;
 
@@ -254,7 +261,106 @@ namespace YCBox.Core.Tools
                     },
                     CustomDownload = HiBitTool.DownloadAsync,
                 },
+                new ToolDefinition
+                {
+                    Id = LibreOfficeId, Name = "LibreOffice",
+                    Summary = "免费办公软件。没装 Office 和 WPS 时，PDF 工具用它转换文档。",
+                    Publisher = "The Document Foundation", License = "开源（MPL-2.0）", Homepage = "https://zh-cn.libreoffice.org/",
+                    SizeText = "约 350 MB",
+                    FolderName = "LibreOffice", ExeName = @"program\soffice.exe", Signer = "The Document Foundation",
+                    Hosts = LibreOfficeHosts, MaxBytes = 600L << 20, KeepFilesOnUpdate = false,
+                    Resolve = ResolveLibreOfficeAsync,
+                },
             };
+        }
+
+        public const string LibreOfficeId = "libreoffice";
+
+        /// <summary>LibreOffice（没装 Office 和 WPS 时转换文档用）。</summary>
+        public static ToolDefinition LibreOffice => All.First(t => t.Id == LibreOfficeId);
+
+        // ---- LibreOffice：国内开源镜像站（清华、中科大、南大）的 stable 目录，和官方同步 ----
+
+        private const string LibreOfficeArchiveHost = "downloadarchive.documentfoundation.org";
+
+        internal static readonly string[] LibreOfficeMirrors =
+        {
+            "https://mirrors.tuna.tsinghua.edu.cn/libreoffice/libreoffice/stable/",
+            "https://mirrors.ustc.edu.cn/tdf/libreoffice/stable/",
+            "https://mirrors.nju.edu.cn/tdf/libreoffice/stable/",
+        };
+
+        private static readonly string[] LibreOfficeHosts =
+        {
+            "mirrors.tuna.tsinghua.edu.cn", "mirrors.ustc.edu.cn", "mirrors.nju.edu.cn", LibreOfficeArchiveHost,
+        };
+
+        /// <summary>Win7/8 能用的最后一版（25.8 起要 Windows 10）。镜像站只留新版本，旧版从官方归档下载。</summary>
+        internal const string LibreOfficeLegacyVersion = "25.2.7.2";
+
+        private static async Task<ToolRelease> ResolveLibreOfficeAsync(HttpClient client, CancellationToken token)
+        {
+            var folder = Arch == "x86" ? "x86" : "x86_64";
+            var suffix = Arch == "x86" ? "x86" : "x86-64";
+            if (Environment.OSVersion.Version.Major < 10)
+            {
+                var v = LibreOfficeLegacyVersion;
+                return new ToolRelease
+                {
+                    Version = v,
+                    Kind = PackageKind.Msi,
+                    Url = new Uri("https://" + LibreOfficeArchiveHost + "/libreoffice/old/" + v + "/win/" + folder + "/LibreOffice_" + v + "_Win_" + suffix + ".msi"),
+                };
+            }
+
+            Exception error = null;
+            foreach (var mirror in LibreOfficeMirrors)
+            {
+                try
+                {
+                    var html = await client.GetStringAsync(mirror).ConfigureAwait(false);
+                    // 从新到旧找第一个有本机位数安装包的版本（32 位版以后可能不再提供）
+                    foreach (var v in LibreOfficeVersions(html))
+                    {
+                        var dir = mirror + v + "/win/" + folder + "/";
+                        var file = "LibreOffice_" + v + "_Win_" + suffix + ".msi";
+                        string list;
+                        try
+                        {
+                            list = await client.GetStringAsync(dir).ConfigureAwait(false);
+                        }
+                        catch (HttpRequestException)
+                        {
+                            continue;
+                        }
+                        if (list.IndexOf("\"" + file + "\"", StringComparison.OrdinalIgnoreCase) < 0)
+                            continue;
+                        return new ToolRelease
+                        {
+                            Version = v,
+                            Kind = PackageKind.Msi,
+                            Url = new Uri(dir + file),
+                            Mirrors = LibreOfficeMirrors.Where(m => m != mirror).Select(m => new Uri(m + v + "/win/" + folder + "/" + file)).ToList(),
+                        };
+                    }
+                }
+                catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException)
+                {
+                    token.ThrowIfCancellationRequested();
+                    error = ex;
+                }
+            }
+            throw new InvalidDataException("镜像站上找不到 LibreOffice 的安装包" + (error == null ? "。" : "：" + error.Message));
+        }
+
+        /// <summary>目录页里的版本文件夹（“26.8.3/”），从新到旧。</summary>
+        internal static List<string> LibreOfficeVersions(string html)
+        {
+            var list = new List<Version>();
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(html ?? "", @"href=""(\d+\.\d+\.\d+)/"""))
+                if (Version.TryParse(m.Groups[1].Value, out var v) && !list.Contains(v))
+                    list.Add(v);
+            return list.OrderByDescending(v => v).Select(v => v.ToString()).ToList();
         }
 
         /// <summary>x86、x64 或 arm64。</summary>

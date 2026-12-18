@@ -233,7 +233,21 @@
 
                             <!-- 本机用不了 -->
                             <Border Style="{StaticResource WarnBar}" Margin="0,0,0,12" Visibility="{Binding Current.IsUnavailable, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{Binding Current.UnavailableText}" TextWrapping="Wrap" FontSize="13" LineHeight="20" Foreground="{StaticResource WarnBrush}" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Current.UnavailableText}" TextWrapping="Wrap" FontSize="13" LineHeight="20" Foreground="{StaticResource WarnBrush}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding Current.CanDownloadLibreOffice, Converter={StaticResource BoolToVisibility}}">
+                                        <Button Content="下载 LibreOffice" Command="{Binding DownloadLibreOfficeCommand}" Style="{StaticResource SecondaryButton}" MinWidth="120"
+                                                Visibility="{Binding IsDownloadingLibreOffice, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}" />
+                                        <Button Content="取消" Command="{Binding CancelDownloadCommand}" Style="{StaticResource SecondaryButton}" MinWidth="80"
+                                                Visibility="{Binding IsDownloadingLibreOffice, Converter={StaticResource BoolToVisibility}}" />
+                                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center" MinWidth="220">
+                                            <TextBlock Text="{Binding LibreOfficeStatus}" FontSize="12" TextWrapping="Wrap"
+                                                       Visibility="{Binding LibreOfficeStatus, Converter={x:Static local:NullToCollapsedConverter.Instance}}" />
+                                            <ProgressBar Margin="0,4,0,0" Minimum="0" Maximum="100" Height="4" Value="{Binding LibreOfficePercent, Mode=OneWay}"
+                                                         Visibility="{Binding IsDownloadingLibreOffice, Converter={StaticResource BoolToVisibility}}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
                             </Border>
 
                             <Border Style="{StaticResource InfoBar}" Margin="0,0,0,12" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">

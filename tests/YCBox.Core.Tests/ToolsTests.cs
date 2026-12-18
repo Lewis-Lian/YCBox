@@ -85,7 +85,7 @@ namespace YCBox.Core.Tests
         public void CatalogIsComplete()
         {
             var ids = ToolCatalog.All.Select(t => t.Id).ToArray();
-            Assert.Equal(new[] { "everything", "rufus", "officetoolplus", "hibit" }, ids);
+            Assert.Equal(new[] { "everything", "rufus", "officetoolplus", "hibit", "libreoffice" }, ids);
             foreach (var tool in ToolCatalog.All)
             {
                 Assert.StartsWith("https://", tool.Homepage);

@@ -85,6 +85,28 @@ namespace YCBox.Core.Tools
             Directory.CreateDirectory(staging);
             if (release.Kind == PackageKind.Zip)
                 ExtractZip(package, staging);
+            else if (release.Kind == PackageKind.Msi)
+            {
+                // 先查安装包本身的签名，再让 msiexec 解包
+                var msi = package + ".msi";
+                TryDelete(msi);
+                File.Move(package, msi);
+                try
+                {
+                    if (tool.Signer != null)
+                    {
+                        var bad = Authenticode.Check(msi, tool.Signer);
+                        if (bad != null)
+                            throw new InvalidDataException("下载的 " + tool.Name + " 安装包" + bad + "，可能被篡改，已停止。");
+                    }
+                    ExtractMsi(msi, staging);
+                }
+                finally
+                {
+                    TryDelete(msi);
+                }
+                HoistProgram(staging, tool.ExeName);
+            }
             else
                 File.Copy(package, Path.Combine(staging, tool.ExeName));
             TryDelete(package);
@@ -203,6 +225,72 @@ namespace YCBox.Core.Tools
             }
         }
 
+        /// <summary>msiexec 解包最多等多久。</summary>
+        internal static TimeSpan MsiTimeout = TimeSpan.FromMinutes(15);
+
+        /// <summary>“管理安装”：把安装包里的文件解到 targetDir，不写注册表、不进“程序和功能”。</summary>
+        internal static void ExtractMsi(string msiPath, string targetDir)
+        {
+            var log = Path.Combine(Path.GetTempPath(), "YCBox-msi-" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".log");
+            var info = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe"),
+                "/a \"" + msiPath + "\" /qn TARGETDIR=\"" + targetDir.TrimEnd('\\') + "\" /l*v \"" + log + "\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            try
+            {
+                using (var p = System.Diagnostics.Process.Start(info))
+                {
+                    if (!p.WaitForExit((int)MsiTimeout.TotalMilliseconds))
+                    {
+                        try
+                        {
+                            p.Kill();
+                        }
+                        catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)
+                        {
+                        }
+                        throw new TimeoutException("解压安装包超时。");
+                    }
+                    // 0 成功，3010 要重启（管理安装不会出现，但也算成功）
+                    if (p.ExitCode != 0 && p.ExitCode != 3010)
+                        throw new InvalidDataException("解压安装包失败（msiexec 返回 " + p.ExitCode + "）。");
+                }
+            }
+            finally
+            {
+                TryDelete(log);
+            }
+        }
+
+        /// <summary>
+        /// 管理安装会按安装包里的目录结构摆放（可能多套一两层文件夹）。找到主程序，把它所在的软件根目录提到 staging 下，
+        /// 再删掉解包时留下的 .msi 副本。
+        /// </summary>
+        internal static void HoistProgram(string staging, string exeName)
+        {
+            var wanted = Path.Combine(staging, exeName);
+            if (File.Exists(wanted))
+            {
+                foreach (var msi in Directory.GetFiles(staging, "*.msi"))
+                    TryDelete(msi);
+                return;
+            }
+            var found = Directory.EnumerateFiles(staging, Path.GetFileName(exeName), SearchOption.AllDirectories)
+                .FirstOrDefault(f => f.EndsWith(Path.DirectorySeparatorChar + exeName, StringComparison.OrdinalIgnoreCase));
+            if (found == null)
+                return;
+            var root = found.Substring(0, found.Length - exeName.Length).TrimEnd(Path.DirectorySeparatorChar);
+            var moved = staging + ".root";
+            DeleteDir(moved);
+            Directory.Move(root, moved);
+            DeleteDir(staging);
+            Directory.Move(moved, staging);
+            foreach (var msi in Directory.GetFiles(staging, "*.msi"))
+                TryDelete(msi);
+        }
+
         /// <summary>所有条目都在同一个顶层文件夹里时返回“文件夹名/”，否则 null。</summary>
         internal static string CommonTopFolder(System.Collections.Generic.IEnumerable<string> names)
         {
@@ -245,7 +333,8 @@ namespace YCBox.Core.Tools
                 {
                     throw new IOException(tool.Name + " 可能正在运行，先关掉它再更新。");
                 }
-                KeepUserFiles(old, staging);
+                if (tool.KeepFilesOnUpdate)
+                    KeepUserFiles(old, staging);
             }
             try
             {

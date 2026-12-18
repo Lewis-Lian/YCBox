@@ -123,6 +123,15 @@ namespace YCBox.App.Apps
             internal set => SetProperty(ref _unavailableText, value);
         }
 
+        private bool _canDownloadLibreOffice;
+
+        /// <summary>用不了，但下载 LibreOffice 后就能用。</summary>
+        public bool CanDownloadLibreOffice
+        {
+            get => _canDownloadLibreOffice;
+            internal set => SetProperty(ref _canDownloadLibreOffice, value);
+        }
+
         /// <summary>“使用本机的 Microsoft Word 转换”这类说明。</summary>
         public string EngineText
         {

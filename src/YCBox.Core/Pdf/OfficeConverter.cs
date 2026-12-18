@@ -32,10 +32,16 @@ namespace YCBox.Core.Pdf
         /// <summary>装了 Office，但它的调用接口被 WPS 占用了（WPS 的“兼容第三方系统和软件”）。</summary>
         public bool TakenByWps { get; internal set; }
 
-        /// <summary>Word 2013 起才能直接打开 PDF（“PDF 重排”）。读不出版本号时也让用户试。</summary>
-        public bool CanPdfToWord => HasWord && (WordVersion >= 15 || WordVersion == 0);
+        /// <summary>“常用工具”里下载好了 LibreOffice（没有 Office 和 WPS 时用它）。</summary>
+        public bool HasLibreOffice { get; internal set; }
 
-        public bool CanToPdf(OfficeKind kind)
+        /// <summary>Word 2013 起才能直接打开 PDF（“PDF 重排”）。读不出版本号时也让用户试。</summary>
+        public bool CanPdfToWordWithWord => HasWord && (WordVersion >= 15 || WordVersion == 0);
+
+        public bool CanPdfToWord => CanPdfToWordWithWord || HasLibreOffice;
+
+        /// <summary>装了 Office 或 WPS（不算 LibreOffice）。</summary>
+        public bool HasOfficeOrWps(OfficeKind kind)
         {
             switch (kind)
             {
@@ -45,15 +51,19 @@ namespace YCBox.Core.Pdf
             }
         }
 
+        public bool CanToPdf(OfficeKind kind) => HasOfficeOrWps(kind) || HasLibreOffice;
+
         /// <summary>转这一类文档会用哪个软件（给界面显示）。</summary>
         public string EngineName(OfficeKind kind)
         {
+            string name;
             switch (kind)
             {
-                case OfficeKind.Word: return HasWord ? "Microsoft Word" : HasWpsWriter ? "WPS 文字" : null;
-                case OfficeKind.Excel: return HasExcel ? "Microsoft Excel" : HasWpsSheet ? "WPS 表格" : null;
-                default: return HasPowerPoint ? "Microsoft PowerPoint" : HasWpsSlides ? "WPS 演示" : null;
+                case OfficeKind.Word: name = HasWord ? "Microsoft Word" : HasWpsWriter ? "WPS 文字" : null; break;
+                case OfficeKind.Excel: name = HasExcel ? "Microsoft Excel" : HasWpsSheet ? "WPS 表格" : null; break;
+                default: name = HasPowerPoint ? "Microsoft PowerPoint" : HasWpsSlides ? "WPS 演示" : null; break;
             }
+            return name ?? (HasLibreOffice ? "LibreOffice" : null);
         }
     }
 
@@ -134,6 +144,7 @@ namespace YCBox.Core.Pdf
             }
             if (info.HasWord)
                 info.WordVersion = ProgIdVersion("Word.Application");
+            info.HasLibreOffice = LibreOfficeConverter.IsReady;
             return info;
         }
 
@@ -266,7 +277,9 @@ namespace YCBox.Core.Pdf
                 throw new PdfToolException("找不到文件：" + input);
             Traced("转 PDF：" + Path.GetFileName(input), () =>
             {
-                if (!OfficeWorker.TryRun("topdf", input, output, cancel))
+                if (!office.HasOfficeOrWps(KindOf(input).Value) && office.HasLibreOffice)
+                    LibreOfficeConverter.ToPdf(input, output, cancel);
+                else if (!OfficeWorker.TryRun("topdf", input, output, cancel))
                     ToPdfHere(office, input, output, cancel);
             });
         }
@@ -343,7 +356,9 @@ namespace YCBox.Core.Pdf
                 throw new PdfToolException("找不到文件：" + input);
             Traced("PDF 转 Word：" + Path.GetFileName(input), () =>
             {
-                if (!OfficeWorker.TryRun("pdftoword", input, output, cancel))
+                if (!office.CanPdfToWordWithWord)
+                    LibreOfficeConverter.PdfToWord(input, output, cancel);
+                else if (!OfficeWorker.TryRun("pdftoword", input, output, cancel))
                     PdfToWordHere(input, output, cancel);
             });
         }

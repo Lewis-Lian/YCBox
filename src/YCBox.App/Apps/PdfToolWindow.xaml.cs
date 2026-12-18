@@ -18,7 +18,7 @@ namespace YCBox.App.Apps
             ElevatedDrop.Attach(this, files => vm.Drop(files));
             SourceInitialized += (s, e) => MaximizeFix.Attach(this);
             // 关窗口就停下正在做的转换（后台开的 Office 也会被结束）
-            Closed += (s, e) => vm.CancelWork();
+            Closed += (s, e) => { vm.CancelWork(); vm.CancelDownload(); };
             if (detectOffice)
                 Loaded += (s, e) => vm.DetectOffice();
         }

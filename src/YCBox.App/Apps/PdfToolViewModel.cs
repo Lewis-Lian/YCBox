@@ -80,6 +80,7 @@ namespace YCBox.App.Apps
             UseSourceFolderCommand = new RelayCommand(_ => SaveToSource = true, _ => !IsBusy);
             OpenOutputCommand = new RelayCommand(_ => Shell.Reveal(Current?.LastOutput), _ => !string.IsNullOrEmpty(Current?.LastOutput));
             DismissNoticeCommand = new RelayCommand(_ => Notice = null);
+            InitDownload();
 
             foreach (var f in Functions.Where(NeedsOffice))
                 f.EngineText = "正在检查 Office…";
@@ -112,14 +113,16 @@ namespace YCBox.App.Apps
                 {
                     case PdfFunctionKind.ToWord:
                         f.IsAvailable = info.CanPdfToWord;
-                        f.EngineText = info.CanPdfToWord
-                            ? "使用 Microsoft Word 转换，复杂排版可能有偏差。"
+                        f.EngineText = info.CanPdfToWordWithWord ? "使用 Microsoft Word 转换，复杂排版可能有偏差。"
+                            : info.HasLibreOffice ? "使用 LibreOffice 转换，排版可能有较大偏差。"
                             : null;
-                        f.UnavailableText = info.TakenByWps
+                        f.UnavailableText = (info.TakenByWps
                             ? "Word 的接口被 WPS 占用。请在 WPS 配置工具的“高级”中取消“兼容第三方系统和软件”。"
                             : info.HasWord
                             ? "需要 Word 2013 或更新版本。"
-                            : "需要 Microsoft Word 2013 或更新版本。";
+                            : "需要 Microsoft Word 2013 或更新版本。")
+                            + (LibreOfficeConverter.CanDownload ? "也可以下载 LibreOffice（" + LibreOfficeConverter.SizeText + "），但排版效果一般。" : "");
+                        f.CanDownloadLibreOffice = !f.IsAvailable && LibreOfficeConverter.CanDownload;
                         break;
                     case PdfFunctionKind.WordToPdf:
                         SetOffice(f, info, OfficeKind.Word, "Word 或 WPS 文字");
@@ -140,7 +143,10 @@ namespace YCBox.App.Apps
             var engine = info.EngineName(kind);
             f.IsAvailable = engine != null;
             f.EngineText = engine == null ? null : "使用 " + engine + " 转换。";
-            f.UnavailableText = "需要安装 " + needs + "。";
+            f.UnavailableText = LibreOfficeConverter.CanDownload
+                ? "需要安装 " + needs + "，或下载免费的 LibreOffice（" + LibreOfficeConverter.SizeText + "）。"
+                : "需要安装 " + needs + "。";
+            f.CanDownloadLibreOffice = !f.IsAvailable && LibreOfficeConverter.CanDownload;
         }
 
         private static bool NeedsOffice(PdfFunction f) =>
@@ -201,6 +207,81 @@ namespace YCBox.App.Apps
         }
 
         // ================= 加文件 =================
+
+        // ================= 下载 LibreOffice =================
+
+        private bool _isDownloadingLibreOffice;
+        private int _libreOfficePercent;
+        private string _libreOfficeStatus;
+        private CancellationTokenSource _download;
+
+        public AsyncCommand DownloadLibreOfficeCommand { get; private set; }
+        public ICommand CancelDownloadCommand { get; private set; }
+
+        public bool IsDownloadingLibreOffice
+        {
+            get => _isDownloadingLibreOffice;
+            private set
+            {
+                if (SetProperty(ref _isDownloadingLibreOffice, value))
+                    CommandManager.InvalidateRequerySuggested();
+            }
+        }
+
+        public int LibreOfficePercent
+        {
+            get => _libreOfficePercent;
+            private set => SetProperty(ref _libreOfficePercent, value);
+        }
+
+        /// <summary>下载进度或失败原因。</summary>
+        public string LibreOfficeStatus
+        {
+            get => _libreOfficeStatus;
+            private set => SetProperty(ref _libreOfficeStatus, value);
+        }
+
+        private void InitDownload()
+        {
+            DownloadLibreOfficeCommand = new AsyncCommand(DownloadLibreOfficeAsync, () => !IsDownloadingLibreOffice && !IsBusy);
+            CancelDownloadCommand = new RelayCommand(_ => _download?.Cancel(), _ => IsDownloadingLibreOffice);
+        }
+
+        private async Task DownloadLibreOfficeAsync()
+        {
+            IsDownloadingLibreOffice = true;
+            LibreOfficePercent = 0;
+            LibreOfficeStatus = "正在下载 LibreOffice…";
+            _download = new CancellationTokenSource();
+            var progress = new Progress<int>(p =>
+            {
+                LibreOfficePercent = p;
+                LibreOfficeStatus = p >= 99 ? "正在解压，需要一两分钟…" : "正在下载 LibreOffice… " + p + "%";
+            });
+            try
+            {
+                await YCBox.Core.Tools.ToolCatalog.LibreOffice.DownloadAsync(progress, _download.Token);
+                LibreOfficeStatus = null;
+                DetectOffice();
+            }
+            catch (OperationCanceledException)
+            {
+                LibreOfficeStatus = "已取消下载。";
+            }
+            catch (Exception ex)
+            {
+                LibreOfficeStatus = "下载失败：" + ex.Message;
+            }
+            finally
+            {
+                IsDownloadingLibreOffice = false;
+                _download.Dispose();
+                _download = null;
+            }
+        }
+
+        /// <summary>关窗口时停止下载。</summary>
+        internal void CancelDownload() => _download?.Cancel();
 
         public ICommand BackHomeCommand { get; }
         public ICommand AddFilesCommand { get; }
