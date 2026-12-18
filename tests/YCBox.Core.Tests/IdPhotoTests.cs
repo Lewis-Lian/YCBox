@@ -82,6 +82,42 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public void HairEdgeLosesTheOldWallColor()
+        {
+            // 白墙前的深色头发，边缘一圈是头发和白墙的混合色（抗锯齿 + 模糊）：换成蓝底后边缘不能发白
+            var wall = Color.FromArgb(245, 245, 245);
+            var hair = Color.FromArgb(35, 28, 25);
+            var blue = Color.FromArgb(67, 142, 219);
+            using (var bmp = new Bitmap(240, 300))
+            {
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.Clear(wall);
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    // 由外到内越来越实的几圈，模拟发梢的半透明
+                    for (var k = 0; k < 6; k++)
+                        using (var b = new SolidBrush(Color.FromArgb(60 + k * 35, hair)))
+                            g.FillEllipse(b, 50 + k * 2, 40 + k * 2, 140 - k * 4, 180 - k * 4);
+                    using (var b = new SolidBrush(hair))
+                        g.FillEllipse(b, 62, 52, 116, 156);
+                    using (var b = new SolidBrush(Shirt))
+                        g.FillRectangle(b, 30, 230, 180, 70);
+                }
+                var px = PixelImage.FromBitmap(bmp);
+                var mask = BackgroundReplacer.BuildMask(px, BackgroundReplacer.EstimateBackground(px), BackgroundReplacer.DefaultTolerance);
+                var result = BackgroundReplacer.Compose(px, mask, blue);
+                // 从左往右穿过头发边缘：每个像素都应该在蓝和发色之间，不能比两者都亮（白边）
+                for (var x = 40; x < 70; x++)
+                {
+                    var c = Pixel(result, x, 130);
+                    var brightness = c.R + c.G + c.B;
+                    Assert.True(brightness <= blue.R + blue.G + blue.B + 12, "x=" + x + " 出现白边：" + c);
+                }
+                Assert.Equal(hair.ToArgb(), Pixel(result, 120, 130).ToArgb());
+            }
+        }
+
+        [Fact]
         public void WarnsWhenBackgroundIsBusy()
         {
             using (var bmp = new Bitmap(120, 160))

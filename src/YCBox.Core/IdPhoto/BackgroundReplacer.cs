@@ -57,14 +57,18 @@ namespace YCBox.Core.IdPhoto
     /// <summary>抠图结果：每个像素属于人的程度（255 = 人，0 = 背景）。</summary>
     public sealed class BackgroundMask
     {
-        internal BackgroundMask(byte[] alpha, double borderShare, Color background)
+        internal BackgroundMask(byte[] alpha, byte[] foreground, double borderShare, Color background)
         {
             Alpha = alpha;
+            Foreground = foreground;
             BorderShare = borderShare;
             Background = background;
         }
 
         public byte[] Alpha { get; }
+
+        /// <summary>半透明的边缘像素里“人”本身的颜色（B、G、R，每像素 3 字节），已去掉原背景色；其它像素不用。</summary>
+        internal byte[] Foreground { get; }
 
         /// <summary>照片上半部分四周有多少被认成了背景（太低说明背景不是纯色，换底效果会差）。</summary>
         public double BorderShare { get; }
@@ -80,7 +84,8 @@ namespace YCBox.Core.IdPhoto
     /// 纯色背景换底色（不用 AI 模型，Win7 也能用）：
     /// 1. 取照片上边和左右两边的颜色，取中位数当作原背景色；
     /// 2. 只从四周往里“漫水”：和背景色接近、并且和四周连成一片的才算背景，所以脸上、衣服上和背景同色的小块不会被抠掉；
-    /// 3. 接近程度在两个阈值之间的算半透明（头发丝、边缘），再把边缘上残留的旧背景色减掉，换成新颜色时不会有一圈色边。
+    /// 3. 人的轮廓外面一圈（约图片短边的 2%）是边缘：取附近人的颜色和附近背景的颜色，算出每个像素里人占几成（头发丝、碎发），
+    ///    再把混进去的旧背景色去掉，换成新颜色时不会有一圈白边。
     /// 比较颜色时亮度的权重放低一些，墙上的阴影、光线不均也能认成背景。
     /// </summary>
     public static class BackgroundReplacer
@@ -171,61 +176,146 @@ namespace YCBox.Core.IdPhoto
                 if (y < h - 1) Seed(i + w);
             }
 
-            // 离背景 2 像素以内的一圈是边缘（头发丝、衣服轮廓），按颜色远近给半透明
-            var ring = new byte[n]; // 0 = 里面，1/2 = 离背景几像素
-            for (var pass = 1; pass <= 2; pass++)
-            {
-                for (var i = 0; i < n; i++)
-                {
-                    if (reached[i] || ring[i] != 0)
-                        continue;
-                    int x = i % w, y = i / w;
-                    bool Near(int k) => reached[k] || (ring[k] != 0 && ring[k] < pass);
-                    if ((x > 0 && Near(i - 1)) || (x < w - 1 && Near(i + 1)) || (y > 0 && Near(i - w)) || (y < h - 1 && Near(i + w)))
-                        ring[i] = (byte)pass;
-                }
-            }
-
-            var alpha = new byte[n];
+            // 离背景 R 像素以内的是边缘带（头发丝、衣服轮廓）；更里面的是确定的“人”
+            var R = Math.Max(3, (int)Math.Round(Math.Min(w, h) * 0.02));
+            var band = new short[n];
+            head = 0;
+            tail = 0;
             for (var i = 0; i < n; i++)
             {
                 if (reached[i])
                     continue;
-                if (ring[i] == 0)
+                int x = i % w, y = i / w;
+                if ((x > 0 && reached[i - 1]) || (x < w - 1 && reached[i + 1]) || (y > 0 && reached[i - w]) || (y < h - 1 && reached[i + w]))
+                {
+                    band[i] = 1;
+                    queue[tail++] = i;
+                }
+            }
+            while (head < tail)
+            {
+                var i = queue[head++];
+                if (band[i] >= R)
+                    continue;
+                int x = i % w, y = i / w;
+                void Grow(int k)
+                {
+                    if (!reached[k] && band[k] == 0)
+                    {
+                        band[k] = (short)(band[i] + 1);
+                        queue[tail++] = k;
+                    }
+                }
+                if (x > 0) Grow(i - 1);
+                if (x < w - 1) Grow(i + 1);
+                if (y > 0) Grow(i - w);
+                if (y < h - 1) Grow(i + w);
+            }
+
+            var alpha = new byte[n];
+            var fore = new byte[n * 3];
+            var window = R * 2;
+            var step = Math.Max(1, R / 3);
+            for (var i = 0; i < n; i++)
+            {
+                if (reached[i])
+                    continue;
+                var j = i * 4;
+                if (band[i] == 0)
                 {
                     alpha[i] = 255;
                     continue;
                 }
-                var d = dist[i];
-                alpha[i] = d >= t2 ? (byte)255 : d <= t1 ? (byte)0 : (byte)Math.Round((d - t1) / (t2 - t1) * 255);
+                double cr = px[j + 2], cg = px[j + 1], cb = px[j];
+                int x0 = i % w, y0 = i / w;
+
+                // 附近确定是人的颜色、确定是背景的颜色
+                double fr = 0, fg = 0, fb = 0, br = 0, bgc = 0, bb = 0;
+                int nf = 0, nb = 0;
+                for (var yy = Math.Max(0, y0 - window); yy <= Math.Min(h - 1, y0 + window); yy += step)
+                {
+                    for (var xx = Math.Max(0, x0 - window); xx <= Math.Min(w - 1, x0 + window); xx += step)
+                    {
+                        var k = yy * w + xx;
+                        var q = k * 4;
+                        if (reached[k])
+                        {
+                            br += px[q + 2]; bgc += px[q + 1]; bb += px[q];
+                            nb++;
+                        }
+                        else if (band[k] == 0)
+                        {
+                            fr += px[q + 2]; fg += px[q + 1]; fb += px[q];
+                            nf++;
+                        }
+                    }
+                }
+                if (nb > 0) { br /= nb; bgc /= nb; bb /= nb; } else { br = background.R; bgc = background.G; bb = background.B; }
+
+                double a;
+                double outR = cr, outG = cg, outB = cb;
+                double vr = 0, vg = 0, vb = 0, len2 = 0;
+                if (nf > 0)
+                {
+                    fr /= nf; fg /= nf; fb /= nf;
+                    vr = fr - br; vg = fg - bgc; vb = fb - bb;
+                    len2 = vr * vr + vg * vg + vb * vb;
+                }
+                if (len2 >= 400)
+                {
+                    // 这个像素 = a × 人 + (1 − a) × 背景，沿“背景 → 人”的方向投影求 a
+                    a = ((cr - br) * vr + (cg - bgc) * vg + (cb - bb) * vb) / len2;
+                    a = Math.Max(0, Math.Min(1, (a - 0.04) / 0.92));
+                    if (a > 0)
+                    {
+                        // 去掉混进来的背景色；很淡的地方直接用附近人的颜色，避免放大噪点
+                        double ur = Clamp(br + (cr - br) / a), ug = Clamp(bgc + (cg - bgc) / a), ub = Clamp(bb + (cb - bb) / a);
+                        outR = a * ur + (1 - a) * fr;
+                        outG = a * ug + (1 - a) * fg;
+                        outB = a * ub + (1 - a) * fb;
+                    }
+                }
+                else
+                {
+                    // 人和背景颜色太接近（比如白衣服、白墙），只能按颜色差多少给半透明
+                    var d = dist[i];
+                    a = d >= t2 ? 1 : d <= t1 ? 0 : (d - t1) / (t2 - t1);
+                }
+                alpha[i] = (byte)Math.Round(a * 255);
+                fore[i * 3] = (byte)Math.Round(outB);
+                fore[i * 3 + 1] = (byte)Math.Round(outG);
+                fore[i * 3 + 2] = (byte)Math.Round(outR);
             }
-            alpha = Smooth(alpha, w, h);
+            alpha = SmoothBand(alpha, band, w, h);
 
             // 上面 70% 的四周有多少是背景
             int border = 0, bg = 0;
-            var band = Math.Max(2, (int)(Math.Min(w, h) * 0.04));
+            var edge = Math.Max(2, (int)(Math.Min(w, h) * 0.04));
             for (var y = 0; y < (int)(h * 0.7); y += 2)
             {
                 for (var x = 0; x < w; x += 2)
                 {
-                    if (y >= band && x >= band && x < w - band)
+                    if (y >= edge && x >= edge && x < w - edge)
                         continue;
                     border++;
                     if (alpha[y * w + x] < 128)
                         bg++;
                 }
             }
-            return new BackgroundMask(alpha, border == 0 ? 0 : (double)bg / border, background);
+            return new BackgroundMask(alpha, fore, border == 0 ? 0 : (double)bg / border, background);
         }
 
-        /// <summary>3×3 平均，让边缘过渡自然一点。</summary>
-        private static byte[] Smooth(byte[] a, int w, int h)
+        /// <summary>边缘带里做 3×3 平均，过渡自然一点；确定的人和背景不动。</summary>
+        private static byte[] SmoothBand(byte[] a, short[] band, int w, int h)
         {
-            var result = new byte[a.Length];
+            var result = (byte[])a.Clone();
             for (var y = 0; y < h; y++)
             {
                 for (var x = 0; x < w; x++)
                 {
+                    var i = y * w + x;
+                    if (band[i] == 0)
+                        continue;
                     int sum = 0, count = 0;
                     for (var dy = -1; dy <= 1; dy++)
                     {
@@ -241,7 +331,7 @@ namespace YCBox.Core.IdPhoto
                             count++;
                         }
                     }
-                    result[y * w + x] = (byte)(sum / count);
+                    result[i] = (byte)(sum / count);
                 }
             }
             return result;
@@ -253,7 +343,6 @@ namespace YCBox.Core.IdPhoto
             var result = new PixelImage(img.Width, img.Height);
             var src = img.Bgra;
             var dst = result.Bgra;
-            double oldR = mask.Background.R, oldG = mask.Background.G, oldB = mask.Background.B;
             double newR = target.R, newG = target.G, newB = target.B;
             for (int i = 0, n = img.Width * img.Height; i < n; i++)
             {
@@ -268,14 +357,9 @@ namespace YCBox.Core.IdPhoto
                 }
                 else
                 {
-                    // 边缘：原来的颜色 = a × 人 + (1 − a) × 旧背景，先把旧背景减掉再混新背景
-                    double fr = r, fg = g, fb = b;
-                    if (a > 0.15)
-                    {
-                        fr = Clamp((r - (1 - a) * oldR) / a);
-                        fg = Clamp((g - (1 - a) * oldG) / a);
-                        fb = Clamp((b - (1 - a) * oldB) / a);
-                    }
+                    // 边缘：用去掉旧背景色后的人的颜色，和新背景按比例混合
+                    var f = i * 3;
+                    double fr = mask.Foreground[f + 2], fg = mask.Foreground[f + 1], fb = mask.Foreground[f];
                     dst[j] = (byte)Math.Round(a * fb + (1 - a) * newB);
                     dst[j + 1] = (byte)Math.Round(a * fg + (1 - a) * newG);
                     dst[j + 2] = (byte)Math.Round(a * fr + (1 - a) * newR);
