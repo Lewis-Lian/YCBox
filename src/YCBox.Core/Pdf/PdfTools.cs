@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using PdfSharp.Drawing;
+using YCBox.Core.Imaging;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using Pdfium = PdfiumViewer;
@@ -46,7 +47,7 @@ namespace YCBox.Core.Pdf
     public static class PdfTools
     {
         /// <summary>图片转 PDF 能用的格式（.NET 自带的 GDI+ 能读的）。</summary>
-        public static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff" };
+        public static readonly string[] ImageExtensions = ImageFiles.ReadableExtensions;
 
         /// <summary>页数（读不了时抛 PdfToolException）。</summary>
         public static int CountPages(string path)
@@ -205,7 +206,7 @@ namespace YCBox.Core.Pdf
                 using (var probe = new MemoryStream(bytes))
                 using (var img = Image.FromStream(probe, false, false))
                 {
-                    var flip = ExifFlip(img);
+                    var flip = ImageFiles.ExifFlip(img);
                     if (flip == RotateFlipType.RotateNoneFlipNone)
                         return new MemoryStream(bytes);
                     using (var bmp = new Bitmap(img))
@@ -213,7 +214,7 @@ namespace YCBox.Core.Pdf
                         bmp.RotateFlip(flip);
                         var outStream = new MemoryStream();
                         if (img.RawFormat.Equals(ImageFormat.Jpeg))
-                            SaveJpeg(bmp, outStream, 92);
+                            ImageFiles.SaveJpeg(bmp, outStream, 92);
                         else
                             bmp.Save(outStream, ImageFormat.Png);
                         outStream.Position = 0;
@@ -229,27 +230,6 @@ namespace YCBox.Core.Pdf
             {
                 // GDI+ 读到损坏或不支持的图片时报的就是“内存不足”
                 throw new PdfToolException(Path.GetFileName(path) + " 打不开，可能已经损坏或格式不支持。", ex);
-            }
-        }
-
-        private static RotateFlipType ExifFlip(Image img)
-        {
-            const int orientationId = 0x0112;
-            if (!img.PropertyIdList.Contains(orientationId))
-                return RotateFlipType.RotateNoneFlipNone;
-            var item = img.GetPropertyItem(orientationId);
-            if (item?.Value == null || item.Value.Length < 2)
-                return RotateFlipType.RotateNoneFlipNone;
-            switch (BitConverter.ToUInt16(item.Value, 0))
-            {
-                case 2: return RotateFlipType.RotateNoneFlipX;
-                case 3: return RotateFlipType.Rotate180FlipNone;
-                case 4: return RotateFlipType.Rotate180FlipX;
-                case 5: return RotateFlipType.Rotate90FlipX;
-                case 6: return RotateFlipType.Rotate90FlipNone;
-                case 7: return RotateFlipType.Rotate270FlipX;
-                case 8: return RotateFlipType.Rotate270FlipNone;
-                default: return RotateFlipType.RotateNoneFlipNone;
             }
         }
 
@@ -276,7 +256,7 @@ namespace YCBox.Core.Pdf
                             using (var fs = File.Create(temp))
                             {
                                 if (format == PageImageFormat.Jpeg)
-                                    SaveJpeg(bmp, fs, 90);
+                                    ImageFiles.SaveJpeg(bmp, fs, 90);
                                 else
                                     bmp.Save(fs, ImageFormat.Png);
                             }
@@ -331,7 +311,7 @@ namespace YCBox.Core.Pdf
                             using (var bmp = RenderPage(source, i, dpi))
                             using (var jpeg = new MemoryStream())
                             {
-                                SaveJpeg(bmp, jpeg, 85);
+                                ImageFiles.SaveJpeg(bmp, jpeg, 85);
                                 jpeg.Position = 0;
                                 using (var image = XImage.FromStream(jpeg))
                                 {
@@ -376,16 +356,6 @@ namespace YCBox.Core.Pdf
             }
         }
 
-        private static void SaveJpeg(Image image, Stream stream, long quality)
-        {
-            var codec = ImageCodecInfo.GetImageEncoders().First(c => c.FormatID == ImageFormat.Jpeg.Guid);
-            using (var parameters = new EncoderParameters(1))
-            {
-                parameters.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, quality);
-                image.Save(stream, codec, parameters);
-            }
-        }
-
         // ================= 打开文件 =================
 
         /// <summary>用 PDFsharp 打开（取页面去拼新文件）。</summary>
@@ -404,10 +374,61 @@ namespace YCBox.Core.Pdf
             }
         }
 
+        private static readonly object PdfiumLoadLock = new object();
+        private static bool _pdfiumLoaded;
+
+        /// <summary>
+        /// 自己先把 x64\pdfium.dll 或 x86\pdfium.dll 载入进程。
+        /// PdfiumViewer 找不到 pdfium.dll 时会在终结器里抛异常，整个程序直接崩溃；所以找不到就在这里报错，根本不碰 PdfiumViewer。
+        /// 载入以后 PdfiumViewer 的 DllImport("pdfium.dll") 会直接用这个已经载入的模块。
+        /// </summary>
+        internal static void EnsurePdfium()
+        {
+            lock (PdfiumLoadLock)
+            {
+                if (_pdfiumLoaded)
+                    return;
+                var arch = IntPtr.Size == 8 ? "x64" : "x86";
+                foreach (var dir in PdfiumFolders())
+                {
+                    var file = Path.Combine(dir, arch, "pdfium.dll");
+                    if (File.Exists(file) && NativeMethods.LoadLibrary(file) != IntPtr.Zero)
+                    {
+                        _pdfiumLoaded = true;
+                        return;
+                    }
+                }
+                throw new PdfToolException("找不到 " + arch + "\\pdfium.dll（可能被杀毒软件隔离了），请重新下载 YCBox。");
+            }
+        }
+
+        private static IEnumerable<string> PdfiumFolders()
+        {
+            yield return AppDomain.CurrentDomain.BaseDirectory;
+            // 单元测试的运行器可能把程序集复制到临时目录（影子复制），CodeBase 还是原来的位置
+            string codeBase = null;
+            try
+            {
+                codeBase = Path.GetDirectoryName(new Uri(typeof(PdfTools).Assembly.CodeBase).LocalPath);
+            }
+            catch (Exception ex) when (ex is UriFormatException || ex is ArgumentException || ex is NotSupportedException)
+            {
+            }
+            if (codeBase != null)
+                yield return codeBase;
+        }
+
+        private static class NativeMethods
+        {
+            [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+            public static extern IntPtr LoadLibrary(string path);
+        }
+
         /// <summary>用 PDFium 打开（画页面、取文字）。</summary>
         private static Pdfium.PdfDocument OpenRender(string path)
         {
             CheckExists(path);
+            EnsurePdfium();
             try
             {
                 return Pdfium.PdfDocument.Load(path);
