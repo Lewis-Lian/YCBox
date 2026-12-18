@@ -21,46 +21,6 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-        <!-- 页面标题 -->
-        <Style x:Key="PageTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="26" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-
-        <!-- 白色圆角卡片 -->
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource CardBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CardStrokeBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="SnapsToDevicePixels" Value="True" />
-        </Style>
-
-        <!-- 信息条：警示（琥珀）/ 说明（浅蓝灰） -->
-        <Style x:Key="WarnBar" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource WarnBackBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource WarnLineBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="14,10" />
-        </Style>
-        <Style x:Key="InfoBar" TargetType="Border" BasedOn="{StaticResource WarnBar}">
-            <Setter Property="Background" Value="{StaticResource InfoBackBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource InfoLineBrush}" />
-        </Style>
-
-        <!-- 小标签：需确认 / 建议保留 / 自动更新 / 程序已不存在 -->
-        <Style x:Key="Tag" TargetType="Border">
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="8,1,8,2" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style x:Key="TagText" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-        </Style>
-
         <!-- 快速优化里可以勾选的一行：勾选框 + 名称 + 灰色说明（可以没有）+ 右边的小标签 -->
         <DataTemplate x:Key="QuickPickRow">
             <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11" Background="Transparent">
@@ -587,6 +547,13 @@
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource NavIcon}" Data="M 4,7.5 H 16 A 1,1 0 0 1 17,8.5 V 15.5 A 1,1 0 0 1 16,16.5 H 4 A 1,1 0 0 1 3,15.5 V 8.5 A 1,1 0 0 1 4,7.5 Z M 7.5,7.5 V 5 A 1,1 0 0 1 8.5,4 H 11.5 A 1,1 0 0 1 12.5,5 V 7.5 M 3,11.5 H 17 M 8.5,10.5 V 12.5 M 11.5,10.5 V 12.5" />
                         <TextBlock Style="{StaticResource NavLabel}" Text="常用工具" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsAppsTab}"
+                             AutomationProperties.Name="我的应用" ToolTip="我的应用" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource NavIcon}" Data="M 4.5,3.5 H 7.5 A 1,1 0 0 1 8.5,4.5 V 7.5 A 1,1 0 0 1 7.5,8.5 H 4.5 A 1,1 0 0 1 3.5,7.5 V 4.5 A 1,1 0 0 1 4.5,3.5 Z M 12.5,3.5 H 15.5 A 1,1 0 0 1 16.5,4.5 V 7.5 A 1,1 0 0 1 15.5,8.5 H 12.5 A 1,1 0 0 1 11.5,7.5 V 4.5 A 1,1 0 0 1 12.5,3.5 Z M 4.5,11.5 H 7.5 A 1,1 0 0 1 8.5,12.5 V 15.5 A 1,1 0 0 1 7.5,16.5 H 4.5 A 1,1 0 0 1 3.5,15.5 V 12.5 A 1,1 0 0 1 4.5,11.5 Z M 14,11 V 17 M 11,14 H 17" />
+                        <TextBlock Style="{StaticResource NavLabel}" Text="我的应用" />
                     </StackPanel>
                 </RadioButton>
             </StackPanel>
@@ -3364,6 +3331,54 @@
         </DockPanel>
 
         <!-- ================================================================ -->
+        <!-- ======================= 我的应用 ================================ -->
+        <!-- ================================================================ -->
+        <DockPanel DataContext="{Binding MyApps}"
+                   Visibility="{Binding DataContext.IsAppsTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel DockPanel.Dock="Top" Margin="32,20,32,4">
+                <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="我的应用" />
+                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
+                           Text="日常办公的小工具。点开后是单独的窗口，都在这台电脑上处理，文件不会上传到网上。" />
+            </StackPanel>
+            <ScrollViewer x:Name="AppsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                <ItemsControl ItemsSource="{Binding Apps}" Focusable="False" Margin="32,16,20,28" MaxWidth="932" HorizontalAlignment="Stretch">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="2" VerticalAlignment="Top" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,12,12" Padding="20,18">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Border Width="40" Height="40" CornerRadius="8" Background="{StaticResource AccentTintBrush}" VerticalAlignment="Top" Margin="0,0,16,0">
+                                        <Path Data="{Binding Icon}" Stroke="{StaticResource AccentTextBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                              StrokeLineJoin="Round" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Summary}" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="20" />
+                                        <TextBlock Text="{Binding Features}" Margin="0,6,0,0" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}" />
+                                    </StackPanel>
+                                    <Button Grid.Row="1" Grid.Column="1" Content="打开" Command="{Binding OpenCommand}" Style="{StaticResource SecondaryButton}"
+                                            MinWidth="96" HorizontalAlignment="Left" Margin="0,14,0,0" AutomationProperties.Name="{Binding Name}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- ================================================================ -->
         <!-- ======================= 打印修复 ================================ -->
         <!-- ================================================================ -->
         <DockPanel DataContext="{Binding Printer}"
@@ -3797,6 +3812,38 @@
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="MIT" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
                                     <Button Content="主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/the1812/Malware-Patch" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="PDFsharp" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="PDF 工具：合并、拆分、图片转 PDF" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="MIT" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/empira/PDFsharp" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource SettingRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,24,0">
+                                    <TextBlock Style="{StaticResource SettingTitle}" Text="PdfiumViewer 和 PDFium" />
+                                    <TextBlock Style="{StaticResource SettingDesc}" Text="PDF 工具：PDF 转图片、提取文字、转扫描型 PDF" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Apache 2.0 / BSD" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Button Content="主页" Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/pvginkel/PdfiumViewer" Style="{StaticResource LinkButton}" Padding="0,2" HorizontalAlignment="Left" />
                                 </StackPanel>
                             </Grid>
                         </Border>

@@ -588,5 +588,46 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- ===== 下面是主窗口和“我的应用”小工具窗口共用的版式 ===== -->
+
+        <!-- 页面标题 -->
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- 白色圆角卡片 -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource CardBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardStrokeBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+
+        <!-- 信息条：警示（琥珀）/ 说明（浅蓝灰） -->
+        <Style x:Key="WarnBar" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource WarnBackBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource WarnLineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="14,10" />
+        </Style>
+        <Style x:Key="InfoBar" TargetType="Border" BasedOn="{StaticResource WarnBar}">
+            <Setter Property="Background" Value="{StaticResource InfoBackBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource InfoLineBrush}" />
+        </Style>
+
+        <!-- 小标签：需确认 / 建议保留 / 自动更新 / 程序已不存在 -->
+        <Style x:Key="Tag" TargetType="Border">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,1,8,2" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="TagText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
     </Application.Resources>
 </Application>

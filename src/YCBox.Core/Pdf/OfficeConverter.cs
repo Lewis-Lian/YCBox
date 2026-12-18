@@ -1,0 +1,485 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using Microsoft.Win32;
+
+namespace YCBox.Core.Pdf
+{
+    /// <summary>Office 文档的种类。</summary>
+    public enum OfficeKind
+    {
+        Word,
+        Excel,
+        PowerPoint,
+    }
+
+    /// <summary>本机装了哪些能拿来转换的办公软件。</summary>
+    public sealed class OfficeInfo
+    {
+        /// <summary>Word 的主版本号（15 = 2013，16 = 2016 及以后），没装是 0。</summary>
+        public int WordVersion { get; internal set; }
+        public bool HasWord { get; internal set; }
+        public bool HasExcel { get; internal set; }
+        public bool HasPowerPoint { get; internal set; }
+        public bool HasWpsWriter { get; internal set; }
+        public bool HasWpsSheet { get; internal set; }
+        public bool HasWpsSlides { get; internal set; }
+
+        /// <summary>Word 2013 起才能直接打开 PDF（“PDF 重排”）。</summary>
+        public bool CanPdfToWord => HasWord && WordVersion >= 15;
+
+        public bool CanToPdf(OfficeKind kind)
+        {
+            switch (kind)
+            {
+                case OfficeKind.Word: return HasWord || HasWpsWriter;
+                case OfficeKind.Excel: return HasExcel || HasWpsSheet;
+                default: return HasPowerPoint || HasWpsSlides;
+            }
+        }
+
+        /// <summary>转这一类文档会用哪个软件（给界面显示）。</summary>
+        public string EngineName(OfficeKind kind)
+        {
+            switch (kind)
+            {
+                case OfficeKind.Word: return HasWord ? "Microsoft Word" : HasWpsWriter ? "WPS 文字" : null;
+                case OfficeKind.Excel: return HasExcel ? "Microsoft Excel" : HasWpsSheet ? "WPS 表格" : null;
+                default: return HasPowerPoint ? "Microsoft PowerPoint" : HasWpsSlides ? "WPS 演示" : null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 借用本机已经装好的 Microsoft Office 或 WPS 做格式转换（和 Office 里“另存为 PDF”是同一个功能），
+    /// 文件不出本机。在后台开一个看不见的 Word/Excel/PowerPoint，转完关掉；用户自己开着的文档不受影响。
+    /// 用 dynamic 调 COM，不需要随程序带 Office 的互操作程序集，装的是哪个版本都能用。
+    /// </summary>
+    public static class OfficeConverter
+    {
+        private static readonly string[] WordExtensions = { ".doc", ".docx", ".docm", ".dot", ".dotx", ".rtf", ".odt", ".wps", ".wpt" };
+        private static readonly string[] ExcelExtensions = { ".xls", ".xlsx", ".xlsm", ".xlsb", ".csv", ".ods", ".et", ".ett" };
+        private static readonly string[] PowerPointExtensions = { ".ppt", ".pptx", ".pptm", ".pps", ".ppsx", ".odp", ".dps", ".dpt" };
+
+        /// <summary>这些是 WPS 自己的格式，优先交给 WPS。</summary>
+        private static readonly string[] WpsOwnExtensions = { ".wps", ".wpt", ".et", ".ett", ".dps", ".dpt" };
+
+        /// <summary>转一个文件最多等多久；超时就结束本次开的后台进程（Office 弹出看不见的对话框时会一直卡着）。</summary>
+        public static TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(10);
+
+        /// <summary>打开文档时传一个假密码：有密码的文档直接报错，而不是弹出看不见的密码框把转换卡住；没密码的文档会忽略它。</summary>
+        private const string NoPassword = "ycbox-no-password";
+
+        public static IEnumerable<string> Extensions(OfficeKind kind)
+        {
+            switch (kind)
+            {
+                case OfficeKind.Word: return WordExtensions;
+                case OfficeKind.Excel: return ExcelExtensions;
+                default: return PowerPointExtensions;
+            }
+        }
+
+        /// <summary>按扩展名判断是哪类文档；不是 Office 文档返回 null。</summary>
+        public static OfficeKind? KindOf(string path)
+        {
+            var ext = (Path.GetExtension(path) ?? "").ToLowerInvariant();
+            if (WordExtensions.Contains(ext))
+                return OfficeKind.Word;
+            if (ExcelExtensions.Contains(ext))
+                return OfficeKind.Excel;
+            if (PowerPointExtensions.Contains(ext))
+                return OfficeKind.PowerPoint;
+            return null;
+        }
+
+        /// <summary>看注册表里有没有这些软件的自动化接口（不启动它们）。</summary>
+        public static OfficeInfo Detect()
+        {
+            var info = new OfficeInfo
+            {
+                HasWord = HasProgId("Word.Application"),
+                HasExcel = HasProgId("Excel.Application"),
+                HasPowerPoint = HasProgId("PowerPoint.Application"),
+                HasWpsWriter = HasProgId("KWps.Application"),
+                HasWpsSheet = HasProgId("KET.Application"),
+                HasWpsSlides = HasProgId("KWPP.Application"),
+            };
+            if (info.HasWord)
+                info.WordVersion = ProgIdVersion("Word.Application");
+            return info;
+        }
+
+        private static bool HasProgId(string progId)
+        {
+            try
+            {
+                using (var key = Registry.ClassesRoot.OpenSubKey(progId + "\\CLSID"))
+                    return key?.GetValue(null) is string clsid && clsid.Length > 0;
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>HKCR\Word.Application\CurVer = “Word.Application.16” → 16。</summary>
+        internal static int ProgIdVersion(string progId)
+        {
+            try
+            {
+                using (var key = Registry.ClassesRoot.OpenSubKey(progId + "\\CurVer"))
+                    return ParseCurVer(key?.GetValue(null) as string);
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException)
+            {
+                return 0;
+            }
+        }
+
+        internal static int ParseCurVer(string curVer)
+        {
+            if (string.IsNullOrEmpty(curVer))
+                return 0;
+            var dot = curVer.LastIndexOf('.');
+            return dot >= 0 && int.TryParse(curVer.Substring(dot + 1), out var v) ? v : 0;
+        }
+
+        // ================= 转换 =================
+
+        /// <summary>Word / Excel / PPT（或 WPS 对应格式）转 PDF。</summary>
+        public static void ToPdf(OfficeInfo office, string input, string output, CancellationToken cancel = default(CancellationToken))
+        {
+            var kind = KindOf(input) ?? throw new PdfToolException(Path.GetFileName(input) + " 不是 Word、Excel 或 PPT 文档。");
+            if (!File.Exists(input))
+                throw new PdfToolException("找不到文件：" + input);
+            var ext = Path.GetExtension(input).ToLowerInvariant();
+            var preferWps = WpsOwnExtensions.Contains(ext);
+
+            switch (kind)
+            {
+                case OfficeKind.Word:
+                {
+                    var useWps = office.HasWpsWriter && (preferWps || !office.HasWord);
+                    if (!useWps && !office.HasWord)
+                        throw new PdfToolException("没有找到 Word 或 WPS 文字，转不了 Word 文档。");
+                    WriteVia(output, ".pdf", temp => Run(useWps ? "KWps.Application" : "Word.Application", useWps ? "wps" : "WINWORD",
+                        app => WordToPdf(app, input, temp), cancel));
+                    break;
+                }
+                case OfficeKind.Excel:
+                {
+                    var useWps = office.HasWpsSheet && (preferWps || !office.HasExcel);
+                    if (!useWps && !office.HasExcel)
+                        throw new PdfToolException("没有找到 Excel 或 WPS 表格，转不了表格。");
+                    WriteVia(output, ".pdf", temp => Run(useWps ? "KET.Application" : "Excel.Application", useWps ? "et" : "EXCEL",
+                        app => ExcelToPdf(app, input, temp), cancel));
+                    break;
+                }
+                default:
+                {
+                    var useWps = office.HasWpsSlides && (preferWps || !office.HasPowerPoint);
+                    if (!useWps && !office.HasPowerPoint)
+                        throw new PdfToolException("没有找到 PowerPoint 或 WPS 演示，转不了 PPT。");
+                    WriteVia(output, ".pdf", temp => Run(useWps ? "KWPP.Application" : "PowerPoint.Application", useWps ? "wpp" : "POWERPNT",
+                        app => PowerPointToPdf(app, input, temp), cancel));
+                    break;
+                }
+            }
+        }
+
+        /// <summary>借 Word 2013 及以上打开 PDF（Word 自己的“PDF 重排”），另存为 docx。版面复杂时会有走样。</summary>
+        public static void PdfToWord(OfficeInfo office, string input, string output, CancellationToken cancel = default(CancellationToken))
+        {
+            if (!office.CanPdfToWord)
+                throw new PdfToolException("PDF 转 Word 要用 Microsoft Word 2013 或更新的版本，这台电脑上没有找到。");
+            if (!File.Exists(input))
+                throw new PdfToolException("找不到文件：" + input);
+            WriteVia(output, ".docx", temp => Run("Word.Application", "WINWORD", app =>
+            {
+                PrepareWord(app);
+                dynamic doc = null;
+                try
+                {
+                    doc = OpenWord(app, input);
+                    // wdFormatDocumentDefault = 16（docx）
+                    doc.SaveAs2(temp, 16);
+                }
+                finally
+                {
+                    CloseWord(app, doc);
+                }
+            }, cancel));
+        }
+
+        private static void PrepareWord(dynamic app)
+        {
+            Try(() => app.Visible = false);
+            // wdAlertsNone：不弹“Word 将把 PDF 转换为可编辑的文档”之类的提示
+            Try(() => app.DisplayAlerts = 0);
+            Try(() => app.Options.DoNotPromptForConvert = true);
+            Try(() => app.Options.ConfirmConversions = false);
+        }
+
+        private static dynamic OpenWord(dynamic app, string input)
+        {
+            var missing = Type.Missing;
+            // FileName, ConfirmConversions, ReadOnly, AddToRecentFiles, PasswordDocument, PasswordTemplate, Revert,
+            // WritePasswordDocument, WritePasswordTemplate, Format, Encoding, Visible
+            return app.Documents.Open(input, false, true, false, NoPassword, NoPassword, false, missing, missing, missing, missing, false);
+        }
+
+        private static void CloseWord(dynamic app, dynamic doc)
+        {
+            if (doc != null)
+            {
+                // wdDoNotSaveChanges = 0
+                Try(() => doc.Close(0));
+                Release(doc);
+            }
+            // 用户自己也开着文档（Word 把文档开在了同一个进程里）就不退出
+            var others = 0;
+            Try(() => others = (int)app.Documents.Count);
+            if (others == 0)
+                Try(() => app.Quit(0));
+        }
+
+        private static void WordToPdf(dynamic app, string input, string output)
+        {
+            PrepareWord(app);
+            dynamic doc = null;
+            try
+            {
+                doc = OpenWord(app, input);
+                // wdExportFormatPDF = 17；老一些的 WPS 没有 ExportAsFixedFormat，退回“另存为 PDF”（wdFormatPDF = 17）
+                try
+                {
+                    doc.ExportAsFixedFormat(output, 17);
+                }
+                catch (Exception ex) when (ex is COMException || ex is Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+                {
+                    doc.SaveAs(output, 17);
+                }
+            }
+            finally
+            {
+                CloseWord(app, doc);
+            }
+        }
+
+        private static void ExcelToPdf(dynamic app, string input, string output)
+        {
+            Try(() => app.Visible = false);
+            Try(() => app.DisplayAlerts = false);
+            Try(() => app.ScreenUpdating = false);
+            Try(() => app.AskToUpdateLinks = false);
+            dynamic book = null;
+            try
+            {
+                // Filename, UpdateLinks（0 = 不更新外部链接）, ReadOnly, Format, Password
+                book = app.Workbooks.Open(input, 0, true, Type.Missing, NoPassword);
+                try
+                {
+                    // xlTypePDF = 0
+                    book.ExportAsFixedFormat(0, output);
+                }
+                catch (COMException ex)
+                {
+                    throw new PdfToolException("这个表格没有能打印的内容，或者打印区域设置有问题：" + ex.Message, ex);
+                }
+            }
+            finally
+            {
+                if (book != null)
+                {
+                    Try(() => book.Close(false));
+                    Release(book);
+                }
+                var others = 0;
+                Try(() => others = (int)app.Workbooks.Count);
+                if (others == 0)
+                    Try(() => app.Quit());
+            }
+        }
+
+        private static void PowerPointToPdf(dynamic app, string input, string output)
+        {
+            // PowerPoint 整台电脑只开一个进程：用户正开着 PPT 时，这里拿到的就是那个进程，转完不能退出它
+            var before = 0;
+            Try(() => before = (int)app.Presentations.Count);
+            dynamic deck = null;
+            try
+            {
+                // FileName, ReadOnly（msoTrue = -1）, Untitled（msoFalse = 0）, WithWindow（msoFalse，不显示窗口）
+                deck = app.Presentations.Open(input, -1, 0, 0);
+                // ppSaveAsPDF = 32
+                deck.SaveAs(output, 32);
+            }
+            finally
+            {
+                if (deck != null)
+                {
+                    Try(() => deck.Close());
+                    Release(deck);
+                }
+                var others = before;
+                Try(() => others = (int)app.Presentations.Count);
+                if (before == 0 && others == 0)
+                    Try(() => app.Quit());
+            }
+        }
+
+        // ================= 后台进程 =================
+
+        /// <summary>
+        /// 在 STA 线程里启动 progId 对应的程序并执行 work。超时或取消时，结束本次新开的进程（按进程名对比启动前后），
+        /// 不会碰用户原来开着的 Word/Excel。
+        /// </summary>
+        private static void Run(string progId, string processName, Action<dynamic> work, CancellationToken cancel)
+        {
+            var before = new HashSet<int>(ProcessIds(processName));
+            Exception error = null;
+            var thread = new Thread(() =>
+            {
+                dynamic app = null;
+                try
+                {
+                    var type = Type.GetTypeFromProgID(progId);
+                    if (type == null)
+                        throw new PdfToolException("没有找到 " + progId + "。");
+                    app = Activator.CreateInstance(type);
+                    work(app);
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+                finally
+                {
+                    if (app != null)
+                        Release(app);
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.IsBackground = true;
+            thread.Start();
+
+            var watch = Stopwatch.StartNew();
+            while (!thread.Join(300))
+            {
+                if (!cancel.IsCancellationRequested && watch.Elapsed < Timeout)
+                    continue;
+                KillNewProcesses(processName, before);
+                thread.Join(TimeSpan.FromSeconds(10));
+                cancel.ThrowIfCancellationRequested();
+                throw new PdfToolException("转换超过 " + (int)Timeout.TotalMinutes + " 分钟还没完成，已经停止。文件可能有密码、损坏，或者 Office 弹出了需要处理的提示。");
+            }
+
+            if (error == null)
+                return;
+            if (error is PdfToolException)
+                throw error;
+            var name = progId.StartsWith("K", StringComparison.Ordinal) ? "WPS" : progId.Substring(0, progId.IndexOf('.'));
+            if (error is COMException com)
+            {
+                var message = com.Message ?? "";
+                if (message.IndexOf("password", StringComparison.OrdinalIgnoreCase) >= 0 || message.IndexOf("密码", StringComparison.Ordinal) >= 0)
+                    throw new PdfToolException("文档有密码保护，请先在 " + name + " 里去掉密码再转换。", com);
+                if ((uint)com.ErrorCode == 0x80080005)
+                    throw new PdfToolException(name + " 没能启动（可能正在升级、未激活，或者弹出了需要先处理的窗口）。请先手动打开 " + name + " 看看。", com);
+                throw new PdfToolException(name + " 转换失败：" + message, com);
+            }
+            throw new PdfToolException(name + " 转换失败：" + error.Message, error);
+        }
+
+        private static IEnumerable<int> ProcessIds(string name)
+        {
+            var list = new List<int>();
+            foreach (var p in Process.GetProcessesByName(name))
+            {
+                list.Add(p.Id);
+                p.Dispose();
+            }
+            return list;
+        }
+
+        private static void KillNewProcesses(string name, HashSet<int> before)
+        {
+            foreach (var p in Process.GetProcessesByName(name))
+            {
+                try
+                {
+                    if (!before.Contains(p.Id))
+                        p.Kill();
+                }
+                catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)
+                {
+                }
+                finally
+                {
+                    p.Dispose();
+                }
+            }
+        }
+
+        /// <summary>Office 写到同目录的临时文件（扩展名要对，WPS 按扩展名判断格式），成功后改成正式名字。</summary>
+        private static void WriteVia(string output, string extension, Action<string> write)
+        {
+            var folder = Path.GetDirectoryName(output);
+            if (!string.IsNullOrEmpty(folder))
+                Directory.CreateDirectory(folder);
+            var temp = Path.Combine(folder ?? "", "~ycbox-" + Guid.NewGuid().ToString("N").Substring(0, 8) + extension);
+            try
+            {
+                write(temp);
+                if (!File.Exists(temp))
+                    throw new PdfToolException("转换没有生成文件。");
+                if (File.Exists(output))
+                    File.Delete(output);
+                File.Move(temp, output);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                throw new PdfToolException("没有权限写入 " + folder + "，换一个保存位置试试。", ex);
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(temp))
+                        File.Delete(temp);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                }
+            }
+        }
+
+        private static void Try(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex) when (ex is COMException || ex is Microsoft.CSharp.RuntimeBinder.RuntimeBinderException || ex is InvalidCastException)
+            {
+            }
+        }
+
+        private static void Release(object com)
+        {
+            try
+            {
+                if (com != null && Marshal.IsComObject(com))
+                    Marshal.FinalReleaseComObject(com);
+            }
+            catch (ArgumentException)
+            {
+            }
+        }
+    }
+}

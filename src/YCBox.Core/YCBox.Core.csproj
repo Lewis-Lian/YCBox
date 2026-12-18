@@ -13,9 +13,17 @@
     <Reference Include="Microsoft.CSharp" />
     <!-- 首页电脑配置：WMI（Win7 起都有） -->
     <Reference Include="System.Management" />
+    <!-- 我的应用：PDF 工具（PdfiumViewer 给的页面图片是 System.Drawing.Image） -->
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
     <InternalsVisibleTo Include="YCBox.Core.Tests" />
     <!-- 界面截图模式（capture 参数）需要用示例数据构造 CleanupItem -->
     <InternalsVisibleTo Include="YCBox" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- PDF 工具：合并、拆分、图片转 PDF（PDFsharp，MIT）；PDF 转图片、提取文字（PdfiumViewer，Apache 2.0，内含 Google PDFium） -->
+    <PackageReference Include="PDFsharp-GDI" Version="6.2.4" />
+    <PackageReference Include="PdfiumViewer" Version="2.13.0" />
   </ItemGroup>
   <ItemGroup>
     <!-- 清理引擎：FluentCleaner.Core（MIT），原样引用，见 third_party/FluentCleaner/UPSTREAM.md -->

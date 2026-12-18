@@ -1,0 +1,113 @@
+<UserControl x:Class="YCBox.App.Controls.WindowTitleBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Bar" Height="40">
+    <!--
+        小工具窗口的自绘标题栏（和主窗口的一样）：左边图标 + 标题，右边三个窗口按钮。
+        窗口要设 WindowChrome CaptionHeight="40"，空白处拖动、双击最大化都交给系统。
+    -->
+    <UserControl.Resources>
+        <Style x:Key="Caption" TargetType="Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="ToolTipService.InitialShowDelay" Value="800" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource ControlStrongBrush}" />
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#12000000" />
+                    <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#0B000000" />
+                    <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="CloseCaption" TargetType="Button" BasedOn="{StaticResource Caption}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C42B1C" />
+                    <Setter Property="Foreground" Value="White" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="#C83C30" />
+                    <Setter Property="Foreground" Value="#E6FFFFFF" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="Glyph" TargetType="Path">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+            <Image Source="/YCBox;component/Assets/ycbox.png" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality" />
+            <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="14" FontWeight="SemiBold" Margin="10,0,0,1" VerticalAlignment="Center">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                                <Setter Property="Foreground" Value="{StaticResource ControlStrongBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+            <Button Style="{StaticResource Caption}" Click="Minimize_Click" ToolTip="最小化" AutomationProperties.Name="最小化">
+                <Path Style="{StaticResource Glyph}" Data="M 0,5.5 H 10" />
+            </Button>
+            <Button Click="MaximizeRestore_Click">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource Caption}">
+                        <Setter Property="ToolTip" Value="最大化" />
+                        <Setter Property="AutomationProperties.Name" Value="最大化" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                                <Setter Property="ToolTip" Value="向下还原" />
+                                <Setter Property="AutomationProperties.Name" Value="向下还原" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <Path>
+                    <Path.Style>
+                        <Style TargetType="Path" BasedOn="{StaticResource Glyph}">
+                            <Setter Property="Data" Value="M 0.5,0.5 H 9.5 V 9.5 H 0.5 Z" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                                    <Setter Property="Data" Value="M 2.5,2.5 V 0.5 H 9.5 V 7.5 H 7.5 M 0.5,2.5 H 7.5 V 9.5 H 0.5 Z" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Path.Style>
+                </Path>
+            </Button>
+            <Button Style="{StaticResource CloseCaption}" Click="Close_Click" ToolTip="关闭" AutomationProperties.Name="关闭">
+                <Path Style="{StaticResource Glyph}" Data="M 0,0 L 10,10 M 10,0 L 0,10" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

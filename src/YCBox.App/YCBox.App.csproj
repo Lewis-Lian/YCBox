@@ -39,6 +39,11 @@
     <Reference Include="System.Drawing" />
   </ItemGroup>
   <ItemGroup>
+    <!-- PDF 工具用的 pdfium.dll（2018 年的版本，Win7 也能用）：64 位放 x64，32 位放 x86 -->
+    <PackageReference Include="PdfiumViewer.Native.x86_64.no_v8-no_xfa" Version="2018.4.8.256" />
+    <PackageReference Include="PdfiumViewer.Native.x86.no_v8-no_xfa" Version="2018.4.8.256" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\YCBox.Core\YCBox.Core.csproj" />
     <!-- 流氓软件、右键菜单：流氓软件克星（MIT），见 third_party/RogueCleaner -->
     <ProjectReference Include="..\..\third_party\RogueCleaner\RogueCleaner.Core.csproj" />

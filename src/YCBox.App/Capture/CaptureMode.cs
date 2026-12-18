@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using FluentCleaner.Models;
+using YCBox.App.Apps;
 using YCBox.App.ViewModels;
 using YCBox.Core;
 using YCBox.Core.CertBlock;
@@ -435,6 +436,9 @@ namespace YCBox.App.Capture
             await Shot("tools", 1100, 720, () => { vm.Tools.ShowPreview(); vm.IsToolsTab = true; });
             await Shot("tools-min", 860, 540, () => { });
             await Shot("tools-end", 1100, 720, () => window.ToolsScroll.ScrollToEnd());
+            await Shot("apps", 1100, 720, () => vm.IsAppsTab = true);
+            await Shot("apps-min", 860, 540, () => { });
+            await CapturePdfTool(outDir);
             await Shot("printer", 1100, 720, () => { vm.Printer.ShowPreview(); vm.IsPrinterTab = true; });
             await Shot("printer-min", 860, 540, () => { });
             await Shot("printer-end", 1100, 720, () => window.PrinterScroll.ScrollToEnd());
@@ -465,6 +469,78 @@ namespace YCBox.App.Capture
                 error: "下载的更新包和 GitHub 上公布的校验值（SHA-256）不一致，已删除。请重试。"));
             await Shot("app-update-latest", 1100, 720, () => update.ShowPreview(UpdatePhase.UpToDate, null));
 
+            window.Close();
+        }
+
+        // ---- 我的应用 → PDF 工具（示例文件，不处理）----
+
+        private static async Task CapturePdfTool(string outDir)
+        {
+            var vm = new YCBox.App.Apps.PdfToolViewModel();
+            var window = new YCBox.App.Apps.PdfToolWindow(vm, detectOffice: false)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = 0,
+                Top = 0,
+                ShowActivated = false,
+            };
+            window.Show();
+
+            var office = new YCBox.Core.Pdf.OfficeInfo { HasWord = true, WordVersion = 16, HasExcel = true, HasPowerPoint = true };
+            var none = new YCBox.Core.Pdf.OfficeInfo();
+            var W = PdfFileState.Waiting;
+
+            async Task Shot(string name, double w, double h, Action arrange)
+            {
+                window.Width = w;
+                window.Height = h;
+                arrange();
+                await Task.Delay(500);
+                ((FrameworkElement)window.Content).InvalidateMeasure();
+                window.UpdateLayout();
+                await Task.Delay(100);
+                Save(window, Path.Combine(outDir, name + ".png"));
+            }
+
+            await Shot("pdf-home", 1040, 700, () => vm.ShowPreview(null, office));
+            await Shot("pdf-home-min", 860, 560, () => { });
+            await Shot("pdf-home-no-office", 1040, 700, () => vm.ShowPreview(null, none));
+            await Shot("pdf-toword-empty", 1040, 700, () => vm.ShowPreview(PdfFunctionKind.ToWord, office));
+            await Shot("pdf-toword-no-word", 1040, 700, () => vm.ShowPreview(PdfFunctionKind.ToWord, none));
+            await Shot("pdf-merge", 1040, 700, () => vm.ShowPreview(PdfFunctionKind.Merge, office, new[]
+            {
+                ("一季度报告.pdf", "12 页", W, "等待中"),
+                ("二季度报告.pdf", "9 页", W, "等待中"),
+                ("附件：发票扫描件.pdf", "3 页", W, "等待中"),
+            }, notice: "跳过了 1 个不是 .pdf 的文件。"));
+            await Shot("pdf-merge-min", 860, 560, () => { });
+            await Shot("pdf-split-running", 1040, 700, () => vm.ShowPreview(PdfFunctionKind.Split, office, new[]
+            {
+                ("合同.pdf", "24 页", PdfFileState.Done, "拆成了 24 个文件"),
+                ("季度报告.pdf", "12 页", PdfFileState.Working, "第 5/12 页"),
+                ("说明书.pdf", "60 页", W, "等待中"),
+            }, progress: 0.45));
+            await Shot("pdf-split-ranges", 1040, 700, () =>
+            {
+                vm.ShowPreview(PdfFunctionKind.Split, office, new[] { ("合同.pdf", "24 页", W, null as string) });
+                vm.SplitModeIndex = 1;
+                vm.RangesText = "1-3, 5, 8-";
+            });
+            await Shot("pdf-images-done", 1040, 700, () =>
+            {
+                vm.SplitModeIndex = 0;
+                vm.ShowPreview(PdfFunctionKind.ToImages, office, new[]
+                {
+                    ("产品手册.pdf", "18 页", PdfFileState.Done, "已转成图片"),
+                    ("海报.pdf", "1 页", PdfFileState.Done, "已转成图片"),
+                }, result: "转换好了，每个 PDF 的图片放在各自的新文件夹里。");
+            });
+            await Shot("pdf-word-failed", 1040, 700, () => vm.ShowPreview(PdfFunctionKind.WordToPdf, office, new[]
+            {
+                ("年终总结.docx", null as string, PdfFileState.Done, "已完成 → 年终总结.pdf"),
+                ("工资表（加密）.docx", null as string, PdfFileState.Failed, "文档有密码保护，请先在 Word 里去掉密码再转换。"),
+            }, result: "完成 1 个，1 个没有成功（原因写在文件后面）。", resultOk: false));
+            await Shot("pdf-word-failed-min", 860, 560, () => { });
             window.Close();
         }
 
