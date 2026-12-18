@@ -61,7 +61,7 @@ namespace YCBox.Core
                 {
                     Key = "logs", Title = "报告和日志",
                     Description = "扫描报告和日志。",
-                    Paths = new[] { Path.Combine(rogue, "reports"), Path.Combine(rogue, "logs"), P("update.log") }, CanClear = true,
+                    Paths = new[] { Path.Combine(rogue, "reports"), Path.Combine(rogue, "logs"), P("update.log"), P("office.log") }, CanClear = true,
                 },
                 new DataFolder
                 {

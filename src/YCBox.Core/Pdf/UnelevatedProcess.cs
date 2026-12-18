@@ -32,40 +32,41 @@ namespace YCBox.Core.Pdf
         {
             var shell = NativeMethods.GetShellWindow();
             if (shell == IntPtr.Zero)
-                return null;
+                return Fail("没有桌面窗口");
             NativeMethods.GetWindowThreadProcessId(shell, out var shellPid);
             if (shellPid == 0)
-                return null;
+                return Fail("读不到桌面进程");
 
             IntPtr shellProcess = IntPtr.Zero, shellToken = IntPtr.Zero, primary = IntPtr.Zero;
             try
             {
                 shellProcess = NativeMethods.OpenProcess(NativeMethods.PROCESS_QUERY_LIMITED_INFORMATION, false, shellPid);
                 if (shellProcess == IntPtr.Zero)
-                    return null;
+                    return Fail("OpenProcess");
                 if (!NativeMethods.OpenProcessToken(shellProcess, NativeMethods.TOKEN_DUPLICATE | NativeMethods.TOKEN_QUERY, out shellToken))
-                    return null;
+                    return Fail("OpenProcessToken");
                 if (!NativeMethods.DuplicateTokenEx(shellToken, NativeMethods.TOKEN_ALL_FOR_PROCESS, IntPtr.Zero, 2 /* SecurityImpersonation */, 1 /* TokenPrimary */, out primary))
-                    return null;
+                    return Fail("DuplicateTokenEx");
 
                 // 必须是同一个用户：临时文件夹、Office 设置都在这个用户名下
                 using (var shellUser = new WindowsIdentity(primary))
                 using (var me = WindowsIdentity.GetCurrent())
                 {
                     if (shellUser.User == null || !shellUser.User.Equals(me.User))
-                        return null;
+                        return Fail("桌面用户和当前用户不同");
                 }
 
                 var startup = new NativeMethods.STARTUPINFO { cb = Marshal.SizeOf(typeof(NativeMethods.STARTUPINFO)) };
                 var commandLine = "\"" + exe + "\" " + arguments;
                 if (!NativeMethods.CreateProcessWithTokenW(primary, 0, exe, commandLine, NativeMethods.CREATE_NO_WINDOW | NativeMethods.CREATE_UNICODE_ENVIRONMENT,
                         IntPtr.Zero, System.IO.Path.GetDirectoryName(exe), ref startup, out var info))
-                    return null;
+                    return Fail("CreateProcessWithTokenW");
                 NativeMethods.CloseHandle(info.hThread);
                 return new UnelevatedProcess(info.hProcess);
             }
             catch (Exception ex) when (ex is Win32Exception || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
+                OfficeTrace.Error("普通权限启动", ex);
                 return null;
             }
             finally
@@ -74,6 +75,12 @@ namespace YCBox.Core.Pdf
                 if (shellToken != IntPtr.Zero) NativeMethods.CloseHandle(shellToken);
                 if (shellProcess != IntPtr.Zero) NativeMethods.CloseHandle(shellProcess);
             }
+        }
+
+        private static UnelevatedProcess Fail(string step)
+        {
+            OfficeTrace.Add("普通权限启动：" + step + " 失败，错误 " + Marshal.GetLastWin32Error());
+            return null;
         }
 
         /// <summary>等最多 milliseconds 毫秒，结束了返回 true。</summary>

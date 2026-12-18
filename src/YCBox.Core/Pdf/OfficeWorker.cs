@@ -16,6 +16,7 @@ namespace YCBox.Core.Pdf
     public static class OfficeWorker
     {
         public const string ExeName = "YCBox.OfficeWorker.exe";
+        private const string TraceName = "trace.txt";
 
         private static readonly string[] OfficeProcesses = { "WINWORD", "EXCEL", "POWERPNT", "wps", "et", "wpp" };
 
@@ -26,10 +27,16 @@ namespace YCBox.Core.Pdf
         internal static bool TryRun(string mode, string input, string output, CancellationToken cancel)
         {
             if (!Enabled || !UnelevatedProcess.CurrentIsElevated())
+            {
+                OfficeTrace.Add("不是管理员身份，直接在本进程转换");
                 return false;
+            }
             var exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ExeName);
             if (!File.Exists(exe))
+            {
+                OfficeTrace.Add("没有 " + ExeName + "，改在本进程转换");
                 return false;
+            }
 
             var work = Path.Combine(Path.GetTempPath(), "YCBox-office-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             Directory.CreateDirectory(work);
@@ -53,7 +60,11 @@ namespace YCBox.Core.Pdf
                 using (var worker = UnelevatedProcess.Start(exe, Quote(mode) + " " + Quote(copy) + " " + Quote(tempOut) + " " + Quote(result)))
                 {
                     if (worker == null)
+                    {
+                        OfficeTrace.Add("普通权限启动失败，改在本进程转换");
                         return false;
+                    }
+                    OfficeTrace.Add("已用普通权限启动转换程序");
                     var limit = OfficeConverter.Timeout + TimeSpan.FromMinutes(1);
                     var watch = Stopwatch.StartNew();
                     while (!worker.WaitForExit(300))
@@ -65,7 +76,9 @@ namespace YCBox.Core.Pdf
                         cancel.ThrowIfCancellationRequested();
                         throw new PdfToolException("超过 " + (int)OfficeConverter.Timeout.TotalMinutes + " 分钟没完成，已停止。");
                     }
+                    OfficeTrace.Add("转换程序退出，代码 " + worker.ExitCode);
                 }
+                OfficeTrace.Merge(Path.Combine(work, TraceName));
 
                 var lines = File.Exists(result) ? File.ReadAllLines(result, Encoding.UTF8) : new string[0];
                 if (lines.Length > 0 && lines[0] == "ok" && File.Exists(tempOut))
@@ -106,6 +119,7 @@ namespace YCBox.Core.Pdf
             if (args.Length != 4)
                 return 2;
             string mode = args[0], input = args[1], output = args[2], result = args[3];
+            OfficeTrace.Begin("转换程序 " + mode);
             string error = null;
             try
             {
@@ -117,11 +131,14 @@ namespace YCBox.Core.Pdf
             catch (PdfToolException ex)
             {
                 error = ex.Message;
+                OfficeTrace.Error("转换", ex.InnerException ?? ex);
             }
             catch (Exception ex)
             {
                 error = "转换失败：" + ex.Message;
+                OfficeTrace.Error("转换", ex);
             }
+            OfficeTrace.SaveTo(Path.Combine(Path.GetDirectoryName(result) ?? "", TraceName));
             File.WriteAllText(result, error == null ? "ok\n" : "error\n" + error, new UTF8Encoding(false));
             return error == null ? 0 : 1;
         }

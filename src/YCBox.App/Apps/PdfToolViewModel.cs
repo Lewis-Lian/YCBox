@@ -115,7 +115,9 @@ namespace YCBox.App.Apps
                         f.EngineText = info.CanPdfToWord
                             ? "使用 Microsoft Word 转换，复杂排版可能有偏差。"
                             : null;
-                        f.UnavailableText = info.HasWord
+                        f.UnavailableText = info.TakenByWps
+                            ? "Word 的接口被 WPS 占用。请在 WPS 配置工具的“高级”中取消“兼容第三方系统和软件”。"
+                            : info.HasWord
                             ? "需要 Word 2013 或更新版本。"
                             : "需要 Microsoft Word 2013 或更新版本。";
                         break;

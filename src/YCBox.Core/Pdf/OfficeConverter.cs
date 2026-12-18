@@ -29,6 +29,9 @@ namespace YCBox.Core.Pdf
         public bool HasWpsSheet { get; internal set; }
         public bool HasWpsSlides { get; internal set; }
 
+        /// <summary>装了 Office，但它的调用接口被 WPS 占用了（WPS 的“兼容第三方系统和软件”）。</summary>
+        public bool TakenByWps { get; internal set; }
+
         /// <summary>Word 2013 起才能直接打开 PDF（“PDF 重排”）。读不出版本号时也让用户试。</summary>
         public bool CanPdfToWord => HasWord && (WordVersion >= 15 || WordVersion == 0);
 
@@ -109,6 +112,26 @@ namespace YCBox.Core.Pdf
                 HasWpsSheet = HasProgId("KET.Application"),
                 HasWpsSlides = HasProgId("KWPP.Application"),
             };
+            // WPS 开着“兼容第三方系统和软件”时会把 Word.Application 等接口指向自己，这时调用“Word”其实开的是 WPS，
+            // 而且一启动就退出（“所要求的对象不存在”）。这种情况直接用 WPS 自己的接口。
+            if (info.HasWord && IsKingsoft(ServerExe("Word.Application")))
+            {
+                info.HasWord = false;
+                info.HasWpsWriter = true;
+                info.TakenByWps = true;
+            }
+            if (info.HasExcel && IsKingsoft(ServerExe("Excel.Application")))
+            {
+                info.HasExcel = false;
+                info.HasWpsSheet = true;
+                info.TakenByWps = true;
+            }
+            if (info.HasPowerPoint && IsKingsoft(ServerExe("PowerPoint.Application")))
+            {
+                info.HasPowerPoint = false;
+                info.HasWpsSlides = true;
+                info.TakenByWps = true;
+            }
             if (info.HasWord)
                 info.WordVersion = ProgIdVersion("Word.Application");
             return info;
@@ -151,25 +174,50 @@ namespace YCBox.Core.Pdf
             });
         }
 
-        /// <summary>ProgID → CLSID → LocalServer32 里的 exe → 文件主版本号（64 位、32 位注册表都看）。</summary>
+        /// <summary>ProgID 指向的 exe 的文件主版本号。</summary>
         private static int ServerExeVersion(string progId)
         {
-            string clsid;
-            using (var key = Registry.ClassesRoot.OpenSubKey(progId + "\\CLSID"))
-                clsid = key?.GetValue(null) as string;
-            if (string.IsNullOrEmpty(clsid))
-                return 0;
-            foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+            var exe = ServerExe(progId);
+            return exe != null && File.Exists(exe) ? FileVersionInfo.GetVersionInfo(exe).FileMajorPart : 0;
+        }
+
+        /// <summary>ProgID → CLSID → LocalServer32 里的 exe 路径（64 位、32 位注册表都看），读不到返回 null。</summary>
+        internal static string ServerExe(string progId)
+        {
+            try
             {
-                using (var root = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, view))
-                using (var key = root.OpenSubKey("CLSID\\" + clsid + "\\LocalServer32"))
+                string clsid;
+                using (var key = Registry.ClassesRoot.OpenSubKey(progId + "\\CLSID"))
+                    clsid = key?.GetValue(null) as string;
+                if (string.IsNullOrEmpty(clsid))
+                    return null;
+                foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
                 {
-                    var exe = ExePath(key?.GetValue(null) as string);
-                    if (exe != null && File.Exists(exe))
-                        return FileVersionInfo.GetVersionInfo(exe).FileMajorPart;
+                    using (var root = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, view))
+                    using (var key = root.OpenSubKey("CLSID\\" + clsid + "\\LocalServer32"))
+                    {
+                        var exe = ExePath(key?.GetValue(null) as string);
+                        if (exe != null)
+                            return exe;
+                    }
                 }
+                return null;
             }
-            return 0;
+            catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException || ex is ArgumentException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>是不是金山 WPS 的程序。</summary>
+        internal static bool IsKingsoft(string exe)
+        {
+            if (string.IsNullOrEmpty(exe))
+                return false;
+            var name = Path.GetFileName(exe).ToLowerInvariant();
+            return name == "wps.exe" || name == "et.exe" || name == "wpp.exe" || name == "ksolaunch.exe" || name == "wpscloudsvr.exe"
+                || exe.IndexOf("kingsoft", StringComparison.OrdinalIgnoreCase) >= 0
+                || exe.IndexOf("WPS Office", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         /// <summary>“"C:\...\WINWORD.EXE" /Automation” 或 “C:\...\WINWORD.EXE /Automation” → exe 路径。</summary>
@@ -216,8 +264,33 @@ namespace YCBox.Core.Pdf
                 throw new PdfToolException(Path.GetFileName(input) + " 不是 Word、Excel 或 PPT 文档。");
             if (!File.Exists(input))
                 throw new PdfToolException("找不到文件：" + input);
-            if (!OfficeWorker.TryRun("topdf", input, output, cancel))
-                ToPdfHere(office, input, output, cancel);
+            Traced("转 PDF：" + Path.GetFileName(input), () =>
+            {
+                if (!OfficeWorker.TryRun("topdf", input, output, cancel))
+                    ToPdfHere(office, input, output, cancel);
+            });
+        }
+
+        /// <summary>记下这次转换的每一步，结束后写进 office.log。</summary>
+        private static void Traced(string what, Action action)
+        {
+            OfficeTrace.Begin(what);
+            try
+            {
+                action();
+                OfficeTrace.Add("完成");
+            }
+            catch (Exception ex)
+            {
+                OfficeTrace.Error("转换", ex);
+                if (ex.InnerException != null)
+                    OfficeTrace.Error("  原因", ex.InnerException);
+                throw;
+            }
+            finally
+            {
+                OfficeTrace.Flush();
+            }
         }
 
         /// <summary>在本进程里调用 Office 转 PDF。</summary>
@@ -268,8 +341,11 @@ namespace YCBox.Core.Pdf
                 throw new PdfToolException("需要 Word 2013 或更新版本。");
             if (!File.Exists(input))
                 throw new PdfToolException("找不到文件：" + input);
-            if (!OfficeWorker.TryRun("pdftoword", input, output, cancel))
-                PdfToWordHere(input, output, cancel);
+            Traced("PDF 转 Word：" + Path.GetFileName(input), () =>
+            {
+                if (!OfficeWorker.TryRun("pdftoword", input, output, cancel))
+                    PdfToWordHere(input, output, cancel);
+            });
         }
 
         /// <summary>在本进程里调用 Word 把 PDF 另存为 docx。</summary>
@@ -282,6 +358,7 @@ namespace YCBox.Core.Pdf
                 try
                 {
                     doc = OpenWord(app, input);
+                    OfficeTrace.Add("另存为 docx");
                     // wdFormatDocumentDefault = 16（docx）
                     doc.SaveAs2(temp, 16);
                 }
@@ -303,6 +380,7 @@ namespace YCBox.Core.Pdf
 
         private static dynamic OpenWord(dynamic app, string input)
         {
+            OfficeTrace.Add("打开文档");
             var missing = Type.Missing;
             // FileName, ConfirmConversions, ReadOnly, AddToRecentFiles, PasswordDocument, PasswordTemplate, Revert,
             // WritePasswordDocument, WritePasswordTemplate, Format, Encoding, Visible
@@ -331,6 +409,7 @@ namespace YCBox.Core.Pdf
             try
             {
                 doc = OpenWord(app, input);
+                OfficeTrace.Add("导出 PDF");
                 // wdExportFormatPDF = 17；老一些的 WPS 没有 ExportAsFixedFormat，退回“另存为 PDF”（wdFormatPDF = 17）
                 try
                 {
@@ -338,6 +417,7 @@ namespace YCBox.Core.Pdf
                 }
                 catch (Exception ex) when (ex is COMException || ex is Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
                 {
+                    OfficeTrace.Error("导出 PDF", ex);
                     doc.SaveAs(output, 17);
                 }
             }
@@ -357,7 +437,9 @@ namespace YCBox.Core.Pdf
             try
             {
                 // Filename, UpdateLinks（0 = 不更新外部链接）, ReadOnly, Format, Password
+                OfficeTrace.Add("打开表格");
                 book = app.Workbooks.Open(input, 0, true, Type.Missing, NoPassword);
+                OfficeTrace.Add("导出 PDF");
                 try
                 {
                     // xlTypePDF = 0
@@ -391,7 +473,9 @@ namespace YCBox.Core.Pdf
             try
             {
                 // FileName, ReadOnly（msoTrue = -1）, Untitled（msoFalse = 0）, WithWindow（msoFalse，不显示窗口）
+                OfficeTrace.Add("打开演示文稿");
                 deck = app.Presentations.Open(input, -1, 0, 0);
+                OfficeTrace.Add("另存为 PDF");
                 // ppSaveAsPDF = 32
                 deck.SaveAs(output, 32);
             }
@@ -425,6 +509,7 @@ namespace YCBox.Core.Pdf
             {
                 // Office 刚启动就退出了（第一次运行的初始化、加载项崩溃等），换一个新进程再试一次
                 cancel.ThrowIfCancellationRequested();
+                OfficeTrace.Add("连接断开，1.5 秒后重试");
                 Thread.Sleep(1500);
                 RunOnce(progId, processName, work, cancel);
             }
@@ -442,6 +527,8 @@ namespace YCBox.Core.Pdf
         private static void RunOnce(string progId, string processName, Action<dynamic> work, CancellationToken cancel)
         {
             var before = new HashSet<int>(ProcessIds(processName));
+            OfficeTrace.Add("启动 " + progId + "：" + ServerPath(progId));
+            OfficeTrace.Processes("启动前", processName);
             Exception error = null;
             var thread = new Thread(() =>
             {
@@ -452,6 +539,8 @@ namespace YCBox.Core.Pdf
                     if (type == null)
                         throw new PdfToolException("没有找到 " + progId + "。");
                     app = Activator.CreateInstance(type);
+                    OfficeTrace.Processes("已创建", processName);
+                    Try(() => OfficeTrace.Add("版本 " + (string)app.Version + "，Build " + (string)app.Build));
                     work(app);
                 }
                 catch (Exception ex)
@@ -479,8 +568,10 @@ namespace YCBox.Core.Pdf
                 throw new PdfToolException("超过 " + (int)Timeout.TotalMinutes + " 分钟没完成，已停止。");
             }
 
+            OfficeTrace.Processes("结束后", processName);
             if (error == null)
                 return;
+            OfficeTrace.Error("COM 调用", error);
             if (error is PdfToolException)
                 throw error;
             var name = progId.StartsWith("K", StringComparison.Ordinal) ? "WPS" : progId.Substring(0, progId.IndexOf('.'));
@@ -561,7 +652,7 @@ namespace YCBox.Core.Pdf
             }
         }
 
-        private static void Try(Action action)
+        private static void Try(Action action, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
         {
             try
             {
@@ -569,6 +660,34 @@ namespace YCBox.Core.Pdf
             }
             catch (Exception ex) when (ex is COMException || ex is Microsoft.CSharp.RuntimeBinder.RuntimeBinderException || ex is InvalidCastException)
             {
+                OfficeTrace.Error("第 " + line + " 行（可忽略）", ex);
+            }
+        }
+
+        /// <summary>progId 对应的程序路径（排查用）。</summary>
+        private static string ServerPath(string progId)
+        {
+            try
+            {
+                using (var key = Registry.ClassesRoot.OpenSubKey(progId + @"\CLSID"))
+                {
+                    var clsid = key?.GetValue(null) as string;
+                    if (clsid == null)
+                        return "没有 CLSID";
+                    foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+                        using (var root = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, view))
+                        using (var server = root.OpenSubKey(@"CLSID\" + clsid + @"\LocalServer32"))
+                        {
+                            var command = server?.GetValue(null) as string;
+                            if (command != null)
+                                return clsid + " " + command;
+                        }
+                    return clsid + " 没有 LocalServer32";
+                }
+            }
+            catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException || ex is IOException)
+            {
+                return "读不到：" + ex.Message;
             }
         }
 

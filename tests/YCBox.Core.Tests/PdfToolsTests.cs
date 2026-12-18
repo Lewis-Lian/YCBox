@@ -185,6 +185,15 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public void RecognizesWpsTakingOverOfficeInterfaces()
+        {
+            Assert.True(OfficeConverter.IsKingsoft(@"C:\Users\a\AppData\Local\Kingsoft\WPS Office\12.1.0\office6\wps.exe"));
+            Assert.True(OfficeConverter.IsKingsoft(@"D:\WPS\office6\et.exe"));
+            Assert.False(OfficeConverter.IsKingsoft(@"C:\Program Files\Microsoft Office\Root\Office16\WINWORD.EXE"));
+            Assert.False(OfficeConverter.IsKingsoft(null));
+        }
+
+        [Fact]
         public void ReadsOfficeServerPath()
         {
             Assert.Equal(@"C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE",
