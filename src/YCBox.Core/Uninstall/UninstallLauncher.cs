@@ -28,7 +28,7 @@ namespace YCBox.Core.Uninstall
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
             {
-                throw new UninstallException("卸载程序没有启动（在系统提示里选了“否”）。");
+                throw new UninstallException("卸载程序未启动。");
             }
             catch (Win32Exception ex)
             {
@@ -42,7 +42,7 @@ namespace YCBox.Core.Uninstall
             {
                 var code = AppScanner.ProductCode(app);
                 if (code == null)
-                    throw new UninstallException("找不到这个软件的安装包代码，没法用 Windows Installer 卸载。");
+                    throw new UninstallException("找不到安装包代码，无法卸载。");
                 // 登记的命令常是 MsiExec.exe /I{...}（打开“修复/更改”界面），卸载要用 /X
                 return new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe"), "/x" + code) { UseShellExecute = true };
             }
@@ -52,10 +52,10 @@ namespace YCBox.Core.Uninstall
             var text = Environment.ExpandEnvironmentVariables(app.UninstallString.Trim());
             CommandLine.Split(text, out var file, out var args);
             if (string.IsNullOrEmpty(file))
-                throw new UninstallException("看不懂这个软件登记的卸载命令：" + app.UninstallString);
+                throw new UninstallException("无法识别卸载命令：" + app.UninstallString);
             // 不用 ResolveFile：rundll32 形式的卸载命令要原样运行 rundll32；没写完整路径的（如 MsiExec.exe）交给系统按 PATH 找
             if (Path.IsPathRooted(file) && !InstalledApp.SafeExists(file))
-                throw new UninstallException("卸载程序已经不在了：" + file + "\n软件文件可能被手动删过。可以直接清理它留下的残留。");
+                throw new UninstallException("卸载程序不存在：" + file + "\n可以直接清理残留。");
             return new ProcessStartInfo(file, (args ?? "").Trim())
             {
                 UseShellExecute = true,

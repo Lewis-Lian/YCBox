@@ -135,7 +135,7 @@ namespace YCBox.Core.Startup
             switch (error)
             {
                 case 5:
-                    return new StartupException("“" + displayName + "”受到保护，不能修改（通常是安全软件的服务，请在它自己的设置里调整）。");
+                    return new StartupException("“" + displayName + "”受保护，请在其软件设置中调整。");
                 case 1060:
                     return new StartupException("找不到服务“" + displayName + "”，可能已经卸载，请刷新列表。");
                 default:

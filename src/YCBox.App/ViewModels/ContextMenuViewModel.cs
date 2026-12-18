@@ -162,9 +162,9 @@ namespace YCBox.App.ViewModels
                 if (Shell != null)
                 {
                     if (Shell.IsHidden)
-                        return "已从" + (Shell.Place == ShellIconPlace.ThisPC ? "此电脑" : "导航栏") + "移除，备份在 YCBox 里，打开开关就能恢复";
+                        return "已从" + (Shell.Place == ShellIconPlace.ThisPC ? "此电脑" : "导航栏") + "移除，打开开关可恢复";
                     if (Shell.IsBroken)
-                        return "程序已经不在了，这是卸载后留下的图标";
+                        return "程序已卸载，图标已失效";
                     return Shell.TargetFolder ?? Shell.ComponentPath;
                 }
                 return null;
@@ -196,7 +196,7 @@ namespace YCBox.App.ViewModels
                 {
                     text.AppendLine("出现在：" + GroupName + "（" + Shell.ScopeText + "）");
                     if (Shell.Vendor != null)
-                        text.AppendLine("厂商：" + Shell.Vendor + "（按流氓软件克星的厂商规则识别）");
+                        text.AppendLine("厂商：" + Shell.Vendor + "");
                     if (!string.IsNullOrWhiteSpace(Shell.ComponentPath))
                         text.AppendLine("组件：" + Shell.ComponentPath);
                     if (!string.IsNullOrWhiteSpace(Shell.TargetFolder))
@@ -204,8 +204,8 @@ namespace YCBox.App.ViewModels
                     text.AppendLine("组件编号：" + Shell.Clsid);
                     text.AppendLine("位置：" + Shell.Location);
                     text.Append(Shell.IsHidden
-                        ? "当前已移除，打开开关按备份恢复。"
-                        : "关掉开关会先备份再移除，只是不再显示这个图标，不会卸载软件，也不会动网盘里的文件。\n软件更新或重新登录后可能会把图标再加回来。");
+                        ? "已移除，打开开关可恢复。"
+                        : "关闭后备份并移除图标，不影响软件。软件更新后可能重新出现。");
                     return text.ToString();
                 }
                 if (Basic != null)
@@ -237,7 +237,7 @@ namespace YCBox.App.ViewModels
                     if (!string.IsNullOrWhiteSpace(file))
                         text.AppendLine("文件：" + file);
                 }
-                text.Append(Enabled ? "隐藏后只是不在右键里出现，不会卸载软件；可以在恢复中心还原。" : "当前已隐藏，打开开关就会重新出现。");
+                text.Append(Enabled ? "隐藏后可在恢复中心还原。" : "已隐藏，打开开关可恢复。");
                 return text.ToString();
             }
         }
@@ -314,8 +314,8 @@ namespace YCBox.App.ViewModels
         public bool ShowEmpty => !_loading && Items.Count == 0 && _loaded.Contains(_section);
 
         public string EmptyText =>
-            _section == MenuSection.ThirdParty ? "没有发现第三方软件加的右键菜单。"
-            : _section == MenuSection.Shell ? "“此电脑”和导航栏里没有第三方软件加的图标。"
+            _section == MenuSection.ThirdParty ? "没有第三方右键菜单。"
+            : _section == MenuSection.Shell ? "没有第三方图标。"
             : "这个分区没有项目。";
 
         // ---- 分区 ----
@@ -343,13 +343,13 @@ namespace YCBox.App.ViewModels
                 switch (_section)
                 {
                     case MenuSection.Special:
-                        return "右键“新建”里的文件类型、“发送到”里的目标、“打开方式”里的程序，以及被屏蔽的右键组件。";
+                        return "“新建”“发送到”“打开方式”和已屏蔽的菜单组件。";
                     case MenuSection.Shell:
-                        return "软件加到“此电脑”和资源管理器左侧导航栏里的图标（网盘、云文档等）。Windows 自带的不显示。关掉开关会先备份再移除，不会卸载软件，也不会动网盘里的文件。";
+                        return "软件在“此电脑”和导航栏添加的图标（网盘、云文档等）。关闭后备份并移除。";
                     case MenuSection.Advanced:
-                        return "Win+X 菜单、Windows 11 的新式右键菜单、IE 旧式菜单，以及可以一键加上的实用菜单（如“管理员取得所有权”）。";
+                        return "Win+X 菜单、Win11 新式右键菜单和常用附加菜单。";
                     default:
-                        return "第三方软件加的右键菜单。系统自带的菜单不显示，避免误关。关掉开关只是不在右键里出现，不会卸载软件。";
+                        return "第三方软件添加的右键菜单。关闭后不再显示。";
                 }
             }
         }
@@ -460,7 +460,7 @@ namespace YCBox.App.ViewModels
             if (section == _section)
             {
                 Items.Clear();
-                StatusText = "正在读取当前用户、所有用户以及 32/64 位的右键菜单…";
+                StatusText = "正在读取右键菜单…";
             }
             OnStateChanged();
             try
@@ -591,7 +591,7 @@ namespace YCBox.App.ViewModels
         /// <summary>导航栏的图标要重启资源管理器才会更新（任务栏和打开的文件夹窗口会闪一下）。</summary>
         private async void RestartExplorer()
         {
-            if (!await Dialog.ConfirmAsync("重启资源管理器", "任务栏和打开的文件夹窗口会关掉再重新出现，正在复制的文件会中断。", "重启", kind: DialogKind.Warning))
+            if (!await Dialog.ConfirmAsync("重启资源管理器", "任务栏和文件夹窗口会短暂关闭，正在复制的文件会中断。", "重启", kind: DialogKind.Warning))
                 return;
             try
             {
@@ -674,8 +674,8 @@ namespace YCBox.App.ViewModels
                         service.Hide(shell);
                     return null;
                 }, (enable ? "已恢复：" : "已移除：") + row.Name + "。" + (shell.Place == ShellIconPlace.NavigationPane
-                    ? "导航栏没变的话，点“重启资源管理器”。"
-                    : "此电脑窗口按 F5 刷新就能看到。"));
+                    ? "如未生效，请重启资源管理器。"
+                    : "在“此电脑”按 F5 刷新。"));
                 return;
             }
             await MutateAsync(row, store =>
@@ -691,7 +691,7 @@ namespace YCBox.App.ViewModels
 
         internal async Task DeleteAsync(MenuItemViewModel row)
         {
-            if (!await Dialog.ConfirmAsync("删除右键菜单“" + row.Name + "”", "完整的注册表项会先备份到恢复中心，删除后也可以还原。\n只是想暂时不显示的话，关掉开关就行。",
+            if (!await Dialog.ConfirmAsync("删除右键菜单“" + row.Name + "”", "删除前会备份，可在恢复中心还原。",
                     "删除", kind: DialogKind.Warning, danger: true))
                 return;
             await MutateAsync(row, store =>
@@ -778,7 +778,7 @@ namespace YCBox.App.ViewModels
             if (rows.Count == 0)
                 return null;
             if (!await Dialog.ConfirmAsync("隐藏 " + rows.Count + " 个图标和菜单",
-                    "只是不再显示，不会卸载软件，也不会动网盘里的文件。隐藏前会先备份，以后可以在“右键菜单”页重新打开。", "隐藏",
+                    "隐藏前会备份，可在“右键菜单”页恢复。", "隐藏",
                     detail: string.Join("、", rows.Take(8).Select(r => r.Name)) + (rows.Count > 8 ? " 等" : "")))
                 return null;
 

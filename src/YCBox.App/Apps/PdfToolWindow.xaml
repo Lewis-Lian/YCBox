@@ -72,7 +72,7 @@
                     <StackPanel Margin="32,24,32,24" MaxWidth="900">
                         <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="PDF 工具" />
                         <TextBlock Margin="0,6,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
-                                   Text="转换、合并、拆分都在这台电脑上完成，文件不会上传到网上。" />
+                                   Text="转换、合并、拆分 PDF。" />
 
                         <Border Style="{StaticResource InfoBar}" Margin="0,16,0,0" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
                             <DockPanel>
@@ -87,9 +87,9 @@
                                 <Path Data="M 7,22 H 17 M 12,4 V 17 M 7,9 L 12,4 L 17,9 M 3,15 V 19 A 2,2 0 0 0 5,21 H 19 A 2,2 0 0 0 21,19 V 15"
                                       Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                       Width="24" Height="24" Stretch="None" HorizontalAlignment="Center" />
-                                <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击添加文件，或把文件拖到这里" />
+                                <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击或拖入文件" />
                                 <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}"
-                                           Text="支持 PDF、Word、Excel、PPT 和常见图片，会按文件类型自动选好功能" />
+                                           Text="PDF、Word、Excel、PPT、图片" />
                                 <Border Margin="0,16,0,0" HorizontalAlignment="Center" Background="{StaticResource AccentBrush}" CornerRadius="6" Height="32" Padding="20,0">
                                     <TextBlock Text="添加文件" Foreground="White" VerticalAlignment="Center" />
                                 </Border>
@@ -123,7 +123,7 @@
                         </ItemsControl>
 
                         <TextBlock Margin="2,8,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
-                                   Text="Word、Excel、PPT 相关的转换借用这台电脑上已经装好的 Microsoft Office 或 WPS Office；其余功能由 YCBox 自带的开源组件（PDFsharp、PDFium）完成。" />
+                                   Text="Office 相关转换需要安装 Microsoft Office 或 WPS。" />
                     </StackPanel>
                 </ScrollViewer>
 
@@ -250,7 +250,7 @@
                                     <Path Data="M 7,22 H 17 M 12,4 V 17 M 7,9 L 12,4 L 17,9 M 3,15 V 19 A 2,2 0 0 0 5,21 H 19 A 2,2 0 0 0 21,19 V 15"
                                           Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                           Width="24" Height="24" HorizontalAlignment="Center" />
-                                    <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击添加文件，或把文件拖到这里" />
+                                    <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击或拖入文件" />
                                     <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="{Binding Current.AcceptText}" />
                                 </StackPanel>
                             </Button>
@@ -308,7 +308,7 @@
                                                                     <Path Style="{StaticResource RowIcon}" Data="M 8,3 V 13 M 4,9 L 8,13 L 12,9" />
                                                                 </Button>
                                                             </StackPanel>
-                                                            <Button Style="{StaticResource RowIconButton}" Command="{Binding RemoveCommand}" ToolTip="从列表移除（不会删除文件）" AutomationProperties.Name="移除">
+                                                            <Button Style="{StaticResource RowIconButton}" Command="{Binding RemoveCommand}" ToolTip="移除" AutomationProperties.Name="移除">
                                                                 <Path Style="{StaticResource RowIcon}" Data="M 4,4 L 12,12 M 12,4 L 4,12" />
                                                             </Button>
                                                         </StackPanel>
@@ -399,7 +399,7 @@
                                         <TextBlock Style="{StaticResource OptionLabel}" Text="页码" />
                                         <TextBox Grid.Column="1" Width="240" Text="{Binding RangesText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="页码" />
                                         <TextBlock Grid.Column="2" Margin="12,0,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
-                                                   Text="例如 1-3, 5, 8-：每段拆成一个文件，8- 表示第 8 页到最后" />
+                                                   Text="如 1-3, 5, 8-（每段一个文件）" />
                                     </Grid>
                                     <Grid Style="{StaticResource OptionRow}" Visibility="{Binding ShowEvery, Converter={StaticResource BoolToVisibility}}">
                                         <Grid.ColumnDefinitions>
@@ -410,7 +410,7 @@
                                         <TextBlock Style="{StaticResource OptionLabel}" Text="每份页数" />
                                         <TextBox Grid.Column="1" Width="80" Text="{Binding EveryText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="每份页数" />
                                         <TextBlock Grid.Column="2" Margin="12,0,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center"
-                                                   Text="例如填 2：第 1-2 页一份，第 3-4 页一份……" />
+                                                   Text="如 2：每 2 页一份" />
                                     </Grid>
                                     <!-- 合并结果的名字 -->
                                     <Grid Style="{StaticResource OptionRow}" Visibility="{Binding ShowOutputName, Converter={StaticResource BoolToVisibility}}">

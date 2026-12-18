@@ -33,7 +33,7 @@
             <StackPanel>
                 <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="图片转文字" />
                 <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
-                           Text="把截图、拍的文件、照片里的字认出来，可以修改后复制。用的是 Windows 自带的文字识别，不联网。" />
+                           Text="识别图片中的文字。" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,4,0,0" Visibility="{Binding CanUse, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="语言" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource InkSoftBrush}" />
@@ -89,9 +89,9 @@
                     <Path Data="M 7,22 H 17 M 12,4 V 17 M 7,9 L 12,4 L 17,9 M 3,15 V 19 A 2,2 0 0 0 5,21 H 19 A 2,2 0 0 0 21,19 V 15"
                           Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                           Width="24" Height="24" HorizontalAlignment="Center" />
-                    <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击选择图片，或把图片拖到这里" TextWrapping="Wrap" TextAlignment="Center" />
+                    <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击或拖入图片" TextWrapping="Wrap" TextAlignment="Center" />
                     <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" TextAlignment="Center"
-                               Text="截图后按 Ctrl + V 也可以直接粘贴" />
+                               Text="或按 Ctrl + V 粘贴截图" />
                     <Button Margin="0,14,0,0" HorizontalAlignment="Center" Content="粘贴截图" Command="{Binding PasteCommand}" Style="{StaticResource SecondaryButton}" />
                 </StackPanel>
             </Button>
@@ -116,7 +116,7 @@
             <!-- 右：文字 -->
             <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Margin="16,10,16,10" FontSize="13" Foreground="{StaticResource InkSoftBrush}" Text="识别结果（可以直接修改）" />
+                    <TextBlock DockPanel.Dock="Top" Margin="16,10,16,10" FontSize="13" Foreground="{StaticResource InkSoftBrush}" Text="识别结果" />
                     <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0">
                         <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                  BorderThickness="0" Padding="12" Background="Transparent" VerticalContentAlignment="Top" FontSize="14"

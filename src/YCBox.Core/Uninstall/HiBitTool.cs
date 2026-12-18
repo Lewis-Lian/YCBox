@@ -145,7 +145,7 @@ namespace YCBox.Core.Uninstall
                 html = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             }
             return ParseRelease(html, page)
-                   ?? throw new InvalidDataException("官网页面上没找到便携版的下载链接，可能是官网改版了。");
+                   ?? throw new InvalidDataException("官网上找不到下载链接。");
         }
 
         /// <summary>重定向到别处（或降为 HTTP）都不接受。</summary>

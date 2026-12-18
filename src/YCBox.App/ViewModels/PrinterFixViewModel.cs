@@ -117,19 +117,19 @@ namespace YCBox.App.ViewModels
             Groups.Add(new PrinterFixGroupViewModel
             {
                 Title = "先试这个", Badge = "两台电脑都可以",
-                Subtitle = "不改任何安全设置，打印出问题时都可以先做一次。",
+                Subtitle = "不改安全设置，建议先试。",
                 Items = all.Where(i => i.Fix.Side == PrinterSide.Any).ToList(),
             });
             Groups.Add(new PrinterFixGroupViewModel
             {
                 Title = "共享打印机的电脑", Badge = "打印机接在这台电脑上",
-                Subtitle = "别的电脑连过来报错时，在接着打印机、开了共享的那台电脑上做。",
+                Subtitle = "在共享打印机的电脑上执行。",
                 Items = all.Where(i => i.Fix.Side == PrinterSide.Host).ToList(),
             });
             Groups.Add(new PrinterFixGroupViewModel
             {
                 Title = "连接打印机的电脑", Badge = "要用别人共享的打印机",
-                Subtitle = "添加共享打印机时报错，在点“添加打印机”的这台电脑上做。",
+                Subtitle = "在添加打印机报错的电脑上执行。",
                 Items = all.Where(i => i.Fix.Side == PrinterSide.Client).ToList(),
             });
             Raise();
@@ -192,8 +192,8 @@ namespace YCBox.App.ViewModels
             var ask = "要做这几项吗？\n\n" + string.Join("\n", chosen.Select(i => "· " + i.Title));
             if (risky.Count > 0)
                 ask += "\n\n注意：\n" + string.Join("\n", risky.Select(i => "· " + i.Risk)) +
-                       "\n\n改之前会记下原来的设置，之后可以点“还原”改回去。";
-            ask += "\n\n打印服务会重启一下，正在打印的任务会中断。";
+                       "\n\n原设置会备份，可还原。";
+            ask += "\n\n打印服务会重启，正在打印的任务会中断。";
             if (!await Dialog.ConfirmAsync("打印修复", ask, "修复", kind: risky.Count > 0 ? DialogKind.Warning : DialogKind.Question))
                 return;
 
@@ -205,7 +205,7 @@ namespace YCBox.App.ViewModels
                 var failed = results.Where(r => r.Value != null).ToList();
                 ResultGood = failed.Count == 0;
                 Result = failed.Count == 0
-                    ? "已完成 " + results.Count + " 项。再试一次连接或打印；还不行的话重启一下电脑，并确认两台电脑都做了各自那一侧的修复。"
+                    ? "已完成 " + results.Count + " 项。请重新连接打印机，仍不行请重启两台电脑。"
                     : "有 " + failed.Count + " 项没做成：" + string.Join("；", failed.Select(r => r.Key.Title + "（" + r.Value + "）"));
             }
             catch (Exception ex)
@@ -226,7 +226,7 @@ namespace YCBox.App.ViewModels
 
         private async Task RestoreAsync()
         {
-            if (!await Dialog.ConfirmAsync("还原打印设置", "把 YCBox 改过的打印设置全部改回原来的值吗？打印服务会重启一下。", "还原"))
+            if (!await Dialog.ConfirmAsync("还原打印设置", "恢复所有打印设置？打印服务会重启。", "还原"))
                 return;
             SetBusy(true);
             try

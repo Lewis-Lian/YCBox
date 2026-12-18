@@ -92,14 +92,14 @@ namespace YCBox.App.Apps
 
         private void PickFiles()
         {
-            var dialog = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "选择要改名的文件", Filter = "所有文件|*.*" };
+            var dialog = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "选择文件", Filter = "所有文件|*.*" };
             if (dialog.ShowDialog() == true)
                 Drop(dialog.FileNames);
         }
 
         private void PickFolder()
         {
-            var folder = AppFiles.PickFolder("改这个文件夹里所有文件的名字（不含子文件夹）", null);
+            var folder = AppFiles.PickFolder("选择文件夹", null);
             if (folder != null)
                 Drop(new[] { folder });
         }
@@ -138,7 +138,7 @@ namespace YCBox.App.Apps
         // ---- 规则 ----
 
         public IReadOnlyList<string> Modes { get; } = new[] { "替换文字", "加前缀 / 后缀", "统一编号", "按修改日期" };
-        public IReadOnlyList<string> Orders { get; } = new[] { "按文件名", "按修改时间（旧的在前）", "按添加的顺序" };
+        public IReadOnlyList<string> Orders { get; } = new[] { "按文件名", "按修改时间", "按添加的顺序" };
         public IReadOnlyList<string> DigitOptions { get; } = new[] { "1, 2, 3", "01, 02, 03", "001, 002, 003", "0001, 0002" };
 
         public int ModeIndex
@@ -258,7 +258,7 @@ namespace YCBox.App.Apps
                 if (!HasRows)
                     return null;
                 var problems = Rows.Count(r => r.HasProblem);
-                return "共 " + Rows.Count + " 个文件，" + ChangeCount + " 个会改名" + (problems > 0 ? "，" + problems + " 个有问题不会改（原因写在后面）" : "");
+                return "共 " + Rows.Count + " 个文件，" + ChangeCount + " 个会改名" + (problems > 0 ? "，" + problems + " 个有冲突" : "");
             }
         }
 
@@ -303,7 +303,7 @@ namespace YCBox.App.Apps
                 var done = await Task.Run(() => BatchRename.Apply(entries));
                 _lastDone = done;
                 ReplaceRows(done);
-                Report(true, "改好了 " + done.Count + " 个文件。改错了可以点“撤销”。");
+                Report(true, "已改名 " + done.Count + " 个文件。");
             }
             catch (IOException ex)
             {
@@ -326,7 +326,7 @@ namespace YCBox.App.Apps
                 await Task.Run(() => BatchRename.Undo(done));
                 ReplaceRows(done.Select(m => new KeyValuePair<string, string>(m.Value, m.Key)).ToList());
                 _lastDone = null;
-                Report(true, "已撤销，" + done.Count + " 个文件改回了原来的名字。");
+                Report(true, "已撤销 " + done.Count + " 个文件。");
             }
             catch (IOException ex)
             {

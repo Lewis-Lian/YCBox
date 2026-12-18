@@ -446,7 +446,7 @@ namespace YCBox.Core.ShellIcons
                     else
                     {
                         if (!FindPin(entry.Hive, entry.View, entry.Clsid, out var pinHive, out var pinView, out var pin) || pin == 0)
-                            throw new InvalidOperationException("这个图标已经不在导航栏里了，请刷新。");
+                            throw new InvalidOperationException("图标已不在导航栏，请刷新。");
                         backup.PinHive = pinHive;
                         backup.PinView = pinView;
                         backup.PinValue = pin;
@@ -467,7 +467,7 @@ namespace YCBox.Core.ShellIcons
         {
             if (!entry.IsHidden || string.IsNullOrEmpty(entry.BackupDir))
                 return;
-            var backup = ReadBackup(entry.BackupDir) ?? throw new InvalidOperationException("找不到这个图标的备份，没法恢复。");
+            var backup = ReadBackup(entry.BackupDir) ?? throw new InvalidOperationException("找不到备份，无法恢复。");
             Run(() =>
             {
                 if (entry.Place == ShellIconPlace.ThisPC)
@@ -499,7 +499,7 @@ namespace YCBox.Core.ShellIcons
             }
             catch (Exception ex) when (ex is System.Security.SecurityException || ex is UnauthorizedAccessException)
             {
-                throw new InvalidOperationException("没有权限修改这个图标（可能被安全软件保护了）。");
+                throw new InvalidOperationException("没有权限修改此图标。");
             }
             catch (IOException ex)
             {

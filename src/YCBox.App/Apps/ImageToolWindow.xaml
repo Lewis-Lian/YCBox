@@ -33,7 +33,7 @@
             <StackPanel>
                 <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="图片压缩 / 格式转换" />
                 <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
-                           Text="把照片变小、改尺寸、改格式，可以限制文件大小（报名网站常要求“不超过 200KB”）。原图不会被改动。" />
+                           Text="压缩、缩放、转换格式。" />
             </StackPanel>
             <Button Grid.Column="1" Command="{Binding AddFilesCommand}" Style="{StaticResource SecondaryButton}" VerticalAlignment="Top" Margin="24,4,0,0"
                     Visibility="{Binding HasFiles, Converter={StaticResource BoolToVisibility}}">
@@ -110,8 +110,8 @@
                         <Path Data="M 7,22 H 17 M 12,4 V 17 M 7,9 L 12,4 L 17,9 M 3,15 V 19 A 2,2 0 0 0 5,21 H 19 A 2,2 0 0 0 21,19 V 15"
                               Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                               Width="24" Height="24" HorizontalAlignment="Center" />
-                        <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击添加图片，或把图片、文件夹拖到这里" />
-                        <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="支持 JPG、PNG、BMP、GIF、TIFF，可以一次处理很多张" />
+                        <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击或拖入图片、文件夹" />
+                        <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="JPG、PNG、BMP、GIF、TIFF" />
                     </StackPanel>
                 </Button>
 
@@ -154,7 +154,7 @@
                                                     <Button Content="所在位置" Command="{Binding RevealCommand}" Style="{StaticResource LinkButton}" FontSize="12" Padding="6,1" />
                                                 </StackPanel>
                                             </StackPanel>
-                                            <Button Grid.Column="3" Style="{StaticResource RowIconButton}" Command="{Binding RemoveCommand}" ToolTip="从列表移除（不会删除文件）" AutomationProperties.Name="移除"
+                                            <Button Grid.Column="3" Style="{StaticResource RowIconButton}" Command="{Binding RemoveCommand}" ToolTip="移除" AutomationProperties.Name="移除"
                                                     VerticalAlignment="Center" IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=Window}}">
                                                 <Path Style="{StaticResource RowIcon}" Data="M 4,4 L 12,12 M 12,4 L 4,12" />
                                             </Button>
@@ -220,8 +220,6 @@
                                 <TextBox Width="80" Text="{Binding PercentText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="缩小到百分之几" />
                                 <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="%" />
                             </StackPanel>
-                            <TextBlock Grid.Column="3" Margin="12,0,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
-                                       Text="手机照片一般 4000 像素宽，发微信、传网站 1920 就够了" Visibility="{Binding ShowMaxSide, Converter={StaticResource BoolToVisibility}}" />
                         </Grid>
                         <Grid Style="{StaticResource OptionRow}" Visibility="{Binding QualityMatters, Converter={StaticResource BoolToVisibility}}">
                             <Grid.ColumnDefinitions>
@@ -237,12 +235,12 @@
                                 <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="KB" />
                             </StackPanel>
                             <TextBlock Grid.Column="3" Margin="12,0,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
-                                       Text="会存成 JPG，先降质量，还不够再缩小尺寸" />
+                                       Text="保存为 JPG" />
                         </Grid>
                     </StackPanel>
                 </Border>
                 <TextBlock Margin="2,8,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
-                           Text="手机拍的照片会按拍摄方向转正；存出来的图片不带拍摄地点等信息，发给别人更放心。" />
+                           Text="输出的图片不含拍摄位置等信息。" />
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

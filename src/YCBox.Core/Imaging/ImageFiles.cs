@@ -66,7 +66,7 @@ namespace YCBox.Core.Imaging
             catch (OutOfMemoryException ex)
             {
                 // GDI+ 读到损坏或不支持的图片时报的就是“内存不足”
-                throw new InvalidDataException(Path.GetFileName(path) + " 打不开，可能已经损坏或格式不支持。", ex);
+                throw new InvalidDataException(Path.GetFileName(path) + " 无法打开，文件可能已损坏。", ex);
             }
         }
 

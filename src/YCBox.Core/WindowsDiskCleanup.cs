@@ -73,8 +73,8 @@ namespace YCBox.Core
             ["GameStatisticsFiles"] = new Known("游戏统计缓存", "Windows 游戏管理器的统计缓存。"),
             ["GameUpdateFiles"] = new Known("游戏更新缓存", "Windows 游戏管理器的更新缓存。"),
             ["Internet Cache Files"] = new Known("Internet 临时文件", "IE 和旧版 Edge 的网页缓存。"),
-            ["Memory Dump Files"] = new Known("系统错误内存转储文件", "蓝屏时生成，用于排查问题，一般用户可以删除。"),
-            ["System error memory dump files"] = new Known("系统错误内存转储文件", "蓝屏时生成，用于排查问题，一般用户可以删除。"),
+            ["Memory Dump Files"] = new Known("系统错误内存转储文件", "蓝屏时生成的诊断文件。"),
+            ["System error memory dump files"] = new Known("系统错误内存转储文件", "蓝屏时生成的诊断文件。"),
             ["System error minidump files"] = new Known("系统错误小型转储文件", "蓝屏时生成的小型记录文件。"),
             ["Offline Pages Files"] = new Known("脱机网页", "IE 保存的脱机网页。"),
             ["Old ChkDsk Files"] = new Known("旧的磁盘检查文件", "磁盘检查（chkdsk）留下的文件碎片。"),
@@ -100,7 +100,7 @@ namespace YCBox.Core
             ["Temporary Setup Files"] = new Known("Windows 安装临时文件", "系统升级时留下的文件。",
                 "请不要在系统升级过程中清理。"),
             ["Update Cleanup"] = new Known("Windows 更新清理", "已被新版本替代的旧更新。",
-                "之后无法卸载已安装的更新；扫描和清理都可能需要几分钟。"),
+                "之后无法卸载已安装的更新，清理需要几分钟。"),
             ["Device Driver Packages"] = new Known("旧版驱动程序包", "已被新版本替代的驱动。",
                 "删除后无法回退到旧版驱动。"),
             ["Language Pack"] = new Known("未使用的语言资源", "没在使用的语言和键盘资源。",
@@ -114,7 +114,7 @@ namespace YCBox.Core
                 "删除后无法再恢复这些文件的旧版本。"),
         };
 
-        private const string UnknownWarning = "这是系统提供的清理项目，YCBox 还不认识它，默认不勾选，请看说明再决定。";
+        private const string UnknownWarning = "系统提供的未知项目，默认不勾选。";
 
         /// <summary>读取本机注册的全部磁盘清理处理程序，转成规则。没有权限或注册表不可读时返回空列表。</summary>
         public static List<CleanerEntry> LoadEntries()

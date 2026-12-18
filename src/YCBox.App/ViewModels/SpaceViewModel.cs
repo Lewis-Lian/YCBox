@@ -716,8 +716,8 @@ namespace YCBox.App.ViewModels
         public bool ShowMapEmpty => ShowResult && Folder != null && SizeOf(Folder) <= 0;
         public string MapEmptyTitle => IsFiltered ? "没有符合筛选条件的文件" : "这个位置没有可显示的文件";
         public string MapEmptyText => IsFiltered
-            ? "清空或调整筛选条件再试一次。“N 个小文件”合计不参与筛选。"
-            : "换一个位置，或回到上一级看看；零字节文件和跳过的目录在右侧列表里。";
+            ? "请调整筛选条件。"
+            : "零字节文件和跳过的目录见右侧列表。";
 
         private void RaiseMapState()
         {
@@ -814,7 +814,7 @@ namespace YCBox.App.ViewModels
                     Thread.Sleep(50); // 剪贴板被别的程序占用，稍后再试
                 }
             }
-            NoticeText = "剪贴板被其他程序占用，没能复制。";
+            NoticeText = "剪贴板被占用，请重试。";
         }
 
         public void SetTag(SpaceNode node, int tag)
@@ -905,7 +905,7 @@ namespace YCBox.App.ViewModels
             if (node == null)
                 return "没有选中项目。";
             if (node.IsSmallFiles)
-                return "这是多个小文件的合计，请在资源管理器里打开后删除具体文件。";
+                return "这是小文件的合计，请在资源管理器中删除。";
             if (node.Parent == null)
                 return "不能删除正在分析的整个位置。";
             return SpaceProtection.BlockReason(node.FullPath);
@@ -1026,7 +1026,7 @@ namespace YCBox.App.ViewModels
                 else
                 {
                     _lastAction = "删除了 " + ScanResult.FormatBytes(Math.Max(0, freed)) + "。";
-                    NoticeText = "“" + name + "”有 " + Math.Max(1, result.Failed) + " 处没能删除，通常是文件正在被使用。关掉相关软件后可以再删一次。"
+                    NoticeText = "“" + name + "”有 " + Math.Max(1, result.Failed) + " 处正在使用，未删除。"
                                  + (result.FirstError == null ? "" : "（" + result.FirstError + "）");
                 }
                 RaiseDeleteState();
@@ -1115,7 +1115,7 @@ namespace YCBox.App.ViewModels
         }
 
         public string LogText => _log.Count == 0
-            ? "没有读取错误。目录链接会跳过，不展开指向的位置。"
+            ? "没有读取错误。"
             : string.Join(Environment.NewLine, _log);
 
         private void Write(string line)
@@ -1185,7 +1185,7 @@ namespace YCBox.App.ViewModels
                     Queue(e.FullPath);
                 };
                 _watcher.Error += (_, __) => Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
-                    NoticeText = "文件变化太多，监视可能漏掉了一些，请手动“刷新当前目录”或重新分析。"));
+                    NoticeText = "文件变化过多，请刷新或重新分析。"));
                 _watcher.EnableRaisingEvents = true;
             }
             catch (Exception ex)

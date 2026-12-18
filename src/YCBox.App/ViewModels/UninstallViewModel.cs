@@ -260,11 +260,11 @@ namespace YCBox.App.ViewModels
         {
             Categories.Add(new AppCategoryViewModel(AppCategory.All, "已安装的软件", true, null));
             Categories.Add(new AppCategoryViewModel(AppCategory.Recent, "最近安装", false,
-                "最近 " + AppCategories.RecentDays + " 天装上的，看看有没有被捆绑装上的。"));
-            Categories.Add(new AppCategoryViewModel(AppCategory.Large, "占用较大", false, "软件自己登记占用 500 MB 以上的。"));
-            Categories.Add(new AppCategoryViewModel(AppCategory.Vendor, "拦截名单厂商", false, "数字签名属于“软件拦截”名单里的厂商。"));
-            Categories.Add(new AppCategoryViewModel(AppCategory.DriverOrRuntime, "驱动和运行库", false, "别的软件和硬件要用到，不认识的别卸载。"));
-            Categories.Add(new AppCategoryViewModel(AppCategory.Broken, "卸载程序已不在", false, "软件文件已被删掉，只能清理它留下的残留。"));
+                "最近 " + AppCategories.RecentDays + " 天内安装的软件。"));
+            Categories.Add(new AppCategoryViewModel(AppCategory.Large, "占用较大", false, "占用 500 MB 以上。"));
+            Categories.Add(new AppCategoryViewModel(AppCategory.Vendor, "拦截名单厂商", false, "“软件拦截”名单中的厂商。"));
+            Categories.Add(new AppCategoryViewModel(AppCategory.DriverOrRuntime, "驱动和运行库", false, "其他软件和硬件依赖它们，请勿随意卸载。"));
+            Categories.Add(new AppCategoryViewModel(AppCategory.Broken, "卸载程序已不在", false, "只能清理残留。"));
             if (StoreApps.Supported)
                 Categories.Add(StoreCategory());
             _selectedCategory = Categories[0];
@@ -291,7 +291,7 @@ namespace YCBox.App.ViewModels
         }
 
         private static AppCategoryViewModel StoreCategory() =>
-            new AppCategoryViewModel(AppCategory.Store, "Windows 应用", true, "只对当前用户卸载，可以在微软商店装回来。");
+            new AppCategoryViewModel(AppCategory.Store, "Windows 应用", true, "仅为当前用户卸载。");
 
         public ObservableCollection<InstalledAppViewModel> Apps { get; } = new ObservableCollection<InstalledAppViewModel>();
         public ICollectionView AppsView { get; }
@@ -457,7 +457,7 @@ namespace YCBox.App.ViewModels
                         return _storeError;
                 }
                 if (!string.IsNullOrWhiteSpace(_searchText))
-                    return "没有找到匹配的软件。可以在左边换个分类再搜。";
+                    return "没有匹配的软件。";
                 return "这一类里没有软件。";
             }
         }
@@ -480,8 +480,8 @@ namespace YCBox.App.ViewModels
 
         /// <summary>底栏第二行：按选中的是普通软件还是 Windows 应用说明会发生什么。</summary>
         public string CheckedHintText => Apps.Where(a => a.IsChecked).All(a => a.App.IsStoreApp)
-            ? "Windows 自带的应用直接卸载，不会弹窗口，只对当前用户。"
-            : "依次运行每个软件自己的卸载程序，全部结束后一起扫描残留。";
+            ? "直接卸载，仅限当前用户。"
+            : "依次运行卸载程序，完成后扫描残留。";
 
         internal void OnCheckChanged()
         {
@@ -559,8 +559,8 @@ namespace YCBox.App.ViewModels
                 var likely = Leftovers.Count(l => l.Likely);
                 var unsure = Leftovers.Count - likely;
                 var text = unsure == 0 ? "找到 " + likely + " 项，都很可能是残留，已全部勾选。"
-                    : likely == 0 ? "找到 " + unsure + " 项，都只是名字相近，没有自动勾选。请看清再勾选。"
-                    : "找到 " + Leftovers.Count + " 项：" + likely + " 项很可能是残留，已勾选；" + unsure + " 项只是名字相近，请看清再勾选。";
+                    : likely == 0 ? "找到 " + unsure + " 项名称相近的项目，未勾选。"
+                    : "找到 " + Leftovers.Count + " 项：" + likely + " 项很可能是残留，已勾选；" + unsure + " 项名称相近，未勾选。";
                 var prefix = QueueSummary();
                 return prefix == null ? text : prefix + text;
             }
@@ -781,21 +781,21 @@ namespace YCBox.App.ViewModels
             if (vm.IsBroken)
             {
                 title = "清理残留";
-                message = "“" + vm.Name + "”的卸载程序已经不在了，没法正常卸载（软件文件可能被手动删过）。\n\n" +
-                          "要扫描它留下的文件夹、注册表和快捷方式吗？扫描只读取，删除前会让你确认。";
+                message = "“" + vm.Name + "”的卸载程序已不存在。\n\n" +
+                          "扫描残留？删除前会确认。";
             }
             else if (vm.App.IsStoreApp)
             {
                 title = "卸载 Windows 应用";
-                message = "卸载“" + vm.Name + "”？\n\n只对当前用户卸载，以后想用可以在微软商店重新安装。" +
+                message = "卸载“" + vm.Name + "”？\n\n仅为当前用户卸载。" +
                           (vm.App.KeepReason == null ? "" : "\n\n注意：建议保留它。" + vm.App.KeepReason);
             }
             else
             {
                 title = "卸载软件";
                 message = "卸载“" + vm.Name + "”？\n\n" +
-                          "YCBox 会运行这个软件自带的卸载程序，请在它的窗口里按提示完成。\n" +
-                          "卸载程序关闭后，YCBox 会扫描它留下的文件夹、注册表和快捷方式。";
+                          "请在卸载程序中完成操作，" +
+                          "之后将扫描残留。";
             }
             if (!await Dialog.ConfirmAsync(title, message, vm.IsBroken ? "扫描残留" : "卸载",
                     kind: vm.App.KeepReason == null ? DialogKind.Question : DialogKind.Warning, danger: vm.App.KeepReason != null))
@@ -831,15 +831,15 @@ namespace YCBox.App.ViewModels
             var store = chosen.Count(a => a.App.IsStoreApp);
             var broken = chosen.Count(a => a.IsBroken);
             if (desktop > 0)
-                lines.Add("每个软件会打开它自带的卸载程序，请在它的窗口里按提示完成，完成一个再开始下一个。");
+                lines.Add("将依次打开各软件的卸载程序。");
             if (store > 0)
-                lines.Add("Windows 自带的应用直接卸载，不会弹窗口，只对当前用户。");
+                lines.Add("直接卸载，仅限当前用户。");
             if (broken > 0)
-                lines.Add("其中 " + broken + " 个的卸载程序已经不在了，只扫描它们留下的残留。");
+                lines.Add("其中 " + broken + " 个的卸载程序已不存在，只扫描残留。");
             var keep = chosen.Where(a => a.App.KeepReason != null).ToList();
             if (keep.Count > 0)
                 lines.Add("\n注意，这些建议保留：\n" + string.Join("\n", keep.Select(a => "· " + a.Name + "：" + a.App.KeepReason)));
-            lines.Add("\n全部结束后，YCBox 会一起扫描它们留下的文件夹、注册表和快捷方式。");
+            lines.Add("\n完成后统一扫描残留。");
             if (!await Dialog.ConfirmAsync("批量卸载", string.Join("\n", lines), "开始卸载",
                     kind: keep.Count > 0 ? DialogKind.Warning : DialogKind.Question, danger: keep.Count > 0))
                 return;
@@ -892,7 +892,7 @@ namespace YCBox.App.ViewModels
                 {
                     StillRegistered = false;
                     ShowWaitButtons = false;
-                    WaitText = "Windows 应用直接卸载，不会弹窗口，通常几秒钟就好。";
+                    WaitText = "正在卸载…";
                     Phase = UninstallPhase.Waiting;
                     try
                     {
@@ -917,7 +917,7 @@ namespace YCBox.App.ViewModels
                 }
                 StillRegistered = false;
                 ShowWaitButtons = true;
-                WaitText = "请在卸载程序的窗口里完成卸载。它关闭后，YCBox 会自动" + (_queueIndex < _queue.Count - 1 ? "开始下一个。" : "扫描残留。");
+                WaitText = "请在卸载程序中完成操作，关闭后自动" + (_queueIndex < _queue.Count - 1 ? "开始下一个。" : "扫描残留。");
                 Phase = UninstallPhase.Waiting;
                 _ = WaitAsync(++_waitToken, vm);
                 return;
@@ -952,7 +952,7 @@ namespace YCBox.App.ViewModels
                 {
                     StillRegistered = true;
                     WaitText = "卸载程序的窗口关了，但“" + vm.Name + "”还登记在系统里。\n" +
-                               "有的卸载程序会在后台继续运行，请稍等；如果你取消了卸载，选“" + NotFinishedText + "”。";
+                               "卸载可能仍在后台进行；如已取消，请选“" + NotFinishedText + "”。";
                 }
                 await Task.Delay(1000);
             }
@@ -1018,7 +1018,7 @@ namespace YCBox.App.ViewModels
             // 只卸载了预装应用：没有残留可扫
             await SuggestBlockAsync();
             DoneTitle = _removed.Count == 1 ? "“" + _removed[0].Name + "”已卸载" : "已卸载 " + _removed.Count + " 个应用";
-            DoneText = (QueueSummary() == null ? "" : QueueSummary() + "\n") + "Windows 应用卸载后不会留下残留。以后想用，可以在微软商店重新安装。";
+            DoneText = (QueueSummary() == null ? "" : QueueSummary() + "\n") + "没有残留。";
             Phase = UninstallPhase.Clean;
         }
 
@@ -1044,7 +1044,7 @@ namespace YCBox.App.ViewModels
                 if (Leftovers.Count == 0)
                 {
                     DoneTitle = _queue.Count > 1 ? "已卸载 " + _removed.Count + " 个软件，没有发现残留" : TargetLabel + "已卸载干净";
-                    DoneText = (QueueSummary() == null ? "" : QueueSummary() + "\n") + "没有发现留下的文件夹、注册表或快捷方式。";
+                    DoneText = (QueueSummary() == null ? "" : QueueSummary() + "\n") + "没有发现残留。";
                     Phase = UninstallPhase.Clean;
                 }
                 else
@@ -1057,7 +1057,7 @@ namespace YCBox.App.ViewModels
             }
         }
 
-        public string ScanningText => "查找" + (_scanTargets.Count == 0 ? "“" + CurrentName + "”" : TargetLabel) + "留下的文件夹、注册表和快捷方式。只读取，不做任何改动。";
+        public string ScanningText => "查找" + (_scanTargets.Count == 0 ? "“" + CurrentName + "”" : TargetLabel) + "的残留。";
 
         internal void OnLeftoverSelectionChanged()
         {
@@ -1107,11 +1107,11 @@ namespace YCBox.App.ViewModels
             if (summary != null)
                 parts.Add(summary);
             if (result.RecycledBytes > 0)
-                parts.Add("文件夹已移到回收站（" + ScanResult.FormatBytes(result.RecycledBytes) + "），清空回收站后才会腾出空间。");
+                parts.Add("文件夹已移到回收站（" + ScanResult.FormatBytes(result.RecycledBytes) + "）。");
             else if (chosen.Any(l => l.Item.Kind != LeftoverKind.RegistryKey))
                 parts.Add("文件已移到回收站。");
             if (_backupPath != null)
-                parts.Add("删掉的注册表项已备份，双击备份文件就能恢复。");
+                parts.Add("注册表已备份，双击备份文件可恢复。");
             if (result.Errors.Count > 0)
                 parts.Add("没删掉的：\n" + string.Join("\n", result.Errors.Take(5)) + (result.Errors.Count > 5 ? "\n……" : ""));
             DoneText = string.Join("\n", parts);
@@ -1143,7 +1143,7 @@ namespace YCBox.App.ViewModels
         {
             _suggestVendor = vendor;
             BlockSuggestText = vendor == null ? null
-                : "“" + appName + "”是" + vendor.Name + "的软件。拦截" + vendor.Name + "的证书，它的安装程序就拿不到管理员权限，没法被悄悄装回来。";
+                : "“" + appName + "”是" + vendor.Name + "的软件。拦截" + vendor.Name + "的证书可防止它被重新安装。";
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -1232,7 +1232,7 @@ namespace YCBox.App.ViewModels
             }
             catch (Exception)
             {
-                NoticeText = "剪贴板被其他程序占用，请稍后再试。";
+                NoticeText = "剪贴板被占用，请重试。";
             }
         }
 
@@ -1266,10 +1266,10 @@ namespace YCBox.App.ViewModels
             StillRegistered = stillRegistered;
             ShowWaitButtons = !app.IsStoreApp;
             WaitText = app.IsStoreApp
-                ? "Windows 应用直接卸载，不会弹窗口，通常几秒钟就好。"
+                ? "正在卸载…"
                 : stillRegistered
                     ? "卸载程序的窗口关了，但“" + CurrentName + "”还登记在系统里。\n有的卸载程序会在后台继续运行，请稍等；如果你取消了卸载，选“" + NotFinishedText + "”。"
-                    : "请在卸载程序的窗口里完成卸载。它关闭后，YCBox 会自动" + (index < total - 1 ? "开始下一个。" : "扫描残留。");
+                    : "请在卸载程序中完成操作，关闭后自动" + (index < total - 1 ? "开始下一个。" : "扫描残留。");
             _waitToken++;
             Phase = UninstallPhase.Waiting;
         }

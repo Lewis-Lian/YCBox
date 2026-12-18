@@ -56,7 +56,7 @@ namespace YCBox.App.ViewModels
             SelectNoneCommand = new AsyncCommand(() => SetVisibleSelection(false), () => !IsBusy && HasItems);
             ToggleAdvancedCommand = new AsyncCommand(() => { IsAdvanced = !IsAdvanced; return Task.CompletedTask; }, () => !IsBusy);
 
-            StatusText = "扫描只读取文件信息，不会删除任何东西。";
+            StatusText = "扫描不会删除文件。";
             DriveName = SystemDriveRoot().TrimEnd('\\', ':') + " 盘";
             RefreshDrive();
             RefreshRuleInfo();
@@ -583,7 +583,7 @@ namespace YCBox.App.ViewModels
                 RebuildCategories();
                 RaiseSelectionChanged();
 
-                StatusText = "正在扫描：软件规则和 Windows 磁盘清理同时进行。";
+                StatusText = "正在扫描…";
                 ScanProgressText = "软件规则：准备中\nWindows 磁盘清理：准备中";
                 var progress = new Progress<string>(text => ScanProgressText = text);
                 var results = await _engine.ScanAsync(progress);
@@ -602,14 +602,14 @@ namespace YCBox.App.ViewModels
 
                 StatusText = Items.Count == 0
                     ? "没有发现可以清理的项目。"
-                    : string.Format("发现 {0} 项，共 {1}。安全的项目已勾选，其余在高级视图里逐项确认。",
+                    : string.Format("发现 {0} 项，共 {1}。安全项目已勾选。",
                         Items.Count, ScanResult.FormatBytes(Items.Sum(i => i.Bytes)));
             }
             catch (Exception ex)
             {
                 Phase = Items.Count == 0 ? Phase.Idle : Phase.Results;
                 StatusText = "扫描没有完成。";
-                NoticeText = "扫描没有完成：" + ex.Message + "。请重新扫描；如果反复出现，请把这段话反馈给我们。";
+                NoticeText = "扫描没有完成：" + ex.Message + "。请重试。";
             }
         }
 
@@ -618,7 +618,7 @@ namespace YCBox.App.ViewModels
             var selected = Items.Where(i => i.IsSelected).ToList();
             var warned = selected.Where(i => i.HasWarning).Select(i => i.FullName + "：" + i.Warning).ToList();
 
-            if (!await Dialog.ConfirmAsync("清理 " + SelectedSizeText, "将清理选中的 " + selected.Count + " 项。删除后无法恢复，建议先关闭正在运行的软件。", "清理",
+            if (!await Dialog.ConfirmAsync("清理 " + SelectedSizeText, "清理选中的 " + selected.Count + " 项，删除后无法恢复。", "清理",
                     kind: warned.Count > 0 ? DialogKind.Warning : DialogKind.Question,
                     detail: warned.Count == 0 ? null : "这些项目有风险提示：\n· " + string.Join("\n· ", warned)))
                 return;
@@ -649,16 +649,16 @@ namespace YCBox.App.ViewModels
                 OnPropertyChanged(nameof(SelectedSizeText));
                 RaiseBalanceChanged();
 
-                StatusText = "已释放 " + FreedText + "。正在使用的文件已自动跳过，关闭相关软件后可以再扫一次。";
+                StatusText = "已释放 " + FreedText + "。正在使用的文件已跳过。";
                 if (summary.Errors.Count > 0)
-                    _ = Dialog.AlertAsync("部分项目已跳过", "有 " + summary.Errors.Count + " 个项目没有清理成功，通常是文件正在被使用。关闭相关软件后可以再扫一次。",
+                    _ = Dialog.AlertAsync("部分项目已跳过", "有 " + summary.Errors.Count + " 项正在使用，已跳过。",
                         detail: string.Join("\n", summary.Errors.Take(10)));
             }
             catch (Exception ex)
             {
                 Phase = Phase.Results;
                 StatusText = "清理中断。";
-                NoticeText = "清理中断：" + ex.Message + "。已删除的文件不会恢复，可以重新扫描查看剩余项目。";
+                NoticeText = "清理中断：" + ex.Message + "。";
             }
         }
 
@@ -716,7 +716,7 @@ namespace YCBox.App.ViewModels
             }
             catch (Exception ex)
             {
-                StatusText = "规则库没有更新，继续使用当前版本。";
+                StatusText = "规则库已是最新。";
                 NoticeText = "规则库没有更新，继续使用当前版本（" + ex.Message + "）。请检查网络后再试。";
             }
             finally

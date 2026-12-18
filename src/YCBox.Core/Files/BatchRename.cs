@@ -111,7 +111,7 @@ namespace YCBox.Core.Files
                 foreach (var dup in folder.GroupBy(e => e.NewName, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
                 {
                     foreach (var e in dup)
-                        e.Problem = "和列表里另一个文件的新名字一样";
+                        e.Problem = "与列表中其他文件重名";
                 }
                 foreach (var e in folder.Where(e => e.Problem == null))
                 {
@@ -119,7 +119,7 @@ namespace YCBox.Core.Files
                         continue;
                     var target = System.IO.Path.Combine(folder.Key, e.NewName);
                     if (File.Exists(target) || Directory.Exists(target))
-                        e.Problem = "文件夹里已经有叫这个名字的文件";
+                        e.Problem = "文件夹中已有同名文件";
                 }
             }
         }
@@ -219,8 +219,8 @@ namespace YCBox.Core.Files
 
         private static string RenameError(Exception ex) =>
             ex is UnauthorizedAccessException
-                ? "没有权限改名（文件可能是只读的，或者在受保护的文件夹里）。已经全部改回原来的名字。"
-                : "有文件改不了名（可能正被别的程序打开）：" + ex.Message + "。已经全部改回原来的名字。";
+                ? "没有权限改名，已全部恢复原名。"
+                : "有文件正在使用：" + ex.Message + "。已全部恢复原名。";
 
         private static void TryMove(string from, string to)
         {

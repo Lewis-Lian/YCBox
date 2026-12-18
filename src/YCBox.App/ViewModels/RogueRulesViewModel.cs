@@ -67,9 +67,9 @@ namespace YCBox.App.ViewModels
             get
             {
                 var commit = _source?.Commit ?? RogueRules.BundledCommit;
-                return "识别流氓软件厂商的规则，来自流氓软件克星（github.com/" + RogueRuleUpdater.Repository + "，MIT），提交 " +
+                return "规则来自流氓软件克星（github.com/" + RogueRuleUpdater.Repository + "，MIT），提交 " +
                        (commit.Length > 7 ? commit.Substring(0, 7) : commit) + "。\n" +
-                       "“流氓软件”扫描和“右键菜单”识别第三方软件都用这份规则。点“更新规则”从上游获取最新规则，检查通过才会换上。";
+                       "“流氓软件”和“右键菜单”页共用。";
             }
         }
 

@@ -122,7 +122,7 @@ namespace YCBox.Core.Uninstall
                     SubKey = InstalledApp.UninstallPath + "\\" + app.KeyName,
                     Score = 20,
                     IsUninstallEntry = true,
-                    Reason = "软件在“程序和功能”里的登记还在，删掉后列表里就不会再出现它。",
+                    Reason = "“程序和功能”中的登记信息。",
                 });
             }
 
@@ -136,7 +136,7 @@ namespace YCBox.Core.Uninstall
                     Path = app.InstallLocation,
                     Score = 8,
                     IsInstallLocation = true,
-                    Reason = "这是软件登记的安装文件夹，卸载后还留着。",
+                    Reason = "软件的安装文件夹。",
                 });
             }
 
@@ -294,7 +294,7 @@ namespace YCBox.Core.Uninstall
                     {
                         var total = (score ?? 0) + (explicitLink ? 4 : 0);
                         if (explicitLink && score == null)
-                            reason = "注册表里记录着这个软件的安装位置。";
+                            reason = "记录了软件安装位置。";
                         else if (explicitLink)
                             reason += "里面还记录着它的安装位置。";
                         if (total >= MinScore && !profile.MentionsOtherApps(key))
@@ -366,12 +366,12 @@ namespace YCBox.Core.Uninstall
                     if (profile.App.InstallLocation != null && AppScanner.IsUnder(target, profile.App.InstallLocation) && !profile.UsedByOthers(target))
                     {
                         score = targetMissing ? 8 : 6;
-                        reason = "快捷方式指向这个软件的安装文件夹。";
+                        reason = "指向软件安装文件夹。";
                     }
                     else if (targetMissing && LeftoverRules.Match(name, profile.ProductNames) == 0)
                     {
                         score = 3;
-                        reason = "快捷方式和软件同名，指向的程序已经不在了。";
+                        reason = "与软件同名，目标已不存在。";
                     }
                     else
                         continue;

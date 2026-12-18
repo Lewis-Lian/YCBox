@@ -50,8 +50,8 @@ namespace YCBox.App.Apps
         public bool CannotUse => !CanUse;
 
         public string UnavailableText => !_supported
-            ? "图片转文字用的是 Windows 10 / 11 自带的文字识别，这台电脑的系统版本太旧，用不了。可以用微信、QQ 截图里的“提取文字”。"
-            : "这台电脑的 Windows 里没有装文字识别用的语言包。可以在“设置 → 时间和语言 → 语言”里给中文添加“光学字符识别”或“基本键入”功能。";
+            ? "需要 Windows 10 或更新版本。"
+            : "系统未安装文字识别组件，请在“设置 → 时间和语言 → 语言”中添加。";
 
         public IReadOnlyList<OcrLanguage> Languages
         {
@@ -104,7 +104,7 @@ namespace YCBox.App.Apps
         {
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "选择要识别的图片",
+                Title = "选择图片",
                 Filter = "图片|" + string.Join(";", ImageFiles.ReadableExtensions.Select(e => "*" + e)) + "|所有文件|*.*",
             };
             if (dialog.ShowDialog() == true)
@@ -118,7 +118,7 @@ namespace YCBox.App.Apps
             var file = paths.FirstOrDefault(p => ImageFiles.ReadableExtensions.Contains((Path.GetExtension(p) ?? "").ToLowerInvariant()));
             if (file == null)
             {
-                Report(false, "只能识别图片（JPG、PNG、BMP、GIF、TIFF）。PDF 可以先用 PDF 工具转成图片。");
+                Report(false, "只支持图片文件。");
                 return;
             }
             _ = OpenAsync(file);
@@ -142,7 +142,7 @@ namespace YCBox.App.Apps
             }
             catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
-                Report(false, "打不开这张图片：" + ex.Message);
+                Report(false, "无法打开图片：" + ex.Message);
                 IsBusy = false;
                 return;
             }
@@ -162,7 +162,7 @@ namespace YCBox.App.Apps
                 }
                 if (!Clipboard.ContainsImage())
                 {
-                    Report(false, "剪贴板里没有图片。先截个图（Win + Shift + S），再点“粘贴截图”。");
+                    Report(false, "剪贴板中没有图片。");
                     return;
                 }
                 var image = Clipboard.GetImage();
@@ -178,7 +178,7 @@ namespace YCBox.App.Apps
             }
             catch (System.Runtime.InteropServices.ExternalException)
             {
-                Report(false, "剪贴板正被别的程序占用，稍后再试一次。");
+                Report(false, "剪贴板被占用，请重试。");
                 return;
             }
             await RecognizeAsync();
@@ -254,9 +254,9 @@ namespace YCBox.App.Apps
                 var text = await WindowsOcr.RecognizeAsync(_imageBytes, lang);
                 Text = text;
                 if (string.IsNullOrWhiteSpace(text))
-                    Report(false, "没有认出文字。图片太模糊、字太小，或者选错了语言时会这样。");
+                    Report(false, "没有识别到文字");
                 else
-                    Report(true, "认出 " + text.Count(c => !char.IsWhiteSpace(c)) + " 个字。可以直接在右边修改，再复制。");
+                    Report(true, "识别到 " + text.Count(c => !char.IsWhiteSpace(c)) + " 个字");
             }
             catch (Exception ex) when (!(ex is OutOfMemoryException))
             {
@@ -273,11 +273,11 @@ namespace YCBox.App.Apps
             try
             {
                 Clipboard.SetText(Text);
-                Report(true, "已复制文字。");
+                Report(true, "已复制");
             }
             catch (System.Runtime.InteropServices.ExternalException)
             {
-                Report(false, "剪贴板正被别的程序占用，稍后再试一次。");
+                Report(false, "剪贴板被占用，请重试。");
             }
         }
 
@@ -286,7 +286,7 @@ namespace YCBox.App.Apps
             var baseName = ImageName != null && ImageName != "剪贴板里的截图" ? Path.GetFileNameWithoutExtension(ImageName) : "识别结果";
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
-                Title = "存成文本文件",
+                Title = "保存为文本",
                 Filter = "文本文件|*.txt",
                 FileName = OutputPaths.SafeName(baseName) + ".txt",
                 InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),

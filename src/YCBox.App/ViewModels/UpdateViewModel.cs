@@ -103,16 +103,16 @@ namespace YCBox.App.ViewModels
                 switch (_phase)
                 {
                     case UpdatePhase.Downloading:
-                        return "已下载 " + _progress + "%，下载完会用 GitHub 公布的校验值检查文件。";
+                        return "已下载 " + _progress + "%";
                     case UpdatePhase.Ready:
-                        return "点“重启并安装”后 YCBox 会关闭，装好后自动重新打开。正在进行的扫描或清理会中断。";
+                        return "安装时 YCBox 会重启。";
                     case UpdatePhase.Failed:
                         return _error;
                     default:
                         var when = _release?.PublishedAt > DateTimeOffset.MinValue ? " · 发布于 " + _release.PublishedAt.LocalDateTime.ToString("yyyy-MM-dd") : "";
                         return _release?.Package == null
-                            ? "当前 " + UpdateChecker.Format(UpdateChecker.CurrentVersion) + when + "。这个版本需要到发布页手动下载。"
-                            : "当前 " + UpdateChecker.Format(UpdateChecker.CurrentVersion) + when + "。更新只替换 YCBox 自己的文件，设置和备份都会保留。";
+                            ? "当前 " + UpdateChecker.Format(UpdateChecker.CurrentVersion) + when + "。请到发布页下载。"
+                            : "当前 " + UpdateChecker.Format(UpdateChecker.CurrentVersion) + when + "。设置和备份会保留。";
                 }
             }
         }
@@ -236,7 +236,7 @@ namespace YCBox.App.ViewModels
             }
             catch (Exception)
             {
-                _ = Dialog.AlertAsync("没能打开浏览器", "可以复制下面的地址，在浏览器里手动打开。", detail: url);
+                _ = Dialog.AlertAsync("没能打开浏览器", "请复制地址到浏览器打开。", detail: url);
             }
         }
 
@@ -306,7 +306,7 @@ namespace YCBox.App.ViewModels
             if (ex is HttpRequestException)
                 return "连不上 GitHub，请检查网络后重试。";
             if (ex is UnauthorizedAccessException)
-                return "没有权限写入 YCBox 所在的文件夹。可以到发布页手动下载新版本。";
+                return "没有权限写入程序文件夹，请到发布页下载。";
             return ex.Message;
         }
 

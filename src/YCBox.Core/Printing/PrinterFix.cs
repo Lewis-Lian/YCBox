@@ -126,22 +126,22 @@ namespace YCBox.Core.Printing
                 {
                     Id = SpoolerId, Side = PrinterSide.Any,
                     Title = "重启打印服务，清空卡住的打印任务",
-                    Description = "打印没反应、任务一直排队、共享打印机突然连不上时先试这个。打印服务被别的软件禁用了的话，同时改回自动启动。",
+                    Description = "打印无反应或任务卡住时先试这项。",
                 },
                 new PrinterFix
                 {
                     Id = "rpc-privacy", Side = PrinterSide.Host, Code = "0x0000011b",
                     Title = "放宽共享打印的连接验证",
-                    Description = "2021 年 9 月以后的 Windows 更新提高了共享打印的验证级别，别的电脑连过来会报 0x0000011b。把 RpcAuthnLevelPrivacyEnabled 设为 0，恢复以前的做法。",
-                    Risk = "微软不推荐：这台电脑的打印服务会接受验证级别较低的连接。只建议在家里或公司的局域网里用。",
+                    Description = "修复其他电脑连接时的 0x0000011b 错误（RpcAuthnLevelPrivacyEnabled = 0）。",
+                    Risk = "会降低打印服务的验证级别，仅建议在局域网使用。",
                     Setting = new RegistrySetting { Key = PrintKey, Name = "RpcAuthnLevelPrivacyEnabled", Value = 0 },
                 },
                 new PrinterFix
                 {
                     Id = "rpc-pipe-server", Side = PrinterSide.Host, Code = "0x00000709",
                     Title = "接受旧方式（命名管道）的连接",
-                    Description = "Windows 11 22H2 起打印服务默认只接受 RPC over TCP 连接。设置 RpcProtocols = 7 后也接受命名管道，旧系统的电脑才连得上。",
-                    Risk = "微软说这是 TCP 方式用不了时的备选做法，安全上不如默认方式。",
+                    Description = "让旧系统的电脑也能连接（RpcProtocols = 7）。",
+                    Risk = "安全性低于默认方式。",
                     NotApplicable = win11 ? null : onlyWin11,
                     Setting = new RegistrySetting { Key = RpcPolicyKey, Name = "RpcProtocols", Value = 7 },
                 },
@@ -149,8 +149,8 @@ namespace YCBox.Core.Printing
                 {
                     Id = "rpc-pipe-client", Side = PrinterSide.Client, Code = "0x00000709",
                     Title = "连接时改用旧方式（命名管道）",
-                    Description = "Windows 11 22H2 起连接共享打印机默认走 RPC over TCP，旧系统共享的打印机常因此连不上（常见 0x00000709、0x0000011b）。设置 RpcUseNamedPipeProtocol = 1 改用以前的命名管道方式。",
-                    Risk = "微软说这是 TCP 方式用不了时的备选做法，安全上不如默认方式。",
+                    Description = "修复连接旧系统共享打印机时的 0x00000709、0x0000011b 错误（RpcUseNamedPipeProtocol = 1）。",
+                    Risk = "安全性低于默认方式。",
                     NotApplicable = win11 ? null : onlyWin11,
                     Setting = new RegistrySetting { Key = RpcPolicyKey, Name = "RpcUseNamedPipeProtocol", Value = 1 },
                 },
@@ -158,8 +158,8 @@ namespace YCBox.Core.Printing
                 {
                     Id = "driver-admin", Side = PrinterSide.Client, Code = "0x00000bcb",
                     Title = "允许普通用户安装打印机驱动",
-                    Description = "2021 年 8 月以后的 Windows 更新规定只有管理员能从共享打印机装驱动，连接时会报 0x00000bcb 或一直要管理员密码。设置 RestrictDriverInstallationToAdministrators = 0 取消这个限制。",
-                    Risk = "有安全风险：微软提醒这会让电脑容易被利用打印漏洞（PrintNightmare）攻击。只在可信的局域网里用，装好打印机后建议点“还原”。",
+                    Description = "修复 0x00000bcb 错误或反复要求管理员密码（RestrictDriverInstallationToAdministrators = 0）。",
+                    Risk = "有安全风险（PrintNightmare），装好打印机后建议还原。",
                     Setting = new RegistrySetting { Key = PointAndPrintKey, Name = "RestrictDriverInstallationToAdministrators", Value = 0 },
                 },
             };

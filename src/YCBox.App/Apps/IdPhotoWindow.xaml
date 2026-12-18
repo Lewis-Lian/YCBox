@@ -84,7 +84,7 @@
                     <StackPanel Margin="32,24,32,24" MaxWidth="760">
                         <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="证件照" />
                         <TextBlock Margin="0,6,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="22"
-                                   Text="用一张在纯色背景前拍的照片，换成白底、蓝底或红底，裁成一寸、二寸等标准尺寸，还能排成 6 寸相纸去冲印。照片只在这台电脑上处理。" />
+                                   Text="换底色，裁成标准尺寸，可排版冲印。" />
                         <Border Style="{StaticResource InfoBar}" Margin="0,16,0,0" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="知道了" Command="{Binding DismissNoticeCommand}" Style="{StaticResource LinkButton}" FontSize="13" Padding="6,1" Margin="12,0,0,0" />
@@ -96,25 +96,25 @@
                                 <Path Data="M 4,6 H 7 L 8.5,4 H 15.5 L 17,6 H 20 A 1,1 0 0 1 21,7 V 18 A 1,1 0 0 1 20,19 H 4 A 1,1 0 0 1 3,18 V 7 A 1,1 0 0 1 4,6 Z M 15.5,12.5 A 3.5,3.5 0 1 1 15.499,12.49"
                                       Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                       Width="24" Height="24" HorizontalAlignment="Center" />
-                                <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击选择照片，或把照片拖到这里" />
-                                <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="支持 JPG、PNG、BMP；手机拍的照片会自动转正" />
+                                <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击或拖入照片" />
+                                <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="JPG、PNG、BMP" />
                                 <Border Margin="0,16,0,0" HorizontalAlignment="Center" Background="{StaticResource AccentBrush}" CornerRadius="6" Height="32" Padding="20,0">
                                     <TextBlock Text="选择照片" Foreground="White" VerticalAlignment="Center" />
                                 </Border>
                             </StackPanel>
                         </Button>
 
-                        <TextBlock Margin="2,28,0,10" FontSize="16" FontWeight="SemiBold" Text="怎么拍效果好" />
+                        <TextBlock Margin="2,28,0,10" FontSize="16" FontWeight="SemiBold" Text="拍摄建议" />
                         <Border Style="{StaticResource Card}" Padding="20,14">
                             <StackPanel>
                                 <TextBlock TextWrapping="Wrap" LineHeight="24">
-                                    <Run Text="1. 站在白墙或纯色布前，背景上不要有别的东西。" /><LineBreak />
-                                    <Run Text="2. 衣服颜色不要和背景一样（白墙前别穿白衣服），不然衣服也会被换掉颜色。" /><LineBreak />
-                                    <Run Text="3. 正对镜头，光线均匀，脸上和背景上都不要有明显的影子。" /><LineBreak />
-                                    <Run Text="4. 头顶上面留一点空，拍到肩膀以下。" />
+                                    <Run Text="1. 背景用白墙或纯色布。" /><LineBreak />
+                                    <Run Text="2. 衣服颜色不要和背景相同。" /><LineBreak />
+                                    <Run Text="3. 光线均匀，避免阴影。" /><LineBreak />
+                                    <Run Text="4. 头顶留空，拍到肩膀以下。" />
                                 </TextBlock>
                                 <TextBlock Margin="0,8,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
-                                           Text="身份证、护照、港澳通行证一般要在办证的地方现场拍；这里做的照片适合简历、报名、各类资格证等。具体要求以报名网站或办证单位为准。" />
+                                           Text="身份证、护照等证件一般需现场拍摄。" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -138,7 +138,7 @@
                                 <Canvas x:Name="Frame" Width="{Binding FrameWidth}" Height="{Binding FrameHeightValue}" ClipToBounds="True"
                                         Background="{Binding BackgroundBrush}" Cursor="SizeAll"
                                         MouseLeftButtonDown="Frame_MouseLeftButtonDown" MouseMove="Frame_MouseMove" MouseLeftButtonUp="Frame_MouseLeftButtonUp"
-                                        MouseWheel="Frame_MouseWheel" ToolTip="拖动照片调整位置，滚动鼠标滚轮放大缩小">
+                                        MouseWheel="Frame_MouseWheel" ToolTip="拖动调整位置，滚轮缩放">
                                     <Image Source="{Binding Preview}" Width="{Binding ImageWidth}" Height="{Binding ImageHeight}" Stretch="Fill"
                                            Canvas.Left="{Binding ImageLeft}" Canvas.Top="{Binding ImageTop}" RenderOptions.BitmapScalingMode="HighQuality" />
                                     <Ellipse Canvas.Left="{Binding GuideLeft}" Canvas.Top="{Binding GuideTop}" Width="{Binding GuideWidth}" Height="{Binding GuideHeight}"
@@ -163,7 +163,7 @@
                                 <TextBlock Grid.Column="2" Text="放大" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
                             </Grid>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
-                                <TextBlock Text="拖动照片调整位置，让脸在虚线框里" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="拖动照片，让脸在虚线框内" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
                                 <Button Content="重新摆放" Command="{Binding ResetPositionCommand}" Style="{StaticResource LinkButton}" FontSize="12" Padding="6,1" Margin="6,0,0,0" />
                             </StackPanel>
                         </StackPanel>
@@ -223,9 +223,9 @@
                                     <Slider Margin="0,6,0,0" Minimum="1" Maximum="100" Value="{Binding Tolerance, Delay=150}" SmallChange="1" LargeChange="5"
                                             AutomationProperties.Name="去背景" />
                                     <TextBlock Margin="0,4,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
-                                               Text="边上还留着原来的背景色就往右调；衣服、头发也被换了颜色就往左调。" />
+                                               Text="有残留背景色时右调；衣服被换色时左调。" />
 
-                                    <CheckBox Margin="0,16,0,0" IsChecked="{Binding ShowGuide}" Content="显示头部参考线（不会保存到照片里）" />
+                                    <CheckBox Margin="0,16,0,0" IsChecked="{Binding ShowGuide}" Content="显示参考线" />
                                 </StackPanel>
                             </Border>
 

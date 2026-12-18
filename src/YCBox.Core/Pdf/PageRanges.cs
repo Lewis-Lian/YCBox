@@ -41,7 +41,7 @@ namespace YCBox.Core.Pdf
             }
             if (string.IsNullOrWhiteSpace(text))
             {
-                error = "请填写要拆出来的页码，例如 1-3, 5。";
+                error = "请填写页码，例如 1-3, 5。";
                 return false;
             }
 
@@ -79,7 +79,7 @@ namespace YCBox.Core.Pdf
                 ranges.Add(new PageRange(first, Math.Min(last, pageCount)));
             }
             if (ranges.Count == 0)
-                return Fail(out error, "请填写要拆出来的页码，例如 1-3, 5。");
+                return Fail(out error, "请填写页码，例如 1-3, 5。");
             return true;
         }
 

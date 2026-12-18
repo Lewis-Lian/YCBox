@@ -86,7 +86,7 @@ namespace YCBox.Core.Rogue
             var licenseText = Encoding.UTF8.GetString(license);
             if (licenseText.IndexOf("MIT License", StringComparison.OrdinalIgnoreCase) < 0
                 || licenseText.IndexOf("Permission is hereby granted, free of charge", StringComparison.OrdinalIgnoreCase) < 0)
-                throw new InvalidDataException("流氓软件克星的许可证不再是 MIT，YCBox 不能直接使用新规则。");
+                throw new InvalidDataException("上游许可证已变更，无法使用新规则。");
 
             var parsed = RogueRuleParser.Parse(Encoding.UTF8.GetString(sourceBytes));
             var before = RogueRules.Snapshot();

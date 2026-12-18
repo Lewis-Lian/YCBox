@@ -52,9 +52,9 @@ namespace YCBox.App.Apps
         // ---- 内容 ----
 
         public IReadOnlyList<string> Modes { get; } = new[] { "文字或网址", "Wi-Fi" };
-        public IReadOnlyList<string> WifiSecurities { get; } = new[] { "WPA / WPA2 / WPA3（常见）", "WEP（老路由器）", "没有密码" };
-        public IReadOnlyList<string> Levels { get; } = new[] { "低（图案最简单）", "中（推荐）", "较高", "高（印刷、可能被遮挡时用）" };
-        public IReadOnlyList<string> Sizes { get; } = new[] { "小（约 300 像素，发消息用）", "中（约 600 像素）", "大（约 1200 像素，打印用）" };
+        public IReadOnlyList<string> WifiSecurities { get; } = new[] { "WPA / WPA2 / WPA3", "WEP", "没有密码" };
+        public IReadOnlyList<string> Levels { get; } = new[] { "低", "中", "较高", "高" };
+        public IReadOnlyList<string> Sizes { get; } = new[] { "小（300 像素）", "中（600 像素）", "大（1200 像素）" };
 
         public int ModeIndex
         {
@@ -161,7 +161,7 @@ namespace YCBox.App.Apps
             }
         }
 
-        public string PlaceholderText => Error ?? (IsWifiMode ? "填好 Wi-Fi 名称，这里就会出现二维码" : "在左边输入文字或网址，这里就会出现二维码");
+        public string PlaceholderText => Error ?? (IsWifiMode ? "请填写 Wi-Fi 名称" : "请输入内容");
 
         public string InfoText
         {
@@ -188,7 +188,7 @@ namespace YCBox.App.Apps
             }
             if (Encoding.UTF8.GetByteCount(payload) > QrCodes.MaxBytes)
             {
-                Error = "内容太长了，一个二维码最多放大约 900 个汉字或 2900 个英文字母。可以把长文字放到网上，二维码里只放网址。";
+                Error = "内容过长（最多约 900 个汉字）。";
                 Preview = null;
                 OnPropertyChanged(nameof(InfoText));
                 return;
@@ -202,7 +202,7 @@ namespace YCBox.App.Apps
             }
             catch (Exception ex) when (!(ex is OutOfMemoryException))
             {
-                Error = "内容太长了，换个低一点的容错级别，或者少放一些字。";
+                Error = "内容过长，请降低容错级别或减少内容。";
                 Preview = null;
             }
             OnPropertyChanged(nameof(InfoText));
@@ -255,11 +255,11 @@ namespace YCBox.App.Apps
                     var decoder = new PngBitmapDecoder(ms, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
                     Clipboard.SetImage(decoder.Frames[0]);
                 }
-                Report(true, "已复制，可以直接粘贴到微信、QQ、Word 里。");
+                Report(true, "已复制");
             }
             catch (System.Runtime.InteropServices.ExternalException)
             {
-                Report(false, "剪贴板正被别的程序占用，稍后再试一次。");
+                Report(false, "剪贴板被占用，请重试。");
             }
         }
 

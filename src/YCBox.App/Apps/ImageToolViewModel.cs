@@ -109,7 +109,7 @@ namespace YCBox.App.Apps
                 Files.Add(new PdfFileItem(path, i => Files.Remove(i), (i, d) => { }));
             }
             ResultText = null;
-            Notice = skipped > 0 ? "跳过了 " + skipped + " 个不是图片的文件（支持 JPG、PNG、BMP、GIF、TIFF）。" : null;
+            Notice = skipped > 0 ? "已跳过 " + skipped + " 个非图片文件。" : null;
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -141,7 +141,7 @@ namespace YCBox.App.Apps
             }
         }
 
-        public string QualityText => Quality + (Quality >= 90 ? "（几乎看不出区别）" : Quality >= 70 ? "（推荐，清晰且小）" : Quality >= 50 ? "（文件很小，细节略有损失）" : "（会比较模糊）");
+        public string QualityText => Quality + (Quality >= 90 ? "（高）" : Quality >= 70 ? "（推荐）" : Quality >= 50 ? "（较小）" : "（低）");
 
         public int ResizeIndex
         {
@@ -175,11 +175,11 @@ namespace YCBox.App.Apps
             }
         }
 
-        public string OutputText => SaveToSource || string.IsNullOrEmpty(_customFolder) ? "原图片所在的文件夹（文件名后面加“_压缩”，不会覆盖原图）" : _customFolder;
+        public string OutputText => SaveToSource || string.IsNullOrEmpty(_customFolder) ? "原文件夹（文件名加“_压缩”）" : _customFolder;
 
         private void ChooseFolder()
         {
-            var folder = AppFiles.PickFolder("处理好的图片保存到哪个文件夹", _customFolder);
+            var folder = AppFiles.PickFolder("选择保存位置", _customFolder);
             if (folder == null)
                 return;
             _customFolder = folder;
@@ -237,7 +237,7 @@ namespace YCBox.App.Apps
             {
                 if (!int.TryParse((MaxSideText ?? "").Trim(), out var side) || side < 16 || side > 20000)
                 {
-                    error = "“长边不超过”要填 16 到 20000 之间的像素数，例如 1920。";
+                    error = "长边请填 16 – 20000 之间的数字。";
                     return false;
                 }
                 options.MaxSide = side;
@@ -246,7 +246,7 @@ namespace YCBox.App.Apps
             {
                 if (!int.TryParse((PercentText ?? "").Trim().TrimEnd('%'), out var p) || p < 1 || p > 99)
                 {
-                    error = "缩小比例要填 1 到 99 之间的数，例如 50 表示缩成一半。";
+                    error = "比例请填 1 – 99 之间的数字。";
                     return false;
                 }
                 options.Percent = p;
@@ -255,7 +255,7 @@ namespace YCBox.App.Apps
             {
                 if (!int.TryParse((MaxKbText ?? "").Trim(), out var kb) || kb < 5 || kb > 100000)
                 {
-                    error = "文件大小上限要填 5 以上的 KB 数，例如 200。";
+                    error = "文件大小请填 5 以上的数字。";
                     return false;
                 }
                 options.MaxKb = kb;
@@ -264,7 +264,7 @@ namespace YCBox.App.Apps
             }
             if (!SaveToSource && !string.IsNullOrEmpty(_customFolder) && !Directory.Exists(_customFolder))
             {
-                error = "保存位置“" + _customFolder + "”不存在了，请重新选择。";
+                error = "保存位置“" + _customFolder + "”不存在，请重新选择。";
                 return false;
             }
             return true;
@@ -315,9 +315,9 @@ namespace YCBox.App.Apps
                         item.State = PdfFileState.Done;
                         var change = r.OriginalBytes > 0 ? (int)Math.Round((1 - (double)r.OutputBytes / r.OriginalBytes) * 100) : 0;
                         item.StatusText = ScanResult.FormatBytes(r.OriginalBytes) + " → " + ScanResult.FormatBytes(r.OutputBytes)
-                                          + (change > 0 ? "（小了 " + change + "%）" : change < 0 ? "（比原图大）" : "")
+                                          + (change > 0 ? "（−" + change + "%）" : change < 0 ? "（变大）" : "")
                                           + " · " + r.Width + "×" + r.Height
-                                          + (r.OverLimit ? " · 已经尽量小，仍超过上限" : "");
+                                          + (r.OverLimit ? " · 仍超过上限" : "");
                         before += r.OriginalBytes;
                         after += r.OutputBytes;
                         _lastOutput = r.Output;
@@ -341,10 +341,10 @@ namespace YCBox.App.Apps
                 item.StatusText = "已停止";
             Progress = 1;
             ResultOk = failed == 0 && !stopped && ok > 0;
-            var saved = before > after ? "，一共省下 " + ScanResult.FormatBytes(before - after) : "";
+            var saved = before > after ? "，共节省 " + ScanResult.FormatBytes(before - after) : "";
             ResultText = stopped ? "已停止。完成了 " + ok + " 张" + saved + "。"
-                : failed == 0 ? "全部完成：" + ok + " 张" + saved + "。"
-                : "完成 " + ok + " 张，" + failed + " 张没有成功（原因写在后面）。";
+                : failed == 0 ? "完成：" + ok + " 张" + saved + "。"
+                : "完成 " + ok + " 张，" + failed + " 张失败。";
             OnPropertyChanged(nameof(HasOutput));
             CommandManager.InvalidateRequerySuggested();
         }
@@ -374,7 +374,7 @@ namespace YCBox.App.Apps
                 Files.Add(item);
             }
             ResultOk = true;
-            ResultText = done ? "全部完成：3 张，一共省下 9.6 MB。" : null;
+            ResultText = done ? "完成：3 张，共节省 9.6 MB。" : null;
             LimitSize = done;
             ResizeIndex = 1;
         }

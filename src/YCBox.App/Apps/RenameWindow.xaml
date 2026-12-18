@@ -31,7 +31,7 @@
             <StackPanel>
                 <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="批量重命名" />
                 <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
-                           Text="一次改一批文件的名字：替换文字、加前后缀、统一编号。先看新名字再改，改错了能撤销。" />
+                           Text="批量改名，可预览、可撤销。" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="24,4,0,0"
                         Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
@@ -73,25 +73,25 @@
             <!-- 左：规则 -->
             <Border Style="{StaticResource Card}" Padding="20,16" VerticalAlignment="Top" IsEnabled="{Binding IsIdle}">
                 <StackPanel>
-                    <TextBlock Text="怎么改" FontWeight="SemiBold" />
+                    <TextBlock Text="改名方式" FontWeight="SemiBold" />
                     <ComboBox Margin="0,8,0,16" ItemsSource="{Binding Modes}" SelectedIndex="{Binding ModeIndex}" AutomationProperties.Name="改名方式" />
 
                     <StackPanel Visibility="{Binding IsReplace, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="把这段文字" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBlock Text="查找" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
                         <TextBox Margin="0,6,0,12" Text="{Binding Find, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="要替换的文字" />
-                        <TextBlock Text="换成（留空就是删掉）" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBlock Text="替换为（留空即删除）" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
                         <TextBox Margin="0,6,0,0" Text="{Binding ReplaceWith, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="替换成" />
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding IsAffix, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="前面加" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBlock Text="前缀" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
                         <TextBox Margin="0,6,0,12" Text="{Binding Prefix, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="前缀" />
-                        <TextBlock Text="后面加（在扩展名前面）" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBlock Text="后缀" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
                         <TextBox Margin="0,6,0,0" Text="{Binding Suffix, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="后缀" />
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding UsesBaseName, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="名字（可以留空）" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                        <TextBlock Text="名称（可留空）" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
                         <TextBox Margin="0,6,0,12" Text="{Binding BaseName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="名字" />
                     </StackPanel>
 
@@ -117,10 +117,10 @@
 
                     <TextBlock Margin="0,4,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
                                Visibility="{Binding IsDate, Converter={StaticResource BoolToVisibility}}"
-                               Text="改成文件的修改时间，例如“2026-12-01 093000.jpg”；同一秒的会在后面加 _2、_3。" />
+                               Text="格式如“2026-12-01 093000.jpg”。" />
 
                     <TextBlock Margin="0,16,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
-                               Text="扩展名（.jpg、.docx 这些）不会被改动。" />
+                               Text="不修改扩展名。" />
                 </StackPanel>
             </Border>
 
@@ -131,8 +131,8 @@
                     <Path Data="M 7,22 H 17 M 12,4 V 17 M 7,9 L 12,4 L 17,9 M 3,15 V 19 A 2,2 0 0 0 5,21 H 19 A 2,2 0 0 0 21,19 V 15"
                           Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                           Width="24" Height="24" HorizontalAlignment="Center" />
-                    <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击添加文件，或把文件、文件夹拖到这里" TextWrapping="Wrap" TextAlignment="Center" />
-                    <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="拖进文件夹会加入里面的所有文件（不含子文件夹）" />
+                    <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击或拖入文件、文件夹" TextWrapping="Wrap" TextAlignment="Center" />
+                    <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="文件夹不含子文件夹" />
                     <Button Margin="0,14,0,0" HorizontalAlignment="Center" Content="添加文件夹" Command="{Binding AddFolderCommand}" Style="{StaticResource SecondaryButton}" />
                 </StackPanel>
             </Button>
@@ -174,7 +174,7 @@
                                                 <TextBlock Text="{Binding Problem}" FontSize="12" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"
                                                            Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisibility}}" />
                                             </StackPanel>
-                                            <Button Grid.Column="3" Style="{StaticResource RowIconButton}" Command="{Binding RemoveCommand}" ToolTip="从列表移除（不会删除文件）" AutomationProperties.Name="移除"
+                                            <Button Grid.Column="3" Style="{StaticResource RowIconButton}" Command="{Binding RemoveCommand}" ToolTip="移除" AutomationProperties.Name="移除"
                                                     VerticalAlignment="Center" IsEnabled="{Binding DataContext.IsIdle, RelativeSource={RelativeSource AncestorType=Window}}">
                                                 <Path Style="{StaticResource RowIcon}" Data="M 4,4 L 12,12 M 12,4 L 4,12" />
                                             </Button>

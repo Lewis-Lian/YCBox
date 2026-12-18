@@ -128,7 +128,7 @@ namespace YCBox.Core.Tests
                 dir.CreateFile("已存在.txt");
                 var entries = Files(dir, "a.txt", "b.txt", "c.txt");
                 BatchRename.Plan(entries, new RenameRule { Mode = RenameMode.Replace, Find = "a", ReplaceWith = "已存在" });
-                Assert.Equal("文件夹里已经有叫这个名字的文件", entries[0].Problem);
+                Assert.Equal("文件夹中已有同名文件", entries[0].Problem);
                 Assert.False(entries[1].Changes);
 
                 BatchRename.Plan(entries, new RenameRule { Mode = RenameMode.Affix, Prefix = "x?" });

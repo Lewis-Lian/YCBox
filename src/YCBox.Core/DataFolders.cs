@@ -40,48 +40,48 @@ namespace YCBox.Core
                 new DataFolder
                 {
                     Key = "rogue-backups", Title = "流氓软件和右键菜单的备份",
-                    Description = "处理流氓软件、修改右键菜单前的备份，恢复中心靠它还原。要清理请到恢复中心按批次删除。",
+                    Description = "恢复中心的备份，请在恢复中心按批次删除。",
                     Paths = new[] { Path.Combine(rogue, "backups") },
                 },
                 new DataFolder
                 {
                     Key = "shell-icons", Title = "外壳图标备份",
-                    Description = "从“此电脑”和导航栏移除的图标的备份，打开开关恢复时要用。",
+                    Description = "已移除图标的备份。",
                     Paths = new[] { P("ShellIcons") }, CanClear = true,
-                    ClearWarning = "清除后，已经移除的外壳图标就没法在 YCBox 里恢复了（软件重新安装或登录时可能会自己加回来）。",
+                    ClearWarning = "清除后无法恢复已移除的图标。",
                 },
                 new DataFolder
                 {
                     Key = "leftover-backups", Title = "卸载残留备份",
-                    Description = "软件卸载后清理残留时，删除的注册表项和文件先备份在这里。",
+                    Description = "卸载残留的备份。",
                     Paths = new[] { P("Backups") }, CanClear = true,
-                    ClearWarning = "清除后，之前删掉的卸载残留就没法从备份找回了。",
+                    ClearWarning = "清除后无法找回已删除的残留。",
                 },
                 new DataFolder
                 {
                     Key = "logs", Title = "报告和日志",
-                    Description = "流氓软件扫描报告、处理日志、更新日志，只用来回看和排查问题。",
+                    Description = "扫描报告和日志。",
                     Paths = new[] { Path.Combine(rogue, "reports"), Path.Combine(rogue, "logs"), P("update.log") }, CanClear = true,
                 },
                 new DataFolder
                 {
                     Key = "rules", Title = "下载的规则",
-                    Description = "更新过的垃圾清理规则和流氓软件识别规则。清除后改用程序自带的版本，可以随时再更新。",
+                    Description = "已更新的清理规则和识别规则。",
                     Paths = new[] { P("Rules"), P("RogueRules") }, CanClear = true,
-                    ClearWarning = "清除后改用程序自带的规则（可能比较旧），重启 YCBox 后生效。",
+                    ClearWarning = "清除后使用内置规则，重启后生效。",
                 },
                 new DataFolder
                 {
                     Key = "certblock", Title = "软件拦截名单",
-                    Description = "更新过的厂商证书名单。里面可能有你已经拦截、但上游已删掉的证书，取消拦截时要用，所以不在这里清除。",
+                    Description = "已更新的证书名单（取消拦截时需要，不可清除）。",
                     Paths = new[] { P("CertBlock") },
                 },
                 new DataFolder
                 {
                     Key = "tools", Title = "下载的工具",
-                    Description = "在常用工具页下载的 Everything、Rufus、Office Tool Plus、HiBit Uninstaller，连同它们自己的设置。放在程序文件夹的 Tools 里，清除后需要时再下载。",
+                    Description = "常用工具页下载的工具及其设置。",
                     Paths = new[] { Tools.ToolCatalog.Root }, CanClear = true,
-                    ClearWarning = "工具正在运行时它的文件删不掉，先关掉它们。",
+                    ClearWarning = "请先关闭正在运行的工具。",
                 },
             };
         }

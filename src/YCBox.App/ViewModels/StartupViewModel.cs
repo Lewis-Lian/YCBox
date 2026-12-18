@@ -101,7 +101,7 @@ namespace YCBox.App.ViewModels
                 if (!string.IsNullOrEmpty(Item.Description))
                     lines.Add(Item.Description);
                 if (Item.FileMissing)
-                    lines.Add("程序文件已经不存在，软件可能已经卸载。");
+                    lines.Add("程序已不存在。");
                 return string.Join("\n", lines);
             }
         }
@@ -147,19 +147,19 @@ namespace YCBox.App.ViewModels
         private bool _hasLoaded;
         private int _iconGeneration;
         private string _noticeText;
-        private string _statusText = "改动在下次开机时生效。禁用不会卸载软件，随时可以重新启用。";
+        private string _statusText = "下次开机生效，可随时重新启用。";
         private string _bootText;
         private StartupGroupViewModel _selectedGroup;
 
         public StartupViewModel()
         {
-            Groups.Add(new StartupGroupViewModel("全部", null, "开机时自动运行的程序。禁用后软件本身不受影响，需要时手动打开就行。"));
+            Groups.Add(new StartupGroupViewModel("全部", null, "开机时自动运行的程序。"));
             Groups.Add(new StartupGroupViewModel(KindName(StartupKind.Run), StartupKind.Run,
-                "登录 Windows 后自动打开的软件，大多在右下角托盘里。和任务管理器“启动”页是同一个开关。"));
+                "登录后自动打开的软件，与任务管理器“启动”页相同。"));
             Groups.Add(new StartupGroupViewModel(KindName(StartupKind.Task), StartupKind.Task,
-                "开机或登录时由任务计划程序运行，多是软件的自动更新。Windows 自己的任务没有列出。"));
+                "开机或登录时运行的计划任务，多为自动更新。"));
             Groups.Add(new StartupGroupViewModel(KindName(StartupKind.Service), StartupKind.Service,
-                "开机就在后台运行的软件服务，Windows 自带的服务没有列出。禁用是改为“手动”：开机不再自己运行，软件用到时仍能启动它。"));
+                "开机自动运行的第三方服务。禁用即改为手动启动。"));
             _selectedGroup = Groups[0];
 
             ItemsView = CollectionViewSource.GetDefaultView(Items);
@@ -304,8 +304,8 @@ namespace YCBox.App.ViewModels
                 IconLoader.LoadInBackground(Items.ToList(), i => i.Item.FilePath, (i, icon) => i.Icon = icon, () => generation == _iconGeneration);
                 SetBoot(await bootTask);
                 StatusText = DisabledCount > 0
-                    ? "已禁用 " + DisabledCount + " 项。改动在下次开机时生效，随时可以重新启用。"
-                    : "改动在下次开机时生效。禁用不会卸载软件，随时可以重新启用。";
+                    ? "已禁用 " + DisabledCount + " 项，下次开机生效。"
+                    : "下次开机生效，可随时重新启用。";
             }
             catch (Exception ex)
             {
@@ -367,8 +367,7 @@ namespace YCBox.App.ViewModels
                 catch (StartupAccountException ex)
                 {
                     var ask = ex.Message + "\n\n" +
-                              "原账户已经不在，这个任务现在其实运行不了。可以把它的运行账户改成你当前的账户，再" + (enable ? "启用" : "禁用") + "它。\n" +
-                              (enable ? "启用后它会以你的账户运行。" : "禁用后它不会运行；以后重新启用，会以你的账户运行。") + "\n\n要这样做吗？";
+                              "任务的原账户已不存在，需改为当前账户才能" + (enable ? "启用" : "禁用") + "。继续？";
                     if (!await Dialog.ConfirmAsync((enable ? "启用" : "禁用") + "计划任务", ask, "改成我的账户"))
                     {
                         StatusText = "“" + vm.Name + "”没有改动。";
@@ -390,17 +389,17 @@ namespace YCBox.App.ViewModels
         private static Task<bool> Confirm(StartupItemViewModel vm)
         {
             if (vm.HasKeep)
-                return Dialog.ConfirmAsync("禁用“" + vm.Name + "”", "这一项建议保留，禁用后相关功能可能不正常。仍要禁用吗？", "禁用",
+                return Dialog.ConfirmAsync("禁用“" + vm.Name + "”", "建议保留，禁用后相关功能可能异常。仍要禁用？", "禁用",
                     kind: DialogKind.Warning, danger: true, detail: vm.KeepAdvice);
             if (vm.Item.Kind == StartupKind.Service)
                 return Dialog.ConfirmAsync("禁用“" + vm.Name + "”",
-                    "这个服务会改为手动启动：开机时不再自动运行，用到它的软件仍然可以启动它。\n\n个别软件（如虚拟机、显卡面板）可能需要手动打开一次才能正常工作。", "禁用");
+                    "服务将改为手动启动。", "禁用");
             return Task.FromResult(true);
         }
 
         internal async void Delete(StartupItemViewModel vm)
         {
-            if (!await Dialog.ConfirmAsync("删除失效的启动项", "“" + vm.Name + "”要运行的程序已经不存在了，这条记录留着没有用。删除后不能恢复。", "删除",
+            if (!await Dialog.ConfirmAsync("删除失效的启动项", "“" + vm.Name + "”的程序已不存在，删除后无法恢复。", "删除",
                     kind: DialogKind.Warning, danger: true, detail: vm.Item.FilePath))
                 return;
             NoticeText = null;
@@ -438,7 +437,7 @@ namespace YCBox.App.ViewModels
             }
             catch (Exception)
             {
-                NoticeText = "剪贴板被其他程序占用，请稍后再试。";
+                NoticeText = "剪贴板被占用，请重试。";
             }
         }
 
@@ -469,7 +468,7 @@ namespace YCBox.App.ViewModels
             BootText = bootText;
             BootWhenText = bootText == null ? null : "Windows 记录的最近一次开机：2026.12.15 08:41。从开机到桌面可以正常使用。";
             NoticeText = notice;
-            StatusText = "已禁用 " + DisabledCount + " 项。改动在下次开机时生效，随时可以重新启用。";
+            StatusText = "已禁用 " + DisabledCount + " 项，下次开机生效。";
         }
     }
 }

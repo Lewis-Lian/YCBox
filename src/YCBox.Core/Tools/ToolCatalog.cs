@@ -209,7 +209,7 @@ namespace YCBox.Core.Tools
                 new ToolDefinition
                 {
                     Id = "everything", Name = "Everything",
-                    Summary = "按文件名秒搜整台电脑的文件。第一次打开会建立索引，之后输入几个字就能找到。",
+                    Summary = "按文件名快速搜索全盘文件。",
                     Publisher = "voidtools", License = "免费软件", Homepage = "https://www.voidtools.com/zh-cn/",
                     SizeText = "约 2 MB",
                     FolderName = "Everything", ExeName = "everything.exe", Signer = "voidtools PTY LTD",
@@ -219,7 +219,7 @@ namespace YCBox.Core.Tools
                 new ToolDefinition
                 {
                     Id = "rufus", Name = "Rufus",
-                    Summary = "把系统镜像（ISO）写进 U 盘，做成可以装系统的启动盘。会清空 U 盘，用前先备份。",
+                    Summary = "制作系统启动 U 盘（会清空 U 盘）。",
                     Publisher = "Pete Batard / Akeo Consulting", License = "开源（GPL-3.0）", Homepage = "https://rufus.ie/zh/",
                     SizeText = "约 2 MB",
                     FolderName = "Rufus", ExeName = "rufus.exe", Signer = "Akeo Consulting",
@@ -231,7 +231,7 @@ namespace YCBox.Core.Tools
                 new ToolDefinition
                 {
                     Id = "officetoolplus", Name = "Office Tool Plus",
-                    Summary = "从微软官方服务器下载、安装、卸载和修复 Office，可以选版本和组件，也能彻底清掉旧版 Office。",
+                    Summary = "安装、卸载和修复 Office。",
                     Publisher = "Yerong", License = "免费软件", Homepage = "https://otp.landian.vip/",
                     SizeText = "约 80 MB",
                     FolderName = "OfficeToolPlus", ExeName = "Office Tool Plus.exe", Signer = "Yerong Lai",
@@ -242,7 +242,7 @@ namespace YCBox.Core.Tools
                 new ToolDefinition
                 {
                     Id = "hibit", Name = "HiBit Uninstaller",
-                    Summary = "卸载软件并清理残留，能强制卸载卸不掉的软件，也能管理启动项和右键菜单。",
+                    Summary = "卸载软件并清理残留，支持强制卸载。",
                     Publisher = "HiBitSoft", License = "免费软件", Homepage = HiBitTool.PageUrl,
                     SizeText = "约 6 MB",
                     FolderName = "HiBitUninstaller", ExeName = HiBitTool.ExeName, Signer = null,
@@ -316,7 +316,7 @@ namespace YCBox.Core.Tools
                 html = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             }
             return ParseEverything(html, page, Arch)
-                   ?? throw new InvalidDataException("官网下载页上没找到 Everything 便携版的链接，可能是官网改版了。");
+                   ?? throw new InvalidDataException("官网上找不到下载链接。");
         }
 
         /// <summary>从下载页里找便携版 zip。ARM64 的电脑没有对应版本时用 x64 版。只接受官网的 HTTPS 地址。</summary>

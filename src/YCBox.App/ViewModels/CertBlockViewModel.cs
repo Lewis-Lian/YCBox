@@ -96,8 +96,8 @@ namespace YCBox.App.ViewModels
                                      + "\n签名：" + Match.Signer
                                      + "\n看的文件：" + Match.SignedFile
                                      + (Match.SameCertificate
-                                         ? "\n用的就是名单里的证书，拦截后它的安装、升级程序拿不到管理员权限。"
-                                         : "\n和名单里的证书是同一家公司，但这是新证书，拦截名单里的旧证书对它不起作用。");
+                                         ? "\n使用名单中的证书，可以拦截。"
+                                         : "\n同一厂商的新证书，拦截对它无效。");
 
         public ICommand UninstallCommand { get; }
     }
@@ -225,7 +225,7 @@ namespace YCBox.App.ViewModels
                 var index = VendorIndex.Shared;
                 var vendors = await index.VendorsAsync();
                 if (vendors.Count == 0)
-                    NoticeText = "没找到厂商证书名单（程序目录下的 CertBlock 文件夹），请重新下载 YCBox。";
+                    NoticeText = "缺少证书名单（CertBlock 文件夹），请重新下载 YCBox。";
                 await index.RefreshStateAsync();
                 var apps = await Task.Run(() => AppScanner.Scan());
                 var matches = await index.MatchAsync(apps);
@@ -287,16 +287,16 @@ namespace YCBox.App.ViewModels
             {
                 var mine = Found.Where(f => f.Vendor == row).Select(f => f.Name).ToList();
                 var ask = "拦截“" + row.Name + "”？\n\n" +
-                          "YCBox 会把它的 " + row.Vendor.Certificates.Count + " 个数字证书加入系统的“不信任的证书”。" +
-                          "之后用这些证书签名的安装程序、升级程序和需要管理员权限的程序都会被 Windows 拦下。\n" +
+                          "YCBox 会把它的 " + row.Vendor.Certificates.Count + " 个证书加入“不信任的证书”，" +
+                          "其安装和升级程序将无法运行。\n" +
                           (mine.Count > 0
-                              ? "\n本机这些软件可能没法再升级或修复：" + string.Join("、", mine.Take(5)) + (mine.Count > 5 ? " 等" : "") + "。\n"
+                              ? "\n这些软件将无法升级：" + string.Join("、", mine.Take(5)) + (mine.Count > 5 ? " 等" : "") + "。\n"
                               : "") +
                           (row.Vendor.SharesCertificatesWith.Count > 0
                               ? "\n注意：其中有证书也属于“" + string.Join("、", row.Vendor.SharesCertificatesWith.Select(v => v.Name)) +
-                                "”，用这些证书签名的程序也会一起被拦。\n"
+                                "”，也会一起被拦截。\n"
                               : "") +
-                          "\n随时可以在这里取消拦截。";
+                          "\n可随时取消。";
                 if (!await Dialog.ConfirmAsync("拦截“" + row.Name + "”", ask.Substring(ask.IndexOf("\n\n", StringComparison.Ordinal) + 2), "拦截",
                         kind: mine.Count > 0 ? DialogKind.Warning : DialogKind.Question))
                     return;
@@ -312,10 +312,10 @@ namespace YCBox.App.ViewModels
             if (block)
             {
                 var ask = "拦截名单里全部 " + targets.Count + " 个厂商？\n\n" +
-                          "名单里有腾讯、金山（WPS）、百度、搜狗等常用软件的厂商。拦截后，它们的安装和升级程序都会被 Windows 拦下，" +
-                          "QQ、微信、WPS 等软件可能没法升级。\n" +
-                          "有的软件（比如租号玩）会因为证书被拦而判定环境异常，用这类软件前请先取消拦截。\n\n" +
-                          "建议只拦截你不想要的厂商。确定全部拦截吗？";
+                          "名单包含腾讯、金山、百度等常用厂商，" +
+                          "QQ、微信、WPS 等将无法升级。\n" +
+                          "个别软件会因此运行异常。\n\n" +
+                          "建议只拦截不需要的厂商。确定全部拦截？";
                 if (!await Dialog.ConfirmAsync("全部拦截", ask, "全部拦截", kind: DialogKind.Warning, danger: true))
                     return;
             }
@@ -420,9 +420,9 @@ namespace YCBox.App.ViewModels
                 text += "，新增 " + result.AddedCertificates + " 张证书" +
                         (result.AddedVendors.Count > 0 ? "（新厂商：" + string.Join("、", result.AddedVendors.Take(5)) + "）" : "") + "。";
             if (result.AddedCertificates > 0)
-                text += "已拦截的厂商不会自动拦截新证书，需要的话再点一次“拦截”。";
+                text += "新证书需再次点“拦截”才生效。";
             if (result.KeptBlocked > 0)
-                text += "上游删掉了 " + result.KeptBlocked + " 张你已拦截的证书，仍保留在名单里，方便以后取消拦截。";
+                text += "上游删掉了 " + result.KeptBlocked + " 张已拦截的证书，已保留以便取消。";
             return text;
         }
 
@@ -459,12 +459,12 @@ namespace YCBox.App.ViewModels
                 .SelectMany(r => Found.Where(f => f.Vendor == r).Select(f => f.Name)).ToList();
             var shared = rows.SelectMany(r => r.Vendor.SharesCertificatesWith).Where(v => rows.All(r => r.Vendor != v))
                 .Select(v => v.Name).Distinct().ToList();
-            var ask = "YCBox 会把它们的数字证书加入系统的“不信任的证书”，之后它们的安装程序和升级程序都会被 Windows 拦下。\n" +
+            var ask = "将这些厂商的证书加入“不信任的证书”，其安装和升级程序将无法运行。\n" +
                       (installed.Count > 0
-                          ? "\n本机这些软件可能没法再升级或修复：" + string.Join("、", installed.Take(5)) + (installed.Count > 5 ? " 等" : "") + "。\n"
+                          ? "\n这些软件将无法升级：" + string.Join("、", installed.Take(5)) + (installed.Count > 5 ? " 等" : "") + "。\n"
                           : "") +
                       (shared.Count > 0 ? "\n注意：有的证书也属于“" + string.Join("、", shared) + "”，它们的程序也会一起被拦。\n" : "") +
-                      "\n随时可以在“软件拦截”页取消拦截。";
+                      "\n可在“软件拦截”页取消。";
             if (!await Dialog.ConfirmAsync("拦截 " + rows.Count + " 个厂商", ask.Trim(), "拦截",
                     kind: installed.Count > 0 ? DialogKind.Warning : DialogKind.Question, detail: string.Join("、", rows.Select(r => r.Name))))
                 return -1;

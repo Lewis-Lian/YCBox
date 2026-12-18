@@ -54,7 +54,7 @@ namespace YCBox.Core.Ocr
         public static Task<string> RecognizeAsync(byte[] image, string languageTag)
         {
             if (!IsSupported)
-                throw new PlatformNotSupportedException("图片转文字要 Windows 10 或更新的系统。");
+                throw new PlatformNotSupportedException("需要 Windows 10 或更新版本。");
             return Impl.RecognizeAsync(image, languageTag);
         }
 
@@ -93,7 +93,7 @@ namespace YCBox.Core.Ocr
                     ? Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages()
                     : Windows.Media.Ocr.OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language(languageTag));
                 if (engine == null)
-                    throw new InvalidOperationException("系统里没有这种语言的文字识别。可以在“设置 → 时间和语言 → 语言”里添加语言包。");
+                    throw new InvalidOperationException("系统未安装该语言的识别组件，请在“设置 → 时间和语言 → 语言”中添加。");
 
                 using (var ms = new MemoryStream(image))
                 {

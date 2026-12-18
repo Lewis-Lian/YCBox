@@ -82,7 +82,7 @@ namespace YCBox.Core.Uninstall
                         result.RecycledBytes += item.SizeBytes;
                     }
                     else
-                        Fail(result, item, r.Aborted ? "已取消" : "有文件正在使用，关掉相关程序后再试");
+                        Fail(result, item, r.Aborted ? "已取消" : "文件正在使用");
                 }
                 catch (Exception ex)
                 {
@@ -104,11 +104,11 @@ namespace YCBox.Core.Uninstall
             switch (item.Kind)
             {
                 case LeftoverKind.Folder:
-                    return LeftoverRules.IsDeletableFolder(item.Path, item.IsInstallLocation) ? null : "这个位置是系统或公共文件夹，不删除";
+                    return LeftoverRules.IsDeletableFolder(item.Path, item.IsInstallLocation) ? null : "系统或公共文件夹，已跳过";
                 case LeftoverKind.Shortcut:
                     return string.Equals(Path.GetExtension(item.Path), ".lnk", StringComparison.OrdinalIgnoreCase) ? null : "不是快捷方式";
                 default:
-                    return IsDeletableKey(item) ? null : "这个注册表位置是系统或公共的，不删除";
+                    return IsDeletableKey(item) ? null : "系统或公共注册表位置，已跳过";
             }
         }
 
@@ -139,7 +139,7 @@ namespace YCBox.Core.Uninstall
         private static string DeleteKey(Leftover item)
         {
             if (!IsDeletableKey(item))
-                return "这个注册表位置是系统或公共的，不删除";
+                return "系统或公共注册表位置，已跳过";
             try
             {
                 using (var root = RegistryKey.OpenBaseKey(item.Hive, item.View))

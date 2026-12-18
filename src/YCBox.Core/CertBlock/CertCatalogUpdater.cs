@@ -147,7 +147,7 @@ namespace YCBox.Core.CertBlock
             }
             catch (JsonException)
             {
-                throw new InvalidDataException("上游的名单文件格式变了，YCBox 读不懂，已停止更新。");
+                throw new InvalidDataException("名单格式无法识别，已停止更新。");
             }
             if (map == null || map.Count < MinVendors)
                 throw new InvalidDataException("上游名单里的厂商太少（" + (map?.Count ?? 0) + " 个），可能出了问题，已停止更新。");

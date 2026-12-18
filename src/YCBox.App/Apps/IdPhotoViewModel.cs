@@ -166,7 +166,7 @@ namespace YCBox.App.Apps
             var file = paths.FirstOrDefault(p => ImageFiles.ReadableExtensions.Contains((Path.GetExtension(p) ?? "").ToLowerInvariant()));
             if (file == null)
             {
-                Notice = "请拖入一张照片（JPG、PNG、BMP 都可以）。";
+                Notice = "请拖入照片（JPG、PNG、BMP）。";
                 return;
             }
             Load(file);
@@ -203,7 +203,7 @@ namespace YCBox.App.Apps
             }
             catch (OutOfMemoryException)
             {
-                Notice = "照片太大，内存不够。换一张小一点的照片试试。";
+                Notice = "照片太大，请换一张。";
             }
             finally
             {
@@ -308,7 +308,7 @@ namespace YCBox.App.Apps
             Preview = ToBitmapSource(composed);
             Warning = mask.LooksSolid
                 ? null
-                : "照片四周看起来不是纯色背景，换底效果可能不好。最好在白墙或纯色布前重新拍一张；也可以把“去背景”调大一点试试。";
+                : "背景不是纯色，效果可能不好。可调大“去背景”。";
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -451,7 +451,7 @@ namespace YCBox.App.Apps
             get
             {
                 var plan = IdPhotoRenderer.PlanSheet(_spec);
-                return "6 寸相纸排 " + plan.Count + " 张，可以拿去照相馆或用照片打印机冲印。";
+                return "6 寸相纸排 " + plan.Count + " 张";
             }
         }
 
@@ -520,7 +520,7 @@ namespace YCBox.App.Apps
                 using (var photo = IdPhotoRenderer.Render(image, crop, plan.PhotoWidth, plan.PhotoHeight, fill, IdPhotoRenderer.SheetDpi))
                 using (var sheet = IdPhotoRenderer.RenderSheet(photo, plan))
                     ImageFiles.SaveJpeg(sheet, path, 95);
-            }, "已保存 6 寸排版（" + plan.Count + " 张）。冲印时选“6 寸”“不裁切 / 原尺寸”。");
+            }, "已保存 6 寸排版（" + plan.Count + " 张）。冲印时选“6 寸、不裁切”。");
         }
 
         private async Task SaveAsync(string path, Action save, string done)
@@ -580,7 +580,7 @@ namespace YCBox.App.Apps
             _composed?.Dispose();
             _composed = composed.ToBitmap();
             Preview = ToBitmapSource(composed);
-            Warning = _mask.LooksSolid ? null : "照片四周看起来不是纯色背景，换底效果可能不好。";
+            Warning = _mask.LooksSolid ? null : "背景不是纯色，效果可能不好。";
             ResetCrop();
             ResultOk = true;
             ResultText = result;

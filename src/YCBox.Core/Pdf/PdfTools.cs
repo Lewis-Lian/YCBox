@@ -224,12 +224,12 @@ namespace YCBox.Core.Pdf
             }
             catch (ArgumentException ex)
             {
-                throw new PdfToolException(Path.GetFileName(path) + " 不是能识别的图片（支持 JPG、PNG、BMP、GIF、TIFF）。", ex);
+                throw new PdfToolException(Path.GetFileName(path) + " 不是支持的图片格式。", ex);
             }
             catch (OutOfMemoryException ex)
             {
                 // GDI+ 读到损坏或不支持的图片时报的就是“内存不足”
-                throw new PdfToolException(Path.GetFileName(path) + " 打不开，可能已经损坏或格式不支持。", ex);
+                throw new PdfToolException(Path.GetFileName(path) + " 无法打开，文件可能已损坏。", ex);
             }
         }
 
@@ -352,7 +352,7 @@ namespace YCBox.Core.Pdf
             }
             catch (Exception ex) when (ex is OutOfMemoryException || ex is ArgumentException || ex is Pdfium.PdfException)
             {
-                throw new PdfToolException("第 " + (index + 1) + " 页画不出来（页面太大或内容损坏），可以把清晰度调低再试。", ex);
+                throw new PdfToolException("第 " + (index + 1) + " 页无法渲染，请降低清晰度后重试。", ex);
             }
         }
 
@@ -406,7 +406,7 @@ namespace YCBox.Core.Pdf
                         return;
                     }
                 }
-                throw new PdfToolException("找不到 " + arch + "\\pdfium.dll（可能被杀毒软件隔离了），请重新下载 YCBox。");
+                throw new PdfToolException("找不到 " + arch + "\\pdfium.dll，请重新下载 YCBox。");
             }
         }
 
@@ -479,7 +479,7 @@ namespace YCBox.Core.Pdf
             }
             catch (UnauthorizedAccessException ex)
             {
-                throw new PdfToolException("没有权限写入 " + folder + "，换一个保存位置试试。", ex);
+                throw new PdfToolException("没有权限写入 " + folder + "，请换个保存位置。", ex);
             }
             catch (IOException ex) when (!(ex is FileNotFoundException))
             {

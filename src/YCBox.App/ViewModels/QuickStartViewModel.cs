@@ -148,30 +148,30 @@ namespace YCBox.App.ViewModels
             _main = main;
             Steps = new[]
             {
-                new QuickStepViewModel(1, "清理垃圾", "扫描缓存、日志和临时文件，释放 C 盘空间。",
+                new QuickStepViewModel(1, "清理垃圾", "清理缓存和临时文件。",
                     "清理垃圾文件",
-                    "电脑用久了会攒下很多缓存、日志和临时文件，白白占着 C 盘。删掉后软件会自动重新生成，不影响使用。",
-                    "只勾选可以放心删的；删之前还会再问你一次",
+                    "删除缓存、日志和临时文件，释放 C 盘空间。",
+                    "只勾选安全项目，删除前会确认",
                     "M 4,6 H 16 M 8,6 V 4 H 12 V 6 M 5.5,6 L 6.3,16 H 13.7 L 14.5,6 M 8.5,9 V 13.5 M 11.5,9 V 13.5"),
-                new QuickStepViewModel(2, "系统设置", "关掉广告、推荐内容等打扰人的设置，改前记下原值，可以还原。",
+                new QuickStepViewModel(2, "系统设置", "关闭广告和推荐内容。",
                     "关掉打扰人的系统设置",
-                    "Windows 默认会推送广告、推荐应用和各种提示。下面是推荐关掉的设置，改的都是系统自带的开关。",
-                    "改之前记下原来的设置，随时可以到“系统优化”页还原",
+                    "关闭 Windows 的广告、推荐应用和提示。",
+                    "可在“系统优化”页还原",
                     "M 3.5,14.5 A 6.5,6.5 0 1 1 16.5,14.5 M 10,14.5 L 13,9.5 M 5.5,14.5 H 6.5 M 13.5,14.5 H 14.5"),
-                new QuickStepViewModel(3, "流氓软件", "检查可疑的启动项、计划任务和右键菜单，处理前先备份。",
+                new QuickStepViewModel(3, "流氓软件", "清除可疑的启动项和计划任务。",
                     "清除流氓软件留下的东西",
-                    "有些软件会偷偷加开机启动、定时任务，在后台弹广告或自己升级。这里只勾选低风险、可以放心处理的项目。",
-                    "处理前先备份，可以到“流氓软件”页的恢复中心还原",
+                    "只勾选低风险项目。",
+                    "可在“流氓软件”页的恢复中心还原",
                     "M 7,6 A 3,3 0 0 1 13,6 M 6,8 H 14 V 12 A 4,4 0 0 1 6,12 Z M 10,8 V 16 M 6,10.5 H 3 M 14,10.5 H 17 M 6.3,13.8 L 3.8,15.8 M 13.7,13.8 L 16.2,15.8 M 7.2,6.6 L 5,4.4 M 12.8,6.6 L 15,4.4"),
-                new QuickStepViewModel(4, "软件拦截", "拦截指定厂商的捆绑软件，随时可以取消拦截。",
+                new QuickStepViewModel(4, "软件拦截", "阻止捆绑软件安装。",
                     "不让捆绑软件偷偷装上",
-                    "下载软件时经常被捆绑装上别的软件。拦截后，这些厂商的安装程序会被 Windows 直接拦下。勾上的都是以捆绑、弹广告为主的厂商。",
-                    "随时可以到“软件拦截”页取消拦截",
+                    "拦截后，这些厂商的安装程序无法运行。",
+                    "可在“软件拦截”页取消",
                     "M 10,2.5 L 16,4.8 V 9.5 C 16,13.3 13.4,16.2 10,17.5 C 6.6,16.2 4,13.3 4,9.5 V 4.8 Z M 7.4,7.4 L 12.6,12.6"),
-                new QuickStepViewModel(5, "右键菜单", "隐藏失效的右键菜单项和“此电脑”中的多余图标，隐藏前先备份。",
+                new QuickStepViewModel(5, "右键菜单", "隐藏多余的图标和菜单。",
                     "去掉多余的图标和菜单",
-                    "有些软件会往“此电脑”、资源管理器左边一栏和右键菜单里塞自己的图标，卸载后还会留下点不开的空图标。勾上的会被隐藏起来。",
-                    "只是不显示，不卸载软件、不删文件；可以到“右键菜单”页恢复",
+                    "隐藏“此电脑”、导航栏和右键菜单中多余的项目。",
+                    "可在“右键菜单”页恢复",
                     "M 5,3.5 H 15 A 1.5,1.5 0 0 1 16.5,5 V 15 A 1.5,1.5 0 0 1 15,16.5 H 5 A 1.5,1.5 0 0 1 3.5,15 V 5 A 1.5,1.5 0 0 1 5,3.5 Z M 6.5,7 H 13.5 M 6.5,10 H 13.5 M 6.5,13 H 11"),
                 new QuickStepViewModel(6, "完成", null),
             };
@@ -271,7 +271,7 @@ namespace YCBox.App.ViewModels
                 if (_step == FinishStep)
                 {
                     var done = new[] { _junkResult, _optResult, _rogueResult, _certResult, _menuResult }.Where(r => r != null).ToList();
-                    return done.Count == 0 ? "上次快速优化没有需要处理的项目。" : "上次快速优化：" + string.Join("；", done.Take(3)) + "。";
+                    return done.Count == 0 ? "上次没有需要处理的项目。" : "上次快速优化：" + string.Join("；", done.Take(3)) + "。";
                 }
                 return null;
             }
@@ -483,9 +483,9 @@ namespace YCBox.App.ViewModels
                 return;
             var (done, failed, effect) = result.Value;
             _optResult = "优化了 " + done + " 项设置" + (failed > 0 ? "，" + failed + " 项没有改成功" : "");
-            OptEffectText = effect == OptimizeEffect.Explorer ? "有几项要重启资源管理器才生效：到“系统优化”页点“重启资源管理器”，或者下次开机自动生效。"
-                : effect == OptimizeEffect.SignOut ? "有几项要注销重新登录后才生效。"
-                : effect == OptimizeEffect.Reboot ? "有几项要重启电脑后才生效。"
+            OptEffectText = effect == OptimizeEffect.Explorer ? "部分设置需重启资源管理器或重新开机。"
+                : effect == OptimizeEffect.SignOut ? "部分设置需重新登录。"
+                : effect == OptimizeEffect.Reboot ? "部分设置需重启电脑。"
                 : null;
             FillOptRows();
         }
@@ -559,7 +559,7 @@ namespace YCBox.App.ViewModels
         private async Task LoadCertAsync()
         {
             _certResult = null;
-            SetWorking(true, "正在读取厂商名单和本机装的软件…");
+            SetWorking(true, "正在读取…");
             try
             {
                 await _main.CertBlock.LoadForQuickStartAsync();
@@ -585,8 +585,8 @@ namespace YCBox.App.ViewModels
             {
                 var installed = x.Row.InstalledCount;
                 var detail = x.Default ? null
-                    : installed > 0 ? "本机装了它的 " + installed + " 个软件，拦截后可能没法升级，所以没勾"
-                    : "不全是捆绑软件，所以没勾";
+                    : installed > 0 ? "本机有 " + installed + " 个它的软件，未勾选"
+                    : "非捆绑厂商，未勾选";
                 CertRows.Add(new QuickPickViewModel(x.Row, x.Row.Name, detail, x.Row.IsPartial ? "已拦截一部分" : null, x.Default, RaiseCert));
             }
             _certLoaded = true;
@@ -641,7 +641,7 @@ namespace YCBox.App.ViewModels
         private async Task LoadMenuAsync()
         {
             _menuResult = null;
-            SetWorking(true, "正在读取右键菜单和“此电脑”里的图标…");
+            SetWorking(true, "正在读取…");
             try
             {
                 FillMenuRows(await _main.ContextMenu.LoadForQuickStartAsync());
@@ -859,7 +859,7 @@ namespace YCBox.App.ViewModels
             _step = step;
             IsOpen = open && step != WelcomeStep;
             _optResult = optResult;
-            OptEffectText = optResult == null ? null : "有几项要重启资源管理器才生效：到“系统优化”页点“重启资源管理器”，或者下次开机自动生效。";
+            OptEffectText = optResult == null ? null : "部分设置需重启资源管理器或重新开机。";
             if (optLoaded)
                 FillOptRows();
             else

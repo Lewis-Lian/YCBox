@@ -180,7 +180,7 @@ namespace YCBox.App.ViewModels
         }
 
         public string AutoRulesText =>
-            "打开 YCBox 时，距上次自动更新超过 7 天就在后台更新一次，结果显示在各自的页面里。" +
+            "每 7 天自动更新一次。" +
             (S.LastRulesUpdate.HasValue ? "上次自动更新：" + S.LastRulesUpdate.Value.LocalDateTime.ToString("yyyy-MM-dd HH:mm") + "。" : "");
 
         private void SetRulesBusy(bool busy)
@@ -275,8 +275,8 @@ namespace YCBox.App.ViewModels
         public string DataRoot => DataFolders.Root;
 
         public string DataHint => AppPaths.IsPortable
-            ? "设置、备份、日志都放在程序文件夹的 Data 里，下载的工具在 Tools 里。整个 YCBox 文件夹拷到别处或 U 盘，打开后一切照旧；更新 YCBox 不会动它们。"
-            : "程序文件夹写不进去（可能放在了只读的位置），数据暂时放在这里。";
+            ? "数据在程序文件夹的 Data 中，工具在 Tools 中，可整体复制到别处使用。"
+            : "程序文件夹不可写，数据暂存于此。";
         public ICommand OpenDataRootCommand { get; }
         public ICommand RefreshDataCommand { get; }
         public ICommand OpenRecoveryCommand { get; }
@@ -315,7 +315,7 @@ namespace YCBox.App.ViewModels
             {
                 var failed = await Task.Run(() => DataFolders.Clear(row.Folder));
                 await RefreshSizesAsync();
-                DataStatus = failed == 0 ? "已清除：" + row.Title + "。" : "“" + row.Title + "”有 " + failed + " 处没删掉（可能正在使用），关掉相关程序后再试。";
+                DataStatus = failed == 0 ? "已清除：" + row.Title + "。" : "“" + row.Title + "”有 " + failed + " 处正在使用，未删除。";
             }
             finally
             {

@@ -48,7 +48,7 @@ namespace YCBox.Core.Update
         /// <summary>下载、校验、解压，返回解压出的程序目录（里面有新版 YCBox.exe）。progress 报告 0–100。</summary>
         public static async Task<string> DownloadAsync(ReleaseInfo release, string appDir, IProgress<int> progress, CancellationToken token = default)
         {
-            var package = release?.Package ?? throw new InvalidDataException("这个版本没有可自动安装的压缩包，请到发布页手动下载。");
+            var package = release?.Package ?? throw new InvalidDataException("该版本不支持自动安装，请到发布页下载。");
             if (package.Size > MaxPackageBytes)
                 throw new InvalidDataException("更新包大小不对，已停止。");
 
@@ -93,7 +93,7 @@ namespace YCBox.Core.Update
             if (!string.Equals(Sha256(zip), package.Sha256, StringComparison.OrdinalIgnoreCase))
             {
                 TryDeleteDir(dir);
-                throw new InvalidDataException("下载的更新包和 GitHub 上公布的校验值（SHA-256）不一致，已删除。请重试。");
+                throw new InvalidDataException("更新包校验失败，已删除，请重试。");
             }
 
             try

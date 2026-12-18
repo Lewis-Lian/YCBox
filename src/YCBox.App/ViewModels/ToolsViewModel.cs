@@ -55,7 +55,7 @@ namespace YCBox.App.ViewModels
         }
 
         public string SignatureText => Tool.Signer == null
-            ? "开发者没有给程序签名，YCBox 只认官网地址"
+            ? "无数字签名，仅从官网下载"
             : "下载后检查数字签名：" + Tool.Signer;
 
         public string PrimaryText => _busy ? (ProgressText ?? "请稍候…") : IsDownloaded ? "打开" : "下载";
@@ -115,7 +115,7 @@ namespace YCBox.App.ViewModels
                 Launch();
                 return;
             }
-            var ask = Tool.Name + " 是 " + Tool.Publisher + " 的" + Tool.License + "（第三方软件，不是 YCBox 的一部分，YCBox 不附带它）。\n\n" +
+            var ask = Tool.Name + " 是 " + Tool.Publisher + " 的" + Tool.License + "。\n\n" +
                       "要从它的" + (Tool.Homepage.Contains("github") ? "官方 GitHub" : "官网") + "下载最新版吗（" + Tool.SizeText + "）？\n" +
                       "下载后保存在 " + Tool.ToolDir + "，以后直接打开。";
             if (!await Dialog.ConfirmAsync("下载 " + Tool.Name, ask, "下载"))
@@ -136,7 +136,7 @@ namespace YCBox.App.ViewModels
             }
             catch (Exception ex)
             {
-                StatusText = "没能下载：" + ToolsViewModel.Describe(ex) + " 可以稍后再试，或者到官网自己下载。";
+                StatusText = "没能下载：" + ToolsViewModel.Describe(ex) + " 请稍后重试。";
                 return false;
             }
             finally
@@ -201,7 +201,7 @@ namespace YCBox.App.ViewModels
 
         private async void Delete()
         {
-            if (!await Dialog.ConfirmAsync("删除 " + Tool.Name, "删除已下载的 " + Tool.Name + "（连同它自己的设置）吗？需要时可以再下载。", "删除",
+            if (!await Dialog.ConfirmAsync("删除 " + Tool.Name, "删除已下载的 " + Tool.Name + "？", "删除",
                     kind: DialogKind.Warning, danger: true, detail: Tool.ToolDir))
                 return;
             try

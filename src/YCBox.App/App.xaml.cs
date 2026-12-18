@@ -74,7 +74,7 @@ namespace YCBox.App
                 e.Handled = true;
                 return;
             }
-            _ = Infrastructure.Dialog.AlertAsync("程序发生错误", "这一步没有完成，可以再试一次；如果反复出现，请把下面的内容反馈给我们。",
+            _ = Infrastructure.Dialog.AlertAsync("程序发生错误", "操作未完成，请重试。",
                 Infrastructure.DialogKind.Error, e.Exception.Message);
             e.Handled = true;
         }

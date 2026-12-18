@@ -25,7 +25,7 @@
         <StackPanel DockPanel.Dock="Top" Margin="32,12,32,16">
             <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="二维码生成" />
             <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
-                       Text="把文字、网址或 Wi-Fi 密码做成二维码，手机一扫就能打开或连上。在本机生成，不经过任何网站。" />
+                       Text="文字、网址、Wi-Fi 生成二维码。" />
         </StackPanel>
 
         <!-- 底部 -->
@@ -85,7 +85,7 @@
                                 <TextBlock Text="密码" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
                                 <TextBox Margin="0,6,0,12" Text="{Binding WifiPassword, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Wi-Fi 密码" />
                             </StackPanel>
-                            <CheckBox Content="这是隐藏的 Wi-Fi（搜不到名字的那种）" IsChecked="{Binding WifiHidden}" />
+                            <CheckBox Content="隐藏网络" IsChecked="{Binding WifiHidden}" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,20,0,0">

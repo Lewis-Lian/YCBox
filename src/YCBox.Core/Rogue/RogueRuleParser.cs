@@ -39,7 +39,7 @@ namespace YCBox.Core.Rogue
                 throw new InvalidDataException("上游源码是空的。");
             var start = source.IndexOf(TableStart, StringComparison.Ordinal);
             if (start < 0 || source.IndexOf(TableStart, start + 1, StringComparison.Ordinal) >= 0)
-                throw new InvalidDataException("在上游源码里找不到厂商规则表，上游可能改了写法，需要等 YCBox 更新。");
+                throw new InvalidDataException("无法识别上游规则，请等待 YCBox 更新。");
 
             var reader = new Reader(source, start + TableStart.Length);
             var rules = new List<VendorRuleData>();

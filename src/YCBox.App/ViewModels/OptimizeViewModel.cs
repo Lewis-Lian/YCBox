@@ -331,15 +331,15 @@ namespace YCBox.App.ViewModels
         public string SummaryText => !LevelItems.Any() ? "" : "已优化 " + OptimizedCount + " 项，还有 " + RemainingCount + " 项可以优化";
 
         public string SubtitleText => _selectedCategory?.Hint ?? (IsAdvanced
-            ? "这些设置各有取舍，每项都看清说明再改；拿不准就保持原样。"
-            : "只改注册表，改之前记下原来的设置，随时可以还原。");
+            ? "各有取舍，不确定时保持默认。"
+            : "原设置会备份，可随时还原。");
 
         public bool ShowEmpty => _loaded && !Items.Any(Matches);
 
         public string EmptyText => !string.IsNullOrWhiteSpace(_searchText) ? "没有找到匹配的优化项。"
             : _filterIndex == 1 ? "这一类都已经优化好了。"
             : _filterIndex == 2 ? "这一类还没有优化过的项。"
-            : "这一类没有适用于这个系统的优化项。";
+            : "没有适用于本系统的项目。";
 
         // ---- 生效提示 ----
 
@@ -352,11 +352,11 @@ namespace YCBox.App.ViewModels
             {
                 var parts = new List<string>();
                 if (_needExplorer)
-                    parts.Add("部分设置要重启资源管理器才生效（任务栏会闪一下，打开的文件夹窗口会关掉）");
+                    parts.Add("部分设置需重启资源管理器");
                 if (_needReboot)
-                    parts.Add("部分设置要重启电脑后生效");
+                    parts.Add("部分设置需重启电脑");
                 else if (_needSignOut)
-                    parts.Add("部分设置要注销重新登录后生效");
+                    parts.Add("部分设置需重新登录");
                 return string.Join("；", parts) + "。";
             }
         }
@@ -474,7 +474,7 @@ namespace YCBox.App.ViewModels
                 OnPropertyChanged(nameof(ShowList));
                 var reverted = Items.Count(i => i.WasReverted);
                 if (reverted > 0)
-                    NoticeText = "有 " + reverted + " 项 YCBox 优化过，但现在又变回去了（标着“已被改回”），可能是组策略、系统更新或别的软件改的。";
+                    NoticeText = "有 " + reverted + " 项已被改回，可能是系统更新或其他软件所致。";
             }
             catch (Exception ex)
             {
@@ -551,7 +551,7 @@ namespace YCBox.App.ViewModels
 
         internal async Task ApplyOneAsync(OptimizeItemViewModel row)
         {
-            if (row.HasNote && !await Dialog.ConfirmAsync(row.Title, row.Description + "\n\n改之前会记下原来的设置，以后可以随时还原。", "优化",
+            if (row.HasNote && !await Dialog.ConfirmAsync(row.Title, row.Description + "\n\n原设置会备份，可随时还原。", "优化",
                     kind: DialogKind.Warning, detail: "注意：" + row.Note))
                 return;
             await RunAsync(new[] { row }, true);
@@ -572,7 +572,7 @@ namespace YCBox.App.ViewModels
         private static Task<bool> ConfirmApply(IList<OptimizeItemViewModel> rows)
         {
             var notes = rows.Where(r => r.HasNote).ToList();
-            return Dialog.ConfirmAsync("优化 " + rows.Count + " 项设置", "改之前会记下原来的设置，以后可以随时到“系统优化”页还原。", "优化",
+            return Dialog.ConfirmAsync("优化 " + rows.Count + " 项设置", "原设置会备份，可在“系统优化”页还原。", "优化",
                 kind: notes.Count > 0 ? DialogKind.Warning : DialogKind.Question,
                 detail: notes.Count == 0 ? null : "请留意：\n" + string.Join("\n", notes.Select(r => "· " + r.Title + "：" + r.Note)));
         }
@@ -602,7 +602,7 @@ namespace YCBox.App.ViewModels
             var rows = Items.Where(i => i.IsChecked && i.CanRestore).ToList();
             if (rows.Count == 0)
                 return;
-            if (!await Dialog.ConfirmAsync("还原 " + rows.Count + " 项设置", "把选中的设置改回优化前的样子？", "还原"))
+            if (!await Dialog.ConfirmAsync("还原 " + rows.Count + " 项设置", "恢复为优化前的设置？", "还原"))
                 return;
             await RunAsync(rows, false);
         }
@@ -645,7 +645,7 @@ namespace YCBox.App.ViewModels
                         result.HasBackup = engine.HasBackup(row.Item);
                         // 写了却读出来不是优化值：被锁定或被立刻改回去了
                         if (apply && result.Error == null && result.State != OptimizeState.Optimized)
-                            result.Error = row.Title + "：写进去了，但读出来还不是优化后的值，可能被组策略或其他软件锁定了";
+                            result.Error = row.Title + "：未生效，可能被组策略锁定";
                         list.Add(result);
                     }
                     if (!preview)
@@ -707,7 +707,7 @@ namespace YCBox.App.ViewModels
             catch (Exception ex)
             {
                 NoticeText = "资源管理器没能自动重新打开：" + ex.Message +
-                             "\n如果桌面和任务栏没有出来：按 Ctrl+Shift+Esc 打开任务管理器，点“运行新任务”，输入 explorer 后回车。";
+                             "\n桌面没有出现时，按 Ctrl+Shift+Esc，在“运行新任务”中输入 explorer。";
             }
             finally
             {

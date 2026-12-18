@@ -173,7 +173,7 @@ namespace YCBox.App.ViewModels
         public const string FilterDiagnose = "诊断";
 
         private RoguePhase _phase = RoguePhase.Idle;
-        private string _statusText = "扫描只读取注册表、服务和计划任务，不会改动任何东西。";
+        private string _statusText = "扫描不会修改任何内容。";
         private string _stageText;
         private string _filter = FilterAll;
         private bool _showRecovery;
@@ -191,7 +191,7 @@ namespace YCBox.App.ViewModels
             Rules.Updated += (_, __) =>
             {
                 if (_phase == RoguePhase.Results && Items.Count > 0)
-                    StatusText = "规则已更新，点“重新扫描”用新规则再查一遍。";
+                    StatusText = "规则已更新，请重新扫描。";
             };
             CleanCommand = new AsyncCommand(CleanAsync, () => !IsBusy && SelectedCount > 0);
             SelectCleanableCommand = new RelayCommand(_ => SetAll(f => f.BulkSelectable), _ => !IsBusy && Items.Count > 0);
@@ -253,7 +253,7 @@ namespace YCBox.App.ViewModels
         public bool ShowEmpty => _phase == RoguePhase.Results && Items.Count == 0 && !_showRecovery;
         public bool ShowFooter => ShowResults;
 
-        public string ProgressTitle => _phase == RoguePhase.Cleaning ? "正在处理：先备份，再动手，最后复核" : "正在扫描流氓软件的痕迹";
+        public string ProgressTitle => _phase == RoguePhase.Cleaning ? "正在处理" : "正在扫描流氓软件的痕迹";
         public string ScanButtonText => _phase == RoguePhase.Idle ? "开始扫描" : "重新扫描";
 
         public string StatusText
@@ -348,9 +348,9 @@ namespace YCBox.App.ViewModels
             {
                 var selected = Items.Where(r => r.Finding.Selected && r.Finding.CanClean).ToList();
                 if (selected.Count == 0)
-                    return "勾选要处理的项目。“仅提示”的项目不能勾选。";
+                    return "勾选要处理的项目。";
                 var high = selected.Count(r => r.IsHigh);
-                return "其中高风险 " + high + " 项。处理前会先备份，可以在恢复中心还原。";
+                return "其中高风险 " + high + " 项。可在恢复中心还原。";
             }
         }
 
@@ -499,8 +499,8 @@ namespace YCBox.App.ViewModels
             var high = selected.Count(f => f.Risk == "高");
             var uninstallers = selected.Count(f => f.ActionKind == "InvokeUninstaller");
             var ask = "准备处理 " + selected.Count + " 项，其中高风险 " + high + " 项。\n\n" +
-                      (uninstallers > 0 ? "其中 " + uninstallers + " 项会打开这个附带产品自己的卸载器，由你在卸载器里确认；不会卸载主程序。\n\n" : "") +
-                      "会先备份、再处理、最后复核并重新扫描。处理后可以在“恢复中心”还原。继续吗？";
+                      (uninstallers > 0 ? "其中 " + uninstallers + " 项会打开卸载程序，需你确认。\n\n" : "") +
+                      "处理前会备份，可在“恢复中心”还原。继续？";
             LastCleanedCount = -1;
             if (!await Dialog.ConfirmAsync("处理 " + selected.Count + " 项", ask, "处理", kind: high > 0 ? DialogKind.Warning : DialogKind.Question))
                 return;
@@ -525,7 +525,7 @@ namespace YCBox.App.ViewModels
                 var failed = results.Count(r => r.Status == "Failed" || r.Status == "RestoreFailed");
                 LastCleanedCount = done + launched;
                 StatusText = "已处理 " + done + " 项" + (launched > 0 ? "，打开了 " + launched + " 个卸载器" : "") +
-                             (failed > 0 ? "，" + failed + " 项没有成功（复扫后仍在列表里）" : "") + "。已自动重新扫描，可在恢复中心还原。";
+                             (failed > 0 ? "，" + failed + " 项失败" : "") + "。可在恢复中心还原。";
             }
             catch (Exception ex)
             {
@@ -587,7 +587,7 @@ namespace YCBox.App.ViewModels
         public async Task OpenRecoveryAsync()
         {
             ShowRecovery = true;
-            RecoveryStatus = "每次清理、右键菜单的显示/隐藏/删除都会生成一个批次。恢复成功的批次会自动删除。";
+            RecoveryStatus = "每次处理生成一个批次，恢复后自动删除。";
             await ReloadBatchesAsync(null);
         }
 
@@ -637,7 +637,7 @@ namespace YCBox.App.ViewModels
             var batch = SelectedBatch?.Batch;
             if (batch == null)
                 return;
-            if (!await Dialog.ConfirmAsync("恢复这个批次", "会导入备份的注册表、把隔离的文件移回原处，并还原服务和计划任务的状态。", "恢复",
+            if (!await Dialog.ConfirmAsync("恢复这个批次", "将还原注册表、文件、服务和计划任务。", "恢复",
                     detail: SelectedBatch.Title))
                 return;
             var store = RogueStore.Store;
@@ -653,8 +653,8 @@ namespace YCBox.App.ViewModels
             });
             await ReloadBatchesAsync(result.AllSucceeded ? null : batch.Id);
             RecoveryStatus = result.AllSucceeded
-                ? "已恢复 " + result.Succeeded + " 项，这个批次的记录已删除。建议重新扫描确认。"
-                : "恢复成功 " + result.Succeeded + " 项，失败 " + result.Failed + " 项（失败的保留在批次里，可以再试）。" +
+                ? "已恢复 " + result.Succeeded + " 项。"
+                : "恢复成功 " + result.Succeeded + " 项，失败 " + result.Failed + " 项，可重试。" +
                   string.Join("；", result.Messages.Take(3));
         });
 
@@ -665,7 +665,7 @@ namespace YCBox.App.ViewModels
                 return;
             var store = RogueStore.Store;
             var size = await Task.Run(() => new CleanerEngine(store).GetBatchStorageBytes(batch));
-            if (!await Dialog.ConfirmAsync("删除恢复记录", "永久删除这个恢复批次？删除后不能再用它恢复。", "删除", kind: DialogKind.Warning, danger: true,
+            if (!await Dialog.ConfirmAsync("删除恢复记录", "删除后无法再恢复。确定删除？", "删除", kind: DialogKind.Warning, danger: true,
                     detail: SelectedBatch.Title + "，占用 " + FormatBytes(size)))
                 return;
             await Task.Run(() => new CleanerEngine(store).DeleteBatchRecord(batch));
@@ -685,10 +685,10 @@ namespace YCBox.App.ViewModels
             });
             if (candidates.Count == 0)
             {
-                RecoveryStatus = "没有需要清理的旧记录：最近 30 天的记录全部保留，并且始终保留最新 20 个批次。";
+                RecoveryStatus = "没有可清理的旧记录。";
                 return;
             }
-            if (!await Dialog.ConfirmAsync("清理旧记录", "永久删除 " + candidates.Count + " 个旧恢复批次，释放 " + FormatBytes(bytes) + "？\n\n最近 30 天的记录全部保留，并且始终保留最新 20 个批次。",
+            if (!await Dialog.ConfirmAsync("清理旧记录", "永久删除 " + candidates.Count + " 个旧恢复批次，释放 " + FormatBytes(bytes) + "？",
                     "删除", kind: DialogKind.Warning, danger: true))
                 return;
             var failed = await Task.Run(() =>

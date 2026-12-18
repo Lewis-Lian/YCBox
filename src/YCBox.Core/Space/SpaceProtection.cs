@@ -13,9 +13,9 @@ namespace YCBox.Core.Space
     {
         private static readonly List<KeyValuePair<Regex, string>> Rules = new List<KeyValuePair<Regex, string>>();
 
-        private const string SystemReason = "这是 Windows 系统文件，删除会让系统出问题。能清理的部分请用“垃圾清理”。";
-        private const string ProgramReason = "这是已安装的软件，直接删除文件夹会留下残缺的软件。请通过“设置 → 应用”或“控制面板 → 卸载程序”卸载。";
-        private const string UserFolderReason = "这是系统的用户文件夹本身，不能整个删除。可以进去删除里面不要的文件。";
+        private const string SystemReason = "Windows 系统文件，不能删除。";
+        private const string ProgramReason = "已安装的软件，请通过卸载程序删除。";
+        private const string UserFolderReason = "用户文件夹，不能整个删除。";
 
         static SpaceProtection()
         {
@@ -23,26 +23,26 @@ namespace YCBox.Core.Space
             Add(@"Windows\**", SystemReason);
             Add(@"Program Files\**", ProgramReason);
             Add(@"Program Files (x86)\**", ProgramReason);
-            Add(@"ProgramData\Package Cache\**", "这是软件的安装包缓存，删除后软件可能无法修复或卸载。");
+            Add(@"ProgramData\Package Cache\**", "软件安装缓存，不能删除。");
             Add(@"ProgramData\Microsoft\**", SystemReason);
-            Add(@"System Volume Information\**", "这是系统还原点，请在“系统属性 → 系统保护”里调整。");
-            Add(@"$Recycle.Bin\**", "这是回收站，请在“垃圾清理”里清空。");
-            Add(@"Windows.old\**", "这是以前的 Windows，请在“垃圾清理”的高级视图里清理（之后无法回退系统）。");
+            Add(@"System Volume Information\**", "系统还原点，请在“系统保护”中调整。");
+            Add(@"$Recycle.Bin\**", "回收站，请在“垃圾清理”中清空。");
+            Add(@"Windows.old\**", "旧版 Windows，请在“垃圾清理”中删除。");
             Add(@"Recovery\**", SystemReason);
             Add(@"Boot\**", SystemReason);
             Add(@"$WinREAgent\**", SystemReason);
             Add(@"Config.Msi\**", SystemReason);
-            Add(@"$*", "这是 NTFS 文件系统自己的记录，不能删除。");
+            Add(@"$*", "NTFS 系统文件，不能删除。");
 
             // 只拦这一层，里面的东西可以删
             Add(@"pagefile.sys", "这是虚拟内存文件，由系统管理。");
             Add(@"swapfile.sys", "这是系统交换文件，由系统管理。");
-            Add(@"hiberfil.sys", "这是休眠文件。不用休眠的话，用管理员命令提示符运行 powercfg /h off 关闭休眠，它会自动消失。");
-            Add(@"ProgramData", "这是软件的公共数据，不能整个删除。");
+            Add(@"hiberfil.sys", "休眠文件。运行 powercfg /h off 关闭休眠后自动删除。");
+            Add(@"ProgramData", "软件公共数据，不能整个删除。");
             Add(@"Users", UserFolderReason);
-            Add(@"Users\*", "这是一个用户的个人文件夹，不能整个删除。");
-            Add(@"Users\*\AppData", "这是软件的设置和数据，不能整个删除。");
-            Add(@"Users\*\AppData\*", "这是软件的设置和数据，不能整个删除。可以进去看具体是哪个软件占的。");
+            Add(@"Users\*", "用户个人文件夹，不能整个删除。");
+            Add(@"Users\*\AppData", "软件设置和数据，不能整个删除。");
+            Add(@"Users\*\AppData\*", "软件设置和数据，不能整个删除。");
             foreach (var folder in new[] { "Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music", "OneDrive", "Favorites",
                          "Contacts", "Links", "Saved Games", "Searches", "3D Objects" })
                 Add(@"Users\*\" + folder, UserFolderReason);
@@ -90,7 +90,7 @@ namespace YCBox.Core.Space
             var relative = path.Substring(root.Length);
             // 任何盘根目录下的回收站和还原点
             if (Regex.IsMatch(relative, @"^(\$Recycle\.Bin|System Volume Information)(\\|$)", RegexOptions.IgnoreCase))
-                return relative.StartsWith("$", StringComparison.Ordinal) ? "这是回收站，请在“垃圾清理”里清空。" : "这是系统还原点，请在“系统属性 → 系统保护”里调整。";
+                return relative.StartsWith("$", StringComparison.Ordinal) ? "回收站，请在“垃圾清理”中清空。" : "系统还原点，请在“系统保护”中调整。";
 
             if (!root.Equals(SystemRoot, StringComparison.OrdinalIgnoreCase))
                 return null;

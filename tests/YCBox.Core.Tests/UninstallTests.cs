@@ -131,7 +131,7 @@ namespace YCBox.Core.Tests
         {
             var app = new InstalledApp { Name = "Test", KeyName = "Test", UninstallString = "\"C:\\nope\\" + _name + "\\unins000.exe\" /x" };
             var ex = Assert.Throws<UninstallException>(() => UninstallLauncher.BuildStartInfo(app));
-            Assert.Contains("不在了", ex.Message);
+            Assert.Contains("不存在", ex.Message);
         }
 
         [Fact]

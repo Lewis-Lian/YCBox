@@ -50,14 +50,14 @@ namespace YCBox.Core.IdPhoto
         /// </summary>
         public static IReadOnlyList<IdPhotoSpec> Common { get; } = new[]
         {
-            new IdPhotoSpec("一寸", 25, 35, 295, 413, 300, "简历、毕业证、各类报名常用"),
+            new IdPhotoSpec("一寸", 25, 35, 295, 413, 300, "简历、报名常用"),
             new IdPhotoSpec("二寸", 35, 49, 413, 579, 300, "部分简历、资格证"),
             new IdPhotoSpec("小一寸", 22, 32, 260, 378, 300, "驾驶证、部分证件"),
             new IdPhotoSpec("小二寸", 35, 45, 413, 531, 300, "护照、部分签证"),
             new IdPhotoSpec("大一寸", 33, 48, 390, 567, 300, "港澳通行证、部分护照"),
             new IdPhotoSpec("身份证 / 社保卡", 26, 32, 358, 441, 350, "公安部标准，白底"),
             new IdPhotoSpec("驾驶证", 22, 32, 260, 378, 300, "白底"),
-            new IdPhotoSpec("护照 / 通行证", 33, 48, 390, 567, 300, "白底，出入境办证一般现场拍"),
+            new IdPhotoSpec("护照 / 通行证", 33, 48, 390, 567, 300, "白底，一般需现场拍摄"),
         };
     }
 

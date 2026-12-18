@@ -53,16 +53,16 @@ namespace YCBox.Core.Optimize
         {
             switch (category)
             {
-                case Privacy: return "少发数据给微软，关掉系统里的推广和广告。";
-                case Taskbar: return "让任务栏更清爽，只留下常用的按钮。";
-                case Explorer: return "让资源管理器更顺手。";
-                case Performance: return "减少动画和后台开销，老电脑更明显。";
-                case Input: return "少弹几个误触的辅助功能窗口，按自己的习惯调键盘和鼠标。";
-                case SystemUpdate: return "更新和系统行为的调整，看清说明再选。";
-                case Updates: return "控制更新什么时候装、装什么。刚装好的系统还缺驱动时先别动。";
-                case Telemetry: return "进一步少发数据给微软，代价是少了一些诊断信息。";
-                case Maintenance: return "启动、蓝屏和系统行为的调整，各有取舍。";
-                case Edge: return "Edge 设置页会显示“由你的组织管理”，这是正常的。";
+                case Privacy: return "关闭广告和推广，减少数据上传。";
+                case Taskbar: return "精简任务栏。";
+                case Explorer: return "资源管理器设置。";
+                case Performance: return "减少动画和后台开销。";
+                case Input: return "键盘、鼠标和辅助功能设置。";
+                case SystemUpdate: return "更新和系统行为设置。";
+                case Updates: return "控制更新的安装时间和内容。新装系统缺驱动时请勿修改。";
+                case Telemetry: return "进一步减少诊断数据上传。";
+                case Maintenance: return "启动和蓝屏相关设置。";
+                case Edge: return "修改后 Edge 会显示“由你的组织管理”，属正常现象。";
                 default: return null;
             }
         }

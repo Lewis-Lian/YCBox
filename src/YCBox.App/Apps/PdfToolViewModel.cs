@@ -44,31 +44,31 @@ namespace YCBox.App.Apps
             Functions = new List<PdfFunction>
             {
                 new PdfFunction(this, PdfFunctionKind.ToWord, "转为 Word", "PDF 转 Word",
-                    "把 PDF 变成可以编辑的 Word 文档（.docx）。", Icons.Word, Pdf, "支持 .pdf 格式", "开始转换"),
+                    "转为可编辑的 Word 文档。", Icons.Word, Pdf, "支持 .pdf 格式", "开始转换"),
                 new PdfFunction(this, PdfFunctionKind.ToImages, "转为图片", "PDF 转图片",
-                    "每一页存成一张图片，放在一个新文件夹里。", Icons.Picture, Pdf, "支持 .pdf 格式", "开始转换"),
+                    "每页保存为一张图片。", Icons.Picture, Pdf, "支持 .pdf 格式", "开始转换"),
                 new PdfFunction(this, PdfFunctionKind.ToText, "提取文字", "提取 PDF 里的文字",
-                    "把文字取出来存成 .txt。扫描件、拍照件是图片，取不出文字。", Icons.Text, Pdf, "支持 .pdf 格式", "开始提取"),
+                    "提取文字为 .txt（不支持扫描件）。", Icons.Text, Pdf, "支持 .pdf 格式", "开始提取"),
                 new PdfFunction(this, PdfFunctionKind.ToScanned, "转扫描型 PDF", "转成扫描型 PDF",
-                    "每页变成图片，文字不能再被选中、复制或修改。适合发给别人只看不改。", Icons.Scan, Pdf, "支持 .pdf 格式", "开始转换"),
+                    "每页转为图片，文字不可复制或修改。", Icons.Scan, Pdf, "支持 .pdf 格式", "开始转换"),
 
                 new PdfFunction(this, PdfFunctionKind.WordToPdf, "Word 转 PDF", "Word 转 PDF",
-                    "doc、docx、rtf、wps 文档都可以，排版和原文件一样。", Icons.Document,
+                    "支持 doc、docx、rtf、wps。", Icons.Document,
                     OfficeConverter.Extensions(OfficeKind.Word).ToArray(), "支持 .doc .docx .rtf .wps 等格式", "开始转换", separatorAbove: true),
                 new PdfFunction(this, PdfFunctionKind.ExcelToPdf, "Excel 转 PDF", "Excel 转 PDF",
-                    "按表格里设好的打印区域和纸张导出。", Icons.Sheet,
+                    "按打印区域导出。", Icons.Sheet,
                     OfficeConverter.Extensions(OfficeKind.Excel).ToArray(), "支持 .xls .xlsx .csv .et 等格式", "开始转换"),
                 new PdfFunction(this, PdfFunctionKind.PptToPdf, "PPT 转 PDF", "PPT 转 PDF",
                     "每张幻灯片一页。", Icons.Slides,
                     OfficeConverter.Extensions(OfficeKind.PowerPoint).ToArray(), "支持 .ppt .pptx .dps 等格式", "开始转换"),
                 new PdfFunction(this, PdfFunctionKind.ImagesToPdf, "图片转 PDF", "图片转 PDF",
-                    "几张图片按顺序合成一个 PDF，手机照片会自动转正。", Icons.Images,
+                    "多张图片合成一个 PDF。", Icons.Images,
                     PdfTools.ImageExtensions, "支持 .jpg .png .bmp .gif .tif 格式", "开始转换", orderMatters: true),
 
                 new PdfFunction(this, PdfFunctionKind.Merge, "PDF 合并", "PDF 合并",
-                    "几个 PDF 按列表顺序合成一个。", Icons.Merge, Pdf, "支持 .pdf 格式", "开始合并", separatorAbove: true, orderMatters: true),
+                    "多个 PDF 合成一个。", Icons.Merge, Pdf, "支持 .pdf 格式", "开始合并", separatorAbove: true, orderMatters: true),
                 new PdfFunction(this, PdfFunctionKind.Split, "PDF 拆分", "PDF 拆分",
-                    "按页拆成几个小文件，放在一个新文件夹里。", Icons.Split, Pdf, "支持 .pdf 格式", "开始拆分"),
+                    "按页拆分为多个文件。", Icons.Split, Pdf, "支持 .pdf 格式", "开始拆分"),
             };
 
             BackHomeCommand = new RelayCommand(_ => Select(null), _ => !IsBusy);
@@ -82,9 +82,9 @@ namespace YCBox.App.Apps
             DismissNoticeCommand = new RelayCommand(_ => Notice = null);
 
             foreach (var f in Functions.Where(NeedsOffice))
-                f.EngineText = "正在检查本机的 Office…";
+                f.EngineText = "正在检查 Office…";
             foreach (var f in Functions.Where(f => !NeedsOffice(f)))
-                f.EngineText = "在本机处理，文件不会上传。";
+                f.EngineText = null;
         }
 
         /// <summary>开窗口后在后台看本机装了哪些 Office（读注册表，很快）。</summary>
@@ -113,11 +113,11 @@ namespace YCBox.App.Apps
                     case PdfFunctionKind.ToWord:
                         f.IsAvailable = info.CanPdfToWord;
                         f.EngineText = info.CanPdfToWord
-                            ? "使用本机的 Microsoft Word 打开 PDF 再另存为 Word。文字和普通段落还原得比较好；多栏、复杂表格、图文混排可能会走样，转完请检查。"
+                            ? "使用 Microsoft Word 转换，复杂排版可能有偏差。"
                             : null;
                         f.UnavailableText = info.HasWord
-                            ? "这台电脑上的 Word 版本太旧。PDF 转 Word 要用 Microsoft Word 2013 或更新的版本（Word 自带的“打开 PDF”功能）。"
-                            : "PDF 转 Word 要借用 Microsoft Word 2013 或更新的版本，这台电脑上没有找到。WPS 的 PDF 转 Word 是会员功能，YCBox 用不了。";
+                            ? "需要 Word 2013 或更新版本。"
+                            : "需要 Microsoft Word 2013 或更新版本。";
                         break;
                     case PdfFunctionKind.WordToPdf:
                         SetOffice(f, info, OfficeKind.Word, "Word 或 WPS 文字");
@@ -137,8 +137,8 @@ namespace YCBox.App.Apps
         {
             var engine = info.EngineName(kind);
             f.IsAvailable = engine != null;
-            f.EngineText = engine == null ? null : "使用本机的 " + engine + " 转换（和在软件里“另存为 PDF”一样）。转换时它在后台打开，不会出现窗口。";
-            f.UnavailableText = "要借用本机的 " + needs + " 来转换，这台电脑上没有找到。装好 Microsoft Office 或 WPS Office 后再打开这个窗口。";
+            f.EngineText = engine == null ? null : "使用 " + engine + " 转换。";
+            f.UnavailableText = "需要安装 " + needs + "。";
         }
 
         private static bool NeedsOffice(PdfFunction f) =>
@@ -182,7 +182,7 @@ namespace YCBox.App.Apps
         public bool IsFunction => Current != null;
 
         /// <summary>文件列表上方的提示：合并、图片转 PDF 按列表顺序来。</summary>
-        public string OrderHint => Current?.OrderMatters == true ? " · 按列表顺序处理，可以用右边的箭头调整" : "";
+        public string OrderHint => Current?.OrderMatters == true ? " · 按列表顺序处理" : "";
 
         internal void Select(PdfFunction function)
         {
@@ -223,7 +223,7 @@ namespace YCBox.App.Apps
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
                 Multiselect = true,
-                Title = Current == null ? "选择要转换的文件" : "选择文件：" + Current.Title,
+                Title = Current == null ? "选择文件" : "选择文件：" + Current.Title,
                 Filter = Current?.DialogFilter ?? HomeFilter(),
             };
             if (dialog.ShowDialog() == true)
@@ -249,7 +249,7 @@ namespace YCBox.App.Apps
                 var target = Guess(files);
                 if (target == null)
                 {
-                    Notice = "这些文件不能用 PDF 工具处理。支持 PDF、Word、Excel、PPT 和常见图片。";
+                    Notice = "不支持这些文件。";
                     return;
                 }
                 Current = target;
@@ -336,9 +336,9 @@ namespace YCBox.App.Apps
             f.ResultText = null;
             var notes = new List<string>();
             if (skipped > 0)
-                notes.Add("跳过了 " + skipped + " 个不是" + f.AcceptText.Replace("支持 ", "").Replace(" 格式", "").Replace(" 等", "") + "的文件");
+                notes.Add("已跳过 " + skipped + " 个不是" + f.AcceptText.Replace("支持 ", "").Replace(" 格式", "").Replace(" 等", "") + "的文件");
             if (duplicate > 0)
-                notes.Add(duplicate + " 个文件已经在列表里了");
+                notes.Add(duplicate + " 个文件已在列表中");
             Notice = notes.Count == 0 ? null : string.Join("；", notes) + "。";
             CountPagesAsync(added);
             CommandManager.InvalidateRequerySuggested();
@@ -453,7 +453,7 @@ namespace YCBox.App.Apps
         public bool ShowOutputName => Kind == PdfFunctionKind.Merge || (Kind == PdfFunctionKind.ImagesToPdf && ImagesModeIndex == 0);
         public bool HasOptions => ShowImageOptions || ShowScanOptions || ShowImagesToPdfOptions || ShowSplitOptions || ShowOutputName;
 
-        public string OutputNameHint => Kind == PdfFunctionKind.Merge ? "不填就叫“合并_第一个文件名”" : "不填就用第一张图片的名字";
+        public string OutputNameHint => Kind == PdfFunctionKind.Merge ? "默认：合并_第一个文件名" : "默认：第一张图片的名字";
 
         private void RaiseOptions()
         {
@@ -481,13 +481,13 @@ namespace YCBox.App.Apps
             }
         }
 
-        public string OutputText => SaveToSource || string.IsNullOrEmpty(_customFolder) ? "和原文件放在同一个文件夹" : _customFolder;
+        public string OutputText => SaveToSource || string.IsNullOrEmpty(_customFolder) ? "原文件夹" : _customFolder;
 
         private void ChooseFolder()
         {
             using (var dialog = new System.Windows.Forms.FolderBrowserDialog
                    {
-                       Description = "转换好的文件保存到哪个文件夹",
+                       Description = "选择保存位置",
                        ShowNewFolderButton = true,
                        SelectedPath = _customFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
                    })
@@ -548,7 +548,7 @@ namespace YCBox.App.Apps
                 return;
             if (f.Kind == PdfFunctionKind.Merge && f.Files.Count < 2)
             {
-                Notice = "合并至少要两个 PDF。再添加几个文件吧。";
+                Notice = "至少需要两个 PDF。";
                 return;
             }
             if (!ValidateOptions(f, out var optionError))
@@ -618,13 +618,13 @@ namespace YCBox.App.Apps
             f.LastOutput = items.Where(i => i.HasOutputs).Select(i => i.Outputs[0]).LastOrDefault();
             f.ResultOk = failed == 0 && !cancelled && ok > 0;
             if (cancelled)
-                f.ResultText = ok > 0 ? "已停止。停止前完成了 " + ok + " 个文件。" : "已停止。";
+                f.ResultText = ok > 0 ? "已停止，完成 " + ok + " 个文件。" : "已停止。";
             else if (failed == 0)
                 f.ResultText = DoneText(f, ok);
             else if (ok == 0)
-                f.ResultText = "没有成功，原因写在文件后面。";
+                f.ResultText = "失败，原因见文件列表。";
             else
-                f.ResultText = "完成 " + ok + " 个，" + failed + " 个没有成功（原因写在文件后面）。";
+                f.ResultText = "完成 " + ok + " 个，" + failed + " 个失败。";
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -632,10 +632,10 @@ namespace YCBox.App.Apps
         {
             switch (f.Kind)
             {
-                case PdfFunctionKind.Merge: return "合并好了：" + count + " 个文件合成了一个 PDF。";
-                case PdfFunctionKind.Split: return "拆分好了，每个文件拆出来的放在各自的新文件夹里。";
-                case PdfFunctionKind.ToImages: return "转换好了，每个 PDF 的图片放在各自的新文件夹里。";
-                default: return "全部完成：" + count + " 个文件。";
+                case PdfFunctionKind.Merge: return "已合并 " + count + " 个文件。";
+                case PdfFunctionKind.Split: return "拆分完成。";
+                case PdfFunctionKind.ToImages: return "转换完成。";
+                default: return "完成：" + count + " 个文件。";
             }
         }
 
@@ -646,18 +646,18 @@ namespace YCBox.App.Apps
             {
                 if (!int.TryParse((EveryText ?? "").Trim(), out var n) || n < 1 || n > 10000)
                 {
-                    error = "“每隔几页”要填一个正整数，例如 2。";
+                    error = "“每份页数”请填正整数。";
                     return false;
                 }
             }
             if (f.Kind == PdfFunctionKind.Split && SplitModeIndex == 1 && string.IsNullOrWhiteSpace(RangesText))
             {
-                error = "请填写要拆出来的页码，例如 1-3, 5, 8-（8- 表示第 8 页到最后）。";
+                error = "请填写页码，例如 1-3, 5, 8-。";
                 return false;
             }
             if (!SaveToSource && !string.IsNullOrEmpty(_customFolder) && !Directory.Exists(_customFolder))
             {
-                error = "保存位置“" + _customFolder + "”不存在了，请重新选择。";
+                error = "保存位置“" + _customFolder + "”不存在，请重新选择。";
                 return false;
             }
             return true;
@@ -716,7 +716,7 @@ namespace YCBox.App.Apps
                             if (chars == 0)
                             {
                                 File.Delete(output);
-                                throw new PdfToolException("没有取到文字：这多半是扫描件或拍照件，文字其实是图片。");
+                                throw new PdfToolException("没有文字，可能是扫描件。");
                             }
                             return new List<string> { output };
                         }

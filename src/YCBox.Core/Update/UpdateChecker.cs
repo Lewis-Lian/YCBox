@@ -153,7 +153,7 @@ namespace YCBox.Core.Update
                     if (response.StatusCode == HttpStatusCode.NotFound)
                         throw new InvalidDataException("还没有发布过正式版。");
                     if ((int)response.StatusCode == 403 || (int)response.StatusCode == 429)
-                        throw new InvalidDataException("GitHub 暂时拒绝了请求（访问太频繁），请过一会儿再试。");
+                        throw new InvalidDataException("GitHub 访问过于频繁，请稍后重试。");
                     response.EnsureSuccessStatusCode();
                     var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                     return ParseRelease(json) ?? throw new InvalidDataException("GitHub 返回的版本信息看不懂。");

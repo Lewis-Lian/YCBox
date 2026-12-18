@@ -229,32 +229,32 @@ namespace YCBox.Core
             ["Signs you out of most websites and clears data that extensions keep. Close the browser first."] = "会退出大部分网站的登录，并清除扩展保存的数据。请先关闭浏览器。",
             ["Removes the local file history used to restore earlier versions of edited files."] = "会删除本地文件历史，之后无法恢复已编辑文件的旧版本。",
             ["Every dependency is downloaded again on the next build. That can take a while and needs a connection."] = "下次编译时会重新下载所有依赖，需要联网，可能较慢。",
-            ["You need to run this in Windows Safe Mode. Or stop services \"Connected Devices Platform Service\" and \"Connected Devices Platform User Service_xxxxx\" prior to cleaning and restart after cleaning."] = "需要在安全模式下清理，或先停止“连接设备平台服务”和“连接设备平台用户服务”，清理后再重启。",
+            ["You need to run this in Windows Safe Mode. Or stop services \"Connected Devices Platform Service\" and \"Connected Devices Platform User Service_xxxxx\" prior to cleaning and restart after cleaning."] = "需先停止“连接设备平台服务”，或在安全模式下清理。",
             ["This will cause you to redownload the Paramount Dynamic RSS file."] = "清理后需要重新下载 Paramount 的 RSS 文件。",
             ["This will also delete all app-specific settings."] = "会同时删除这个应用的所有设置。",
-            ["This entry should only be enabled after you have launched each of your installed Steam games at least once. Deleting these files before then may cause Steam to think the game's installation is broken. After the first launch, these files become useless."] = "请先把已安装的 Steam 游戏都启动过一次再清理，否则 Steam 可能认为游戏损坏。首次启动后这些文件就没用了。",
+            ["This entry should only be enabled after you have launched each of your installed Steam games at least once. Deleting these files before then may cause Steam to think the game's installation is broken. After the first launch, these files become useless."] = "请先启动一次已安装的 Steam 游戏，否则游戏可能被判定为损坏。",
             ["Sites lose the storage limits Edge granted them. Offline data of web apps may have to be downloaded again."] = "网站的存储配额会被重置，网页应用的离线数据可能需要重新下载。",
             ["Resets the Start Menu program cache. The Start Menu may take a moment to rebuild on next login."] = "会重置开始菜单缓存，下次登录时开始菜单需要一点时间重建。",
-            ["Resets all Explorer folder view preferences (icon/details/column layouts), window sizes, positions, and File Open/Save dialog history. All custom folder layouts will be lost permanently."] = "会重置所有文件夹的视图（图标、详细信息、列布局）、窗口大小位置和打开/保存对话框记录，自定义布局会永久丢失。",
+            ["Resets all Explorer folder view preferences (icon/details/column layouts), window sizes, positions, and File Open/Save dialog history. All custom folder layouts will be lost permanently."] = "会重置所有文件夹的视图和窗口布局。",
             ["Removes the login state Firefox keeps per site. You may have to sign in again on some sites."] = "会清除 Firefox 保存的网站登录状态，部分网站需要重新登录。",
             ["Removes pre-edit snapshots used by the /restore command."] = "会删除 /restore 命令使用的编辑前快照。",
-            ["Removes every permission you gave sites (camera, microphone, notifications, location) and per-site zoom. Firefox asks again."] = "会清除给网站的所有权限（摄像头、麦克风、通知、位置）和网页缩放设置，之后 Firefox 会重新询问。",
+            ["Removes every permission you gave sites (camera, microphone, notifications, location) and per-site zoom. Firefox asks again."] = "会清除网站权限和缩放设置。",
             ["Removes conversation history. Resume, continue and rewind will no longer work for past sessions."] = "会删除对话历史，之前的会话将无法继续或回退。",
             ["Removes Claude Code backup files."] = "会删除 Claude Code 的备份文件。",
             ["Removes captured shell environments used by Claude Code."] = "会删除 Claude Code 保存的终端环境快照。",
             ["Playwright tests won't run until you download the browsers again with npx playwright install."] = "清理后需要运行 npx playwright install 重新下载浏览器，Playwright 测试才能运行。",
             ["Packages are built from source again on the next install. That can take a long time."] = "下次安装时需要从源码重新编译这些包，可能很慢。",
-            ["Make sure to launch all of your installed UPlay games at least once before running this, or they may not launch properly."] = "请先把已安装的 Uplay 游戏都启动过一次再清理，否则游戏可能无法启动。",
-            ["Heads up: this also clears your pinned/favorite files in Word, Excel and PowerPoint. Office stores pinned items in the same \"recent files\" list, so they get wiped along with the recent-documents history. Leave this unchecked if you rely on Office favorites."] = "会同时清除 Word、Excel、PowerPoint 中固定的文件。如果你依赖 Office 的固定列表，请不要勾选。",
+            ["Make sure to launch all of your installed UPlay games at least once before running this, or they may not launch properly."] = "请先启动一次已安装的 Uplay 游戏。",
+            ["Heads up: this also clears your pinned/favorite files in Word, Excel and PowerPoint. Office stores pinned items in the same \"recent files\" list, so they get wiped along with the recent-documents history. Leave this unchecked if you rely on Office favorites."] = "会同时清除 Office 中固定的文件。",
             ["Every package is downloaded again on the next restore. That can take a while and needs a connection."] = "下次还原时会重新下载所有包，需要联网，可能较慢。",
             ["Every package is downloaded again on the next install. That can take a while and needs a connection."] = "下次安装时会重新下载所有包，需要联网，可能较慢。",
-            ["Every package is downloaded again on the next flutter pub get, and tools you installed with dart pub global activate have to be activated again."] = "下次 flutter pub get 时会重新下载所有包，用 dart pub global activate 安装的工具需要重新激活。",
-            ["Edge has to set up sync again. Synced data stays in your account, but the first sync can take a while."] = "Edge 需要重新设置同步。账号里的数据不会丢，但首次同步可能较慢。",
-            ["Deletes Explorer\\FileExts which stores your custom file type associations (e.g. which app opens .jpg or .png). After cleaning, Windows will no longer remember your chosen default apps for file types until you reassign them manually."] = "会删除文件类型关联（例如用哪个程序打开 .jpg、.png），清理后需要重新设置默认程序。",
+            ["Every package is downloaded again on the next flutter pub get, and tools you installed with dart pub global activate have to be activated again."] = "下次会重新下载所有包。",
+            ["Edge has to set up sync again. Synced data stays in your account, but the first sync can take a while."] = "Edge 需要重新设置同步。",
+            ["Deletes Explorer\\FileExts which stores your custom file type associations (e.g. which app opens .jpg or .png). After cleaning, Windows will no longer remember your chosen default apps for file types until you reassign them manually."] = "会删除文件关联，需重新设置默认程序。",
             ["Deletes all Recall screenshots and semantic index data. Recall will start fresh after cleaning."] = "会删除 Recall 的所有截图和索引，清理后 Recall 从头开始记录。",
             ["Cypress is downloaded again on the next npm install, or run npx cypress install."] = "下次 npm install 时会重新下载 Cypress（或运行 npx cypress install）。",
             ["Close the IDE first. It indexes your projects again on the next start, which can take a while."] = "请先关闭 IDE。下次启动时会重新索引项目，可能较慢。",
-            ["Clears the recent documents list for all user accounts on this machine, not just the current user."] = "会清除这台电脑上所有用户（不只是当前用户）的最近文档列表。",
+            ["Clears the recent documents list for all user accounts on this machine, not just the current user."] = "会清除所有用户的最近文档列表。",
             ["Clears Jump Lists (recently used files shown per app on the taskbar). Pinned items are safe, but all recent file history will be removed."] = "会清除任务栏跳转列表中的最近文件，已固定的项目不受影响。",
         };
 
@@ -262,7 +262,7 @@ namespace YCBox.Core
         /// YCBox 自己加的风险提示（按 Winapp2 规则名）。有提示的项目默认不勾选。
         /// 回收站：里面可能有用户想找回的文件，必须让用户自己决定。
         /// </summary>
-        internal const string RecycleBinWarning = "回收站里的文件清理后无法找回，请确认里面没有要恢复的文件。";
+        internal const string RecycleBinWarning = "清理后无法找回。";
 
         private static readonly Dictionary<string, string> WarningOverrides = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

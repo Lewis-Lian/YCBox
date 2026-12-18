@@ -84,7 +84,7 @@ namespace YCBox.Core.Optimize
         private static void StartExplorer()
         {
             if (!SessionUser.IsSessionUser())
-                throw new InvalidOperationException("YCBox 不是用登录 Windows 的账号运行的，不能替这个账号启动资源管理器。");
+                throw new InvalidOperationException("YCBox 未以当前登录账户运行，无法重启资源管理器。");
             var exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
             if (!IsElevatedWithSplitToken())
             {
