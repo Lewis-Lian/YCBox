@@ -40,6 +40,9 @@ namespace YCBox.App.Apps
             new MyAppItem("pdf", "PDF 工具", "PDF 和 Word、图片互相转换，合并、拆分 PDF。",
                 "PDF 转 Word · PDF 转图片 · 提取文字 · 转扫描型 · Word/Excel/PPT 转 PDF · 图片转 PDF · 合并 · 拆分",
                 Icons.PdfApp, () => new PdfToolWindow()),
+            new MyAppItem("idphoto", "证件照", "纯色背景前拍的照片换成白底、蓝底、红底，裁成标准尺寸。",
+                "一寸 · 二寸 · 小一寸 · 身份证 / 社保卡 · 驾驶证等 · 6 寸相纸排版冲印",
+                Icons.IdPhoto, () => new IdPhotoWindow()),
         };
 
         internal void OnShown()

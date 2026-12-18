@@ -53,7 +53,7 @@ namespace YCBox.App.Apps
                     "每页变成图片，文字不能再被选中、复制或修改。适合发给别人只看不改。", Icons.Scan, Pdf, "支持 .pdf 格式", "开始转换"),
 
                 new PdfFunction(this, PdfFunctionKind.WordToPdf, "Word 转 PDF", "Word 转 PDF",
-                    "和 Word 里“另存为 PDF”效果一样，排版不会变。", Icons.Document,
+                    "doc、docx、rtf、wps 文档都可以，排版和原文件一样。", Icons.Document,
                     OfficeConverter.Extensions(OfficeKind.Word).ToArray(), "支持 .doc .docx .rtf .wps 等格式", "开始转换", separatorAbove: true),
                 new PdfFunction(this, PdfFunctionKind.ExcelToPdf, "Excel 转 PDF", "Excel 转 PDF",
                     "按表格里设好的打印区域和纸张导出。", Icons.Sheet,
@@ -137,7 +137,7 @@ namespace YCBox.App.Apps
         {
             var engine = info.EngineName(kind);
             f.IsAvailable = engine != null;
-            f.EngineText = engine == null ? null : "使用本机的 " + engine + " 转换，和在软件里“另存为 PDF”效果一样。转换时会在后台打开它，不会出现窗口。";
+            f.EngineText = engine == null ? null : "使用本机的 " + engine + " 转换（和在软件里“另存为 PDF”一样）。转换时它在后台打开，不会出现窗口。";
             f.UnavailableText = "要借用本机的 " + needs + " 来转换，这台电脑上没有找到。装好 Microsoft Office 或 WPS Office 后再打开这个窗口。";
         }
 

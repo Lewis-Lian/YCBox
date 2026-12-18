@@ -41,6 +41,9 @@ namespace YCBox.App.Apps
         /// <summary>PDF 工具（我的应用里的卡片）：纸 + PDF 折角 + 箭头。</summary>
         public const string PdfApp = Page + "M 7.5,12.5 H 13 M 11,10.5 L 13,12.5 L 11,14.5";
 
+        /// <summary>证件照：相框里一个人。</summary>
+        public const string IdPhoto = "M 4,3 H 16 A 1,1 0 0 1 17,4 V 16 A 1,1 0 0 1 16,17 H 4 A 1,1 0 0 1 3,16 V 4 A 1,1 0 0 1 4,3 Z M 12.5,8.5 A 2.5,2.5 0 1 1 12.499,8.49 M 5.5,17 C 6,13.6 8,12.6 10,12.6 C 12,12.6 14,13.6 14.5,17";
+
         /// <summary>添加文件：纸 + 加号。</summary>
         public const string AddFile = Page + "M 10.25,9 V 15 M 7.25,12 H 13.25";
     }

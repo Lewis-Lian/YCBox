@@ -1,0 +1,248 @@
+<Window x:Class="YCBox.App.Apps.IdPhotoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:YCBox.App.Infrastructure"
+        xmlns:controls="clr-namespace:YCBox.App.Controls"
+        x:Name="Root"
+        Title="证件照" Icon="/YCBox;component/Assets/ycbox.ico" Width="1040" Height="720" MinWidth="880" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource MicaBrush}" Foreground="{StaticResource InkBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="AppStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid AllowDrop="True" DragOver="Content_DragOver" Drop="Content_Drop" Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <controls:WindowTitleBar />
+
+        <Border Grid.Row="1" Background="{StaticResource LayerBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0">
+            <DockPanel>
+                <!-- 底部操作栏 -->
+                <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0" Padding="32,12"
+                        Visibility="{Binding HasPhoto, Converter={StaticResource BoolToVisibility}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}">
+                                <Grid Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <Ellipse>
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{StaticResource WarnBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ResultOk}" Value="True">
+                                                        <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <Path Stroke="White" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="16" Height="16">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Data" Value="M 8,4.5 V 8.8 M 8,11.3 V 11.4" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ResultOk}" Value="True">
+                                                        <Setter Property="Data" Value="M 4.8,8.2 L 7,10.4 L 11.2,6" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                </Grid>
+                                <TextBlock Text="{Binding ResultText}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" FontSize="13" />
+                                <Button Content="打开所在文件夹" Command="{Binding OpenSavedCommand}" Style="{StaticResource LinkButton}" Margin="8,0,0,0" Padding="6,2" FontSize="13" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding SheetText}" FontSize="13" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Visibility="{Binding HasResult, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="保存 6 寸排版" Command="{Binding SaveSheetCommand}" Style="{StaticResource SecondaryButton}" Height="36" Margin="0,0,8,0" />
+                            <Button Content="保存证件照" Command="{Binding SavePhotoCommand}" Style="{StaticResource PrimaryButtonLarge}" MinWidth="120" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ===== 还没选照片 ===== -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding NoPhoto, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Margin="32,24,32,24" MaxWidth="760">
+                        <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="证件照" />
+                        <TextBlock Margin="0,6,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="22"
+                                   Text="用一张在纯色背景前拍的照片，换成白底、蓝底或红底，裁成一寸、二寸等标准尺寸，还能排成 6 寸相纸去冲印。照片只在这台电脑上处理。" />
+                        <Border Style="{StaticResource InfoBar}" Margin="0,16,0,0" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="知道了" Command="{Binding DismissNoticeCommand}" Style="{StaticResource LinkButton}" FontSize="13" Padding="6,1" Margin="12,0,0,0" />
+                                <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <Button Style="{StaticResource DropZone}" Command="{Binding ChoosePhotoCommand}" Margin="0,16,0,0" Height="220" AutomationProperties.Name="选择照片">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Path Data="M 4,6 H 7 L 8.5,4 H 15.5 L 17,6 H 20 A 1,1 0 0 1 21,7 V 18 A 1,1 0 0 1 20,19 H 4 A 1,1 0 0 1 3,18 V 7 A 1,1 0 0 1 4,6 Z M 15.5,12.5 A 3.5,3.5 0 1 1 15.499,12.49"
+                                      Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Width="24" Height="24" HorizontalAlignment="Center" />
+                                <TextBlock Margin="0,12,0,0" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="点击选择照片，或把照片拖到这里" />
+                                <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Text="支持 JPG、PNG、BMP；手机拍的照片会自动转正" />
+                                <Border Margin="0,16,0,0" HorizontalAlignment="Center" Background="{StaticResource AccentBrush}" CornerRadius="6" Height="32" Padding="20,0">
+                                    <TextBlock Text="选择照片" Foreground="White" VerticalAlignment="Center" />
+                                </Border>
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock Margin="2,28,0,10" FontSize="16" FontWeight="SemiBold" Text="怎么拍效果好" />
+                        <Border Style="{StaticResource Card}" Padding="20,14">
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" LineHeight="24">
+                                    <Run Text="1. 站在白墙或纯色布前，背景上不要有别的东西。" /><LineBreak />
+                                    <Run Text="2. 衣服颜色不要和背景一样（白墙前别穿白衣服），不然衣服也会被换掉颜色。" /><LineBreak />
+                                    <Run Text="3. 正对镜头，光线均匀，脸上和背景上都不要有明显的影子。" /><LineBreak />
+                                    <Run Text="4. 头顶上面留一点空，拍到肩膀以下。" />
+                                </TextBlock>
+                                <TextBlock Margin="0,8,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
+                                           Text="身份证、护照、港澳通行证一般要在办证的地方现场拍；这里做的照片适合简历、报名、各类资格证等。具体要求以报名网站或办证单位为准。" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== 编辑 ===== -->
+                <Grid Visibility="{Binding HasPhoto, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="340" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 预览 -->
+                    <Grid Margin="32,20,16,16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+                            <Border BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" SnapsToDevicePixels="True">
+                                <Canvas x:Name="Frame" Width="{Binding FrameWidth}" Height="{Binding FrameHeightValue}" ClipToBounds="True"
+                                        Background="{Binding BackgroundBrush}" Cursor="SizeAll"
+                                        MouseLeftButtonDown="Frame_MouseLeftButtonDown" MouseMove="Frame_MouseMove" MouseLeftButtonUp="Frame_MouseLeftButtonUp"
+                                        MouseWheel="Frame_MouseWheel" ToolTip="拖动照片调整位置，滚动鼠标滚轮放大缩小">
+                                    <Image Source="{Binding Preview}" Width="{Binding ImageWidth}" Height="{Binding ImageHeight}" Stretch="Fill"
+                                           Canvas.Left="{Binding ImageLeft}" Canvas.Top="{Binding ImageTop}" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <Ellipse Canvas.Left="{Binding GuideLeft}" Canvas.Top="{Binding GuideTop}" Width="{Binding GuideWidth}" Height="{Binding GuideHeight}"
+                                             Stroke="White" StrokeThickness="1.5" StrokeDashArray="4 3" Opacity="0.9" IsHitTestVisible="False"
+                                             Visibility="{Binding ShowGuide, Converter={StaticResource BoolToVisibility}}">
+                                        <Ellipse.Effect>
+                                            <DropShadowEffect BlurRadius="2" ShadowDepth="0" Opacity="0.6" />
+                                        </Ellipse.Effect>
+                                    </Ellipse>
+                                </Canvas>
+                            </Border>
+                        </Viewbox>
+                        <StackPanel Grid.Row="1" Margin="0,14,0,0" HorizontalAlignment="Center" Width="360">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="缩小" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <Slider Grid.Column="1" Minimum="0.5" Maximum="3" Value="{Binding Zoom}" SmallChange="0.05" LargeChange="0.2" AutomationProperties.Name="缩放" />
+                                <TextBlock Grid.Column="2" Text="放大" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                <TextBlock Text="拖动照片调整位置，让脸在虚线框里" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
+                                <Button Content="重新摆放" Command="{Binding ResetPositionCommand}" Style="{StaticResource LinkButton}" FontSize="12" Padding="6,1" Margin="6,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 设置 -->
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <StackPanel Margin="0,20,32,20">
+                            <Border Style="{StaticResource WarnBar}" Margin="0,0,0,12" Visibility="{Binding HasWarning, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" FontSize="13" LineHeight="20" Foreground="{StaticResource WarnBrush}" />
+                            </Border>
+                            <Border Style="{StaticResource InfoBar}" Margin="0,0,0,12" Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" FontSize="13" />
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="18,14,18,16">
+                                <StackPanel>
+                                    <TextBlock Text="尺寸" FontWeight="SemiBold" />
+                                    <ComboBox Margin="0,8,0,0" ItemsSource="{Binding Specs}" SelectedItem="{Binding SelectedSpec}" AutomationProperties.Name="尺寸">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock>
+                                                    <Run Text="{Binding Name, Mode=OneWay}" />
+                                                    <Run Text="{Binding SizeText, Mode=OneWay}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                                </TextBlock>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <TextBlock Margin="0,6,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" Text="{Binding SelectedSpec.Note}" />
+
+                                    <TextBlock Text="背景颜色" FontWeight="SemiBold" Margin="0,18,0,0" />
+                                    <ItemsControl ItemsSource="{Binding Colors}" Margin="0,8,0,0" Focusable="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <RadioButton GroupName="IdColor" Style="{StaticResource Swatch}" Content="{Binding Name}" Background="{Binding Brush}"
+                                                             IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Name}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Grid Margin="0,18,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="去背景" FontWeight="SemiBold" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <TextBlock Text="原背景" FontSize="12" Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <Border Width="16" Height="16" CornerRadius="3" Background="{Binding DetectedBrush}" BorderBrush="#33000000" BorderThickness="1" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Slider Margin="0,6,0,0" Minimum="1" Maximum="100" Value="{Binding Tolerance, Delay=150}" SmallChange="1" LargeChange="5"
+                                            AutomationProperties.Name="去背景" />
+                                    <TextBlock Margin="0,4,0,0" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
+                                               Text="边上还留着原来的背景色就往右调；衣服、头发也被换了颜色就往左调。" />
+
+                                    <CheckBox Margin="0,16,0,0" IsChecked="{Binding ShowGuide}" Content="显示头部参考线（不会保存到照片里）" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Padding="18,12" Margin="0,12,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding SourceName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource InkSoftBrush}" FontSize="13" />
+                                    <Button Grid.Column="1" Content="换一张照片" Command="{Binding ChoosePhotoCommand}" Style="{StaticResource LinkButton}" FontSize="13" Padding="6,2" Margin="8,0,-6,0" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -439,6 +439,7 @@ namespace YCBox.App.Capture
             await Shot("apps", 1100, 720, () => vm.IsAppsTab = true);
             await Shot("apps-min", 860, 540, () => { });
             await CapturePdfTool(outDir);
+            await CaptureIdPhoto(outDir);
             await Shot("printer", 1100, 720, () => { vm.Printer.ShowPreview(); vm.IsPrinterTab = true; });
             await Shot("printer-min", 860, 540, () => { });
             await Shot("printer-end", 1100, 720, () => window.PrinterScroll.ScrollToEnd());
@@ -542,6 +543,71 @@ namespace YCBox.App.Capture
             }, result: "完成 1 个，1 个没有成功（原因写在文件后面）。", resultOk: false));
             await Shot("pdf-word-failed-min", 860, 560, () => { });
             window.Close();
+        }
+
+        // ---- 我的应用 → 证件照（画出来的示例人像）----
+
+        private static async Task CaptureIdPhoto(string outDir)
+        {
+            var vm = new IdPhotoViewModel();
+            var window = new IdPhotoWindow(vm)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = 0,
+                Top = 0,
+                ShowActivated = false,
+            };
+            window.Show();
+
+            async Task Shot(string name, double w, double h, Action arrange)
+            {
+                window.Width = w;
+                window.Height = h;
+                arrange();
+                await Task.Delay(500);
+                ((FrameworkElement)window.Content).InvalidateMeasure();
+                window.UpdateLayout();
+                await Task.Delay(100);
+                Save(window, Path.Combine(outDir, name + ".png"));
+            }
+
+            using (var sample = SamplePortrait())
+            {
+                await Shot("idphoto-empty", 1040, 720, () => vm.ShowPreview(null));
+                await Shot("idphoto-edit", 1040, 720, () => vm.ShowPreview(sample, colorIndex: 1));
+                await Shot("idphoto-edit-min", 880, 600, () => { });
+                await Shot("idphoto-saved", 1040, 720, () => vm.ShowPreview(sample, colorIndex: 2, specIndex: 1,
+                    result: "已保存 6 寸排版（4 张）。冲印时选“6 寸”“不裁切 / 原尺寸”。"));
+            }
+            window.Close();
+        }
+
+        /// <summary>示例人像：浅灰墙前，深色头发、肤色的脸、深蓝衣服（不是真人照片）。</summary>
+        private static System.Drawing.Bitmap SamplePortrait()
+        {
+            var bmp = new System.Drawing.Bitmap(600, 800);
+            using (var g = System.Drawing.Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.Clear(System.Drawing.Color.FromArgb(236, 238, 240));
+                using (var shirt = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(38, 52, 84)))
+                    g.FillPolygon(shirt, new[] { new System.Drawing.Point(90, 800), new System.Drawing.Point(140, 600), new System.Drawing.Point(300, 560),
+                        new System.Drawing.Point(460, 600), new System.Drawing.Point(510, 800) });
+                using (var skin = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(232, 192, 165)))
+                {
+                    g.FillRectangle(skin, 262, 470, 76, 110);
+                    g.FillEllipse(skin, 205, 230, 190, 250);
+                }
+                using (var hair = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(40, 32, 30)))
+                {
+                    g.FillPie(hair, 195, 200, 210, 200, 180, 180);
+                    g.FillRectangle(hair, 195, 298, 22, 60);
+                    g.FillRectangle(hair, 383, 298, 22, 60);
+                }
+                using (var collar = new System.Drawing.SolidBrush(System.Drawing.Color.White))
+                    g.FillPolygon(collar, new[] { new System.Drawing.Point(255, 565), new System.Drawing.Point(300, 640), new System.Drawing.Point(345, 565) });
+            }
+            return bmp;
         }
 
         // ---- 流氓软件示例数据 ----
