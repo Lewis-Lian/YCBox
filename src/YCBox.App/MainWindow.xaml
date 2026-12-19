@@ -1429,7 +1429,13 @@
                                                                       IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={x:Static local:InverseBooleanConverter.Instance}}"
                                                                       AutomationProperties.Name="{Binding Title}" />
                                                             <StackPanel Grid.Column="1">
-                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                                <WrapPanel>
+                                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                                                    <Border CornerRadius="9" Padding="7,0,7,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="{StaticResource WarnBackBrush}"
+                                                                            Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibility}}">
+                                                                        <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="{StaticResource WarnBrush}" />
+                                                                    </Border>
+                                                                </WrapPanel>
                                                                 <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,5,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18" />
                                                             </StackPanel>
                                                             <StackPanel Grid.Column="2" Margin="24,0,0,0" VerticalAlignment="Top">

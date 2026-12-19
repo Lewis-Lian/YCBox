@@ -22,6 +22,9 @@ namespace YCBox.Core.DeepClean
 
         /// <summary>系统组件（WinSxS）：交给 DISM 清理被新补丁替换掉的旧组件。</summary>
         ComponentStore,
+
+        /// <summary>软件数据（见 <see cref="AppDataRules"/>）：删 Folders 里每个文件夹中的文件。</summary>
+        AppData,
     }
 
     /// <summary>深度清理里的一项：一个文件夹，属于哪个账户（系统项为 null），扫出来多大。</summary>
@@ -45,7 +48,7 @@ namespace YCBox.Core.DeepClean
         /// <summary>OldFiles、UpdateCache：清理这个文件夹；OldVersions：规则所在位置（只用于日志）。</summary>
         public string Root { get; }
 
-        /// <summary>OldVersions：要整个删掉的版本文件夹。</summary>
+        /// <summary>OldVersions：要整个删掉的版本文件夹；AppData：要清空的文件夹。</summary>
         public List<string> Folders { get; } = new List<string>();
         public DeepCleanKind Kind { get; }
 
@@ -66,6 +69,12 @@ namespace YCBox.Core.DeepClean
 
         /// <summary>扫出了要清的东西。</summary>
         public bool HasContent => Bytes > 0 || SizeNote != null;
+
+        /// <summary>AppData：生成这一项的规则。</summary>
+        public AppDataRule Rule { get; internal set; }
+
+        /// <summary>扫描时发现软件正在运行（如“微信”），清理时会跳过这一项。</summary>
+        public string RunningApp { get; internal set; }
     }
 
     /// <summary>一次清理的结果。</summary>
@@ -112,7 +121,14 @@ namespace YCBox.Core.DeepClean
         public static List<DeepCleanTarget> AllTargets(IList<UserProfile> profiles)
         {
             var list = Targets(profiles);
-            list.AddRange(OldVersions.Targets(profiles, OldVersions.InstalledVersions(), OldVersions.RunningPaths()));
+            var installed = OldVersions.InstalledVersions();
+            var running = OldVersions.RunningPaths();
+            var apps = AppDataRules.Targets(profiles, installed, running);
+            // 整个文件夹已经算在软件数据里（如微信 3.x 的插件）时，旧版本规则不再重复列出
+            var covered = apps.SelectMany(t => t.Folders).Select(f => f.TrimEnd('\\') + "\\").ToList();
+            list.AddRange(OldVersions.Targets(profiles, installed, running)
+                .Where(t => !t.Folders.Any(f => covered.Any(c => f.StartsWith(c, StringComparison.OrdinalIgnoreCase)))));
+            list.AddRange(apps);
             return list;
         }
 
@@ -140,9 +156,13 @@ namespace YCBox.Core.DeepClean
                 progress?.Report(t.Owner != null ? "正在统计 " + t.Owner.Name + " 的" + t.Title + "…" : "正在统计" + t.Title + "…");
                 long bytes = 0;
                 var files = 0;
-                var files_ = t.Kind == DeepCleanKind.OldVersions
-                    ? t.Folders.Where(d => OldVersions.IsDeletable(d, t.Owner?.Path)).SelectMany(d => AllFiles(d, token))
-                    : EligibleFiles(t.Root, now - t.MinAge, token);
+                IEnumerable<FileInfo> files_;
+                if (t.Kind == DeepCleanKind.OldVersions)
+                    files_ = t.Folders.Where(d => OldVersions.IsDeletable(d, t.Owner?.Path)).SelectMany(d => AllFiles(d, token));
+                else if (t.Kind == DeepCleanKind.AppData)
+                    files_ = t.Folders.Where(d => AppDataRules.IsRuleFolder(d, t.Rule, t.Owner?.Path)).SelectMany(d => Walk(d, now - t.MinAge, t.Rule.FilePattern, token));
+                else
+                    files_ = EligibleFiles(t.Root, now - t.MinAge, token);
                 foreach (var f in files_)
                 {
                     try
@@ -178,6 +198,8 @@ namespace YCBox.Core.DeepClean
                         CleanUpdateCache(t, now, result, token);
                     else if (t.Kind == DeepCleanKind.OldVersions)
                         CleanOldVersions(t, result, token);
+                    else if (t.Kind == DeepCleanKind.AppData)
+                        AppDataRules.Clean(t, now, result, token);
                     else if (t.Kind == DeepCleanKind.ComponentStore)
                         result.FreedBytes += ComponentStore.Cleanup(token,
                             progress == null ? null : new Progress<int>(p => progress.Report("正在清理系统组件 " + p + "%（不要关机）…")));
@@ -361,9 +383,17 @@ namespace YCBox.Core.DeepClean
         /// <summary>删 root 里修改时间早于 cutoff 的文件，再删空文件夹（root 本身保留）。</summary>
         internal static void CleanFolder(string root, DateTime cutoff, DeepCleanResult result, CancellationToken token)
         {
-            if (!IsSafeRoot(root))
-                return;
-            foreach (var f in EligibleFiles(root, cutoff, token))
+            if (IsSafeRoot(root))
+                DeleteFiles(root, cutoff, null, result, token);
+        }
+
+        /// <summary>
+        /// 删 root 里修改时间早于 cutoff、名字符合 pattern 的文件，再删空文件夹（root 本身保留）。
+        /// 调用前必须已经确认 root 是允许清理的位置。
+        /// </summary>
+        internal static void DeleteFiles(string root, DateTime cutoff, string pattern, DeepCleanResult result, CancellationToken token)
+        {
+            foreach (var f in Walk(root, cutoff, pattern, token))
             {
                 token.ThrowIfCancellationRequested();
                 try
@@ -384,9 +414,13 @@ namespace YCBox.Core.DeepClean
         }
 
         /// <summary>root 下修改时间早于 cutoff 的文件；不进入联接、符号链接。</summary>
-        internal static IEnumerable<FileInfo> EligibleFiles(string root, DateTime cutoff, CancellationToken token)
+        internal static IEnumerable<FileInfo> EligibleFiles(string root, DateTime cutoff, CancellationToken token) =>
+            IsSafeRoot(root) ? Walk(root, cutoff, null, token) : Enumerable.Empty<FileInfo>();
+
+        /// <summary>root 下修改时间早于 cutoff、名字符合 pattern（null 为全部）的文件；不检查 root 是否允许清理。</summary>
+        internal static IEnumerable<FileInfo> Walk(string root, DateTime cutoff, string pattern, CancellationToken token)
         {
-            if (!IsSafeRoot(root))
+            if (!Directory.Exists(root) || OldVersions.IsReparse(root))
                 yield break;
             var stack = new Stack<DirectoryInfo>();
             stack.Push(new DirectoryInfo(root));
@@ -398,7 +432,7 @@ namespace YCBox.Core.DeepClean
                 DirectoryInfo[] subs;
                 try
                 {
-                    files = dir.GetFiles();
+                    files = pattern == null ? dir.GetFiles() : dir.GetFiles(pattern);
                     subs = dir.GetDirectories();
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)

@@ -28,6 +28,11 @@ namespace YCBox.App.ViewModels
 
         public string Title => Target.Title;
         public string Description => Target.Description;
+
+        /// <summary>标题旁的小标签：正在运行 / 需确认。</summary>
+        public string Tag => Target.RunningApp != null ? "正在运行" : Target.Rule != null && !Target.Rule.CheckedByDefault ? "需确认" : null;
+
+        public bool HasTag => Tag != null;
         public string SizeText => Target.SizeNote ?? ScanResult.FormatBytes(Target.Bytes);
         public string FilesText => Target.SizeNote != null ? "清完才知道多大" : Target.Files.ToString("N0") + " 个文件";
 
@@ -132,7 +137,7 @@ namespace YCBox.App.ViewModels
                 if (_busy)
                     return Status;
                 if (!_scanned)
-                    return "扫描所有账户的临时文件、更新缓存和软件旧版本。";
+                    return "扫描所有账户的临时文件、软件缓存和旧版本。";
                 if (Groups.Count == 0)
                     return "没有需要清理的内容。";
                 return SelectedCount == 0 ? "勾选要清理的项目。" : "已选 " + SelectedCount + " 项，共 " + ScanResult.FormatBytes(SelectedBytes) + "。";
@@ -347,6 +352,10 @@ namespace YCBox.App.ViewModels
             targets.Add(Sample("old:wxwork-upgrade:2", "企业微信 · 升级安装包旧版本", "已经装过的 1 个升级包。", old, 1381));
             targets.Add(Sample("old:wxwork-wmpf:2", "企业微信 · 小程序运行库旧版本", "保留正在用的 2.0.10436.6，删除 7 个旧版本。", old, 1030));
             targets.Add(Sample("old:wps:2", "WPS · 程序旧版本", "保留正在用的 11.1.0.14309，删除 1 个旧版本。", old, 1061));
+            targets.Add(AppSample("qq-logs", old, 366));
+            targets.Add(AppSample("qqbrowser-cache", old, 408));
+            targets.Add(AppSample("qqbrowser-idb", old, 642));
+            targets.Add(AppSample("wemeet-res", me, 623));
             targets.Add(Sample("old:wxwork-upgrade:1", "企业微信 · 升级安装包旧版本", "已经装过的 1 个升级包。", me, 1562));
             var sizes = new Dictionary<string, long>
             {
@@ -362,6 +371,18 @@ namespace YCBox.App.ViewModels
             }
             _component = DeepCleaner.ComponentTarget(new ComponentStoreInfo { ReclaimablePackages = 2 });
             Show(targets, now);
+        }
+
+        private static DeepCleanTarget AppSample(string rule, UserProfile owner, long mb)
+        {
+            var r = AppDataRules.Rules.First(x => x.Id == rule);
+            return new DeepCleanTarget("app:" + rule + ":" + owner.Sid, r.App + " · " + r.What, r.Description, owner.Path, DeepCleanKind.AppData, r.MinAge, owner)
+            {
+                Rule = r,
+                CheckedByDefault = r.CheckedByDefault,
+                Bytes = mb << 20,
+                Files = (int)(mb * 5),
+            };
         }
 
         private static DeepCleanTarget Sample(string id, string title, string description, UserProfile owner, long mb) =>

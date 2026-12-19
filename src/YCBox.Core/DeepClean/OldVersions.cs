@@ -237,7 +237,7 @@ namespace YCBox.Core.DeepClean
         public static Dictionary<string, string> InstalledVersions()
         {
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var wanted = Rules.Where(r => r.InstalledName != null).Select(r => r.InstalledName).Distinct().ToList();
+            var wanted = Rules.Where(r => r.InstalledName != null).Select(r => r.InstalledName).Concat(AppDataRules.InstalledNames).Distinct().ToList();
             if (wanted.Count == 0)
                 return result;
             try

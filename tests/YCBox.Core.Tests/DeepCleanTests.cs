@@ -317,5 +317,110 @@ The operation completed successfully.
             Assert.EndsWith(@"\dism.exe", path, StringComparison.OrdinalIgnoreCase);
             Assert.True(File.Exists(path));
         }
+
+        // ---------- 第四步：软件数据 ----------
+
+        private static AppDataRule RuleOf(string id) => AppDataRules.Rules.Single(r => r.Id == id);
+
+        [Fact]
+        public void AppRuleFoldersMustMatchExactly()
+        {
+            var profile = @"C:\Users\li";
+            var browser = RuleOf("qqbrowser-cache");
+            Assert.True(AppDataRules.IsRuleFolder(profile + @"\AppData\Local\Tencent\QQBrowser\User Data\Default\Cache", browser, profile));
+            Assert.True(AppDataRules.IsRuleFolder(profile + @"\AppData\Local\Tencent\QQBrowser\User Data\Profile 1\Service Worker\CacheStorage", browser, profile));
+            // * 只匹配一级；书签所在的配置文件夹本身不行
+            Assert.False(AppDataRules.IsRuleFolder(profile + @"\AppData\Local\Tencent\QQBrowser\User Data\Default", browser, profile));
+            Assert.False(AppDataRules.IsRuleFolder(profile + @"\AppData\Local\Tencent\QQBrowser\User Data\a\b\Cache", browser, profile));
+            Assert.False(AppDataRules.IsRuleFolder(profile + @"\AppData\Local\Tencent\QQBrowser\User Data\..\Cache", browser, profile));
+            Assert.False(AppDataRules.IsRuleFolder(@"C:\Users\other\AppData\Local\Tencent\QQBrowser\User Data\Default\Cache", browser, profile));
+            Assert.False(AppDataRules.IsRuleFolder(profile + @"\AppData\Roaming\Tencent\QQ\Logs", browser, profile));
+            Assert.True(AppDataRules.IsRuleFolder(profile + @"\AppData\Roaming\Tencent\QQ\Logs", RuleOf("qq-logs"), profile));
+        }
+
+        [Fact]
+        public void UserContentIsNeverCheckedByDefault()
+        {
+            foreach (var id in new[] { "qq-group-images", "wps-backup", "qqbrowser-idb", "wechat-radium", "dingtalk-eapp", "wemeet-res", "qq-skins" })
+                Assert.False(RuleOf(id).CheckedByDefault, id);
+            Assert.All(AppDataRules.Rules.Where(r => r.CheckedByDefault).SelectMany(r => r.Paths),
+                p => Assert.DoesNotContain("Documents", p));
+        }
+
+        [Fact]
+        public void CleansAppCachesInAProfile()
+        {
+            var profile = MakeRoot();
+            try
+            {
+                var old = DateTime.Now.AddDays(-30);
+                var ud = Path.Combine(profile, @"AppData\Local\Tencent\QQBrowser\User Data");
+                Write(Path.Combine(ud, @"Default\Cache\data_1"), 1000, old);
+                Write(Path.Combine(ud, @"Default\Cache\index\f_0001"), 500, old);
+                Write(Path.Combine(ud, @"Profile 1\Code Cache\js\a"), 200, old);
+                var bookmarks = Write(Path.Combine(ud, @"Default\Bookmarks"), 50, old);
+                var idb = Write(Path.Combine(ud, @"Default\IndexedDB\x.ldb"), 70, old);
+                var logs = Path.Combine(profile, @"AppData\Roaming\Tencent\QQ\Logs");
+                Write(Path.Combine(logs, "QQ.log.1"), 300, old);
+                var today = Write(Path.Combine(logs, "QQ.log"), 40, DateTime.Now);
+                var explorer = Path.Combine(profile, @"AppData\Local\Microsoft\Windows\Explorer");
+                Write(Path.Combine(explorer, "thumbcache_256.db"), 80, old);
+                var other = Write(Path.Combine(explorer, "iconcache_16.db"), 60, old);
+
+                var user = new UserProfile("S-1-5-21-0-0-0-9999", "test", profile, old, false);
+                var targets = AppDataRules.Targets(new[] { user }, new Dictionary<string, string>(), new List<string>());
+                var ids = targets.Select(t => t.Id.Split(':')[1]).ToList();
+                Assert.Contains("qqbrowser-cache", ids);
+                Assert.Contains("qqbrowser-idb", ids);
+                Assert.Contains("qq-logs", ids);
+                Assert.Contains("thumbcache", ids);
+                Assert.False(targets.Single(t => t.Rule.Id == "qqbrowser-idb").CheckedByDefault);
+
+                DeepCleaner.Measure(targets, DateTime.Now, CancellationToken.None);
+                Assert.Equal(1700, targets.Single(t => t.Rule.Id == "qqbrowser-cache").Bytes);
+                Assert.Equal(300, targets.Single(t => t.Rule.Id == "qq-logs").Bytes);
+                Assert.Equal(80, targets.Single(t => t.Rule.Id == "thumbcache").Bytes);
+
+                var chosen = targets.Where(t => t.CheckedByDefault).ToList();
+                var result = DeepCleaner.Clean(chosen, DateTime.Now, CancellationToken.None);
+                Assert.Equal(1700 + 300 + 80, result.FreedBytes);
+                Assert.True(File.Exists(bookmarks));
+                Assert.True(File.Exists(idb));
+                Assert.True(File.Exists(today));
+                Assert.True(File.Exists(other));
+                Assert.True(Directory.Exists(Path.Combine(ud, @"Default\Cache")));
+            }
+            finally
+            {
+                Directory.Delete(profile, true);
+            }
+        }
+
+        [Fact]
+        public void WeChat3LeftoverOnlyAfterUpgrade()
+        {
+            var profile = MakeRoot();
+            try
+            {
+                var old = DateTime.Now.AddYears(-2);
+                Write(Path.Combine(profile, @"AppData\Roaming\Tencent\WeChat\XPlugin\Plugins\XWeb\1.0.1\x.dll"), 900, old);
+                Write(Path.Combine(profile, @"AppData\Roaming\Tencent\WeChat\XPlugin\Plugins\XWeb\1.0.2\x.dll"), 900, old);
+                var user = new UserProfile("S-1-5-21-0-0-0-9998", "test", profile, old, false);
+                var none = new Dictionary<string, string>();
+
+                // 还没装微信 4：不算残留
+                Assert.DoesNotContain(AppDataRules.Targets(new[] { user }, none, new List<string>()), t => t.Rule.Id == "wechat3-leftover");
+
+                Directory.CreateDirectory(Path.Combine(profile, @"AppData\Roaming\Tencent\xwechat"));
+                Assert.Contains(AppDataRules.Targets(new[] { user }, none, new List<string>()), t => t.Rule.Id == "wechat3-leftover");
+                // 还装着 3.x：不动
+                Assert.DoesNotContain(AppDataRules.Targets(new[] { user }, new Dictionary<string, string> { ["微信"] = "3.9.12.51" }, new List<string>()),
+                    t => t.Rule.Id == "wechat3-leftover");
+            }
+            finally
+            {
+                Directory.Delete(profile, true);
+            }
+        }
     }
 }
