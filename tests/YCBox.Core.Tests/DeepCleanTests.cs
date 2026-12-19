@@ -198,6 +198,9 @@ namespace YCBox.Core.Tests
             var remove = OldVersions.Pick(dirs, "5.0.0.1", new List<string>(), out var kept);
             Assert.Equal(new[] { "4.1.9.6012" }, remove.Select(Path.GetFileName));
             Assert.Equal("5.0.6.6028", kept);
+            // 升级包默认不勾，其他旧版本默认勾
+            Assert.False(OldVersions.Rules.Single(r => r.Id == "wxwork-upgrade").CheckedByDefault);
+            Assert.All(OldVersions.Rules.Where(r => r.InstalledName == null), r => Assert.True(r.CheckedByDefault, r.Id));
         }
 
         [Fact]

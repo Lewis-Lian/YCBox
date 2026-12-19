@@ -40,6 +40,9 @@ namespace YCBox.Core.DeepClean
         /// 而不是只留最新的一个。查不到已安装版本时退回“只留最新”。
         /// </summary>
         public string InstalledName { get; }
+
+        /// <summary>默认是否勾选。升级包可能正等着装，默认不勾，让用户自己确认。</summary>
+        public bool CheckedByDefault => InstalledName == null;
     }
 
     /// <summary>旧版本规则：同一处只留版本号最大的一个，正在运行的版本不动。</summary>
@@ -156,7 +159,7 @@ namespace YCBox.Core.DeepClean
                         continue;
                     var t = new DeepCleanTarget("old:" + rule.Id + ":" + p.Sid, rule.Product + " · " + rule.What + "旧版本",
                         Describe(rule, remove.Count, kept), Path.Combine(p.Path, rule.RelativePath.TrimEnd('*', '\\')),
-                        DeepCleanKind.OldVersions, TimeSpan.Zero, p);
+                        DeepCleanKind.OldVersions, TimeSpan.Zero, p) { CheckedByDefault = rule.CheckedByDefault };
                     t.Folders.AddRange(remove);
                     list.Add(t);
                 }
