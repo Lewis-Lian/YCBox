@@ -3,7 +3,7 @@ using YCBox.App.Infrastructure;
 
 namespace YCBox.App.Apps
 {
-    /// <summary>我的应用 → 图片转文字。</summary>
+    /// <summary>办公应用 → 图片转文字。</summary>
     public partial class OcrWindow : Window
     {
         public OcrWindow() : this(new OcrViewModel(), loadLanguages: true)

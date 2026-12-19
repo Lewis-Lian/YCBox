@@ -1,6 +1,6 @@
 namespace YCBox.App.Apps
 {
-    /// <summary>“我的应用”里用的 20×20 线条图标（Win7 没有图标字体，全部用路径画）。</summary>
+    /// <summary>“办公应用”里用的 20×20 线条图标（Win7 没有图标字体，全部用路径画）。</summary>
     internal static class Icons
     {
         private const string Page = "M 5,2.5 H 11.5 L 15.5,6.5 V 17.5 H 5 Z M 11.5,2.5 V 6.5 H 15.5 ";
@@ -38,7 +38,7 @@ namespace YCBox.App.Apps
         /// <summary>首页：房子。</summary>
         public const string Home = "M 3,9.5 L 10,3.5 L 17,9.5 M 5,8 V 16.5 H 15 V 8 M 8.5,16.5 V 12 H 11.5 V 16.5";
 
-        /// <summary>PDF 工具（我的应用里的卡片）：纸 + PDF 折角 + 箭头。</summary>
+        /// <summary>PDF 工具（办公应用里的卡片）：纸 + PDF 折角 + 箭头。</summary>
         public const string PdfApp = Page + "M 7.5,12.5 H 13 M 11,10.5 L 13,12.5 L 11,14.5";
 
         /// <summary>证件照：相框里一个人。</summary>

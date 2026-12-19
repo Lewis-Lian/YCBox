@@ -92,8 +92,8 @@ namespace YCBox.App.ViewModels
 
         // ---- 常规 ----
 
-        /// <summary>下拉框按左侧导航的顺序排：首页在最前面（它在设置里存的编号是 7），系统优化（10）在垃圾清理后面，打印修复（9）、常用工具（8）、我的应用（11）在最后，见 AppSettings.StartPage。</summary>
-        public IReadOnlyList<string> Pages { get; } = new[] { "首页", "垃圾清理", "系统优化", "空间分析", "启动项", "软件卸载", "软件拦截", "流氓软件", "右键菜单", "打印修复", "常用工具", "我的应用" };
+        /// <summary>下拉框按左侧导航的顺序排：首页在最前面（它在设置里存的编号是 7），系统优化（10）在垃圾清理后面，打印修复（9）、常用工具（8）、办公应用（11）在最后，见 AppSettings.StartPage。</summary>
+        public IReadOnlyList<string> Pages { get; } = new[] { "首页", "垃圾清理", "系统优化", "空间分析", "启动项", "软件卸载", "软件拦截", "流氓软件", "右键菜单", "打印修复", "常用工具", "办公应用" };
 
         /// <summary>下拉框第 i 项在设置里存的编号。</summary>
         private static readonly int[] PageValues =

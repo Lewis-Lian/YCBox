@@ -4,7 +4,7 @@ using YCBox.App.Infrastructure;
 
 namespace YCBox.App.Apps
 {
-    /// <summary>我的应用 → 证件照。</summary>
+    /// <summary>办公应用 → 证件照。</summary>
     public partial class IdPhotoWindow : Window
     {
         private Point? _dragFrom;

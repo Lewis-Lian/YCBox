@@ -12,7 +12,7 @@ using YCBox.Core.Qr;
 
 namespace YCBox.Core.Tests
 {
-    /// <summary>我的应用：图片压缩、批量重命名、二维码、图片转文字的拼字。</summary>
+    /// <summary>办公应用：图片压缩、批量重命名、二维码、图片转文字的拼字。</summary>
     public class OfficeAppsTests
     {
         // ---------- 图片压缩 ----------

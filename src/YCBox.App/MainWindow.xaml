@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:YCBox.App.Infrastructure"
+        xmlns:apps="clr-namespace:YCBox.App.Apps"
         xmlns:controls="clr-namespace:YCBox.App.Controls"
         x:Name="Root"
         Title="YCBox" Icon="Assets/ycbox.ico" Width="1100" Height="720" MinWidth="860" MinHeight="540"
@@ -20,6 +21,73 @@
     </WindowChrome.WindowChrome>
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- 办公应用：分组标题、工具卡片、PDF 常用功能按钮 -->
+        <Style x:Key="AppGroupTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+        <Style x:Key="AppGroupCount" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Margin" Value="8,0,0,1" />
+            <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+        </Style>
+        <Style x:Key="AppTile" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="Background" Value="{StaticResource CardBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource CardStrokeBrush}" />
+            <Setter Property="Margin" Value="0,0,12,12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                CornerRadius="8" Padding="18,16" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Top" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource RowHoverBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource ControlStrokeBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleSelectedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="AppShortcut" TargetType="Button" BasedOn="{StaticResource AppTile}">
+            <Setter Property="Background" Value="{StaticResource LayerBrush}" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                CornerRadius="6" Padding="12,0,14,0" SnapsToDevicePixels="True">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource RowHoverBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource ControlStrokeBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleSelectedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
         <!-- 快速优化里可以勾选的一行：勾选框 + 名称 + 灰色说明（可以没有）+ 右边的小标签 -->
         <DataTemplate x:Key="QuickPickRow">
@@ -550,10 +618,10 @@
                     </StackPanel>
                 </RadioButton>
                 <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsAppsTab}"
-                             AutomationProperties.Name="我的应用" ToolTip="我的应用" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                             AutomationProperties.Name="办公应用" ToolTip="办公应用" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource NavIcon}" Data="M 4.5,3.5 H 7.5 A 1,1 0 0 1 8.5,4.5 V 7.5 A 1,1 0 0 1 7.5,8.5 H 4.5 A 1,1 0 0 1 3.5,7.5 V 4.5 A 1,1 0 0 1 4.5,3.5 Z M 12.5,3.5 H 15.5 A 1,1 0 0 1 16.5,4.5 V 7.5 A 1,1 0 0 1 15.5,8.5 H 12.5 A 1,1 0 0 1 11.5,7.5 V 4.5 A 1,1 0 0 1 12.5,3.5 Z M 4.5,11.5 H 7.5 A 1,1 0 0 1 8.5,12.5 V 15.5 A 1,1 0 0 1 7.5,16.5 H 4.5 A 1,1 0 0 1 3.5,15.5 V 12.5 A 1,1 0 0 1 4.5,11.5 Z M 14,11 V 17 M 11,14 H 17" />
-                        <TextBlock Style="{StaticResource NavLabel}" Text="我的应用" />
+                        <TextBlock Style="{StaticResource NavLabel}" Text="办公应用" />
                     </StackPanel>
                 </RadioButton>
             </StackPanel>
@@ -3331,50 +3399,200 @@
         </DockPanel>
 
         <!-- ================================================================ -->
-        <!-- ======================= 我的应用 ================================ -->
+        <!-- ======================= 办公应用 ================================ -->
         <!-- ================================================================ -->
         <DockPanel DataContext="{Binding MyApps}"
                    Visibility="{Binding DataContext.IsAppsTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
-            <StackPanel DockPanel.Dock="Top" Margin="32,20,32,4">
-                <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="我的应用" />
-                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
-                           Text="常用办公工具，文件均在本机处理。" />
-            </StackPanel>
+            <!-- 标题行：标题 + 搜索 -->
+            <Grid DockPanel.Dock="Top" Margin="32,20,32,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource PageTitle}" HorizontalAlignment="Left" Text="办公应用" />
+                    <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
+                               Text="文件都在本机处理，不上传。" />
+                </StackPanel>
+                <Grid Grid.Column="1" Width="240" VerticalAlignment="Bottom" Margin="16,0,0,0">
+                    <TextBox x:Name="AppsSearchBox" Height="32" VerticalContentAlignment="Center" Padding="30,0,28,0"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                             AutomationProperties.Name="搜索办公应用" />
+                    <Path Data="M 13,13 L 17,17 M 14.5,8.5 A 6,6 0 1 1 14.499,8.49" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.5"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="20" Height="20" Stretch="None" RenderTransformOrigin="0.5,0.5"
+                          HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False">
+                        <Path.RenderTransform>
+                            <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
+                        </Path.RenderTransform>
+                    </Path>
+                    <TextBlock Text="搜索工具，如：合并、证件照" Foreground="{StaticResource InkSoftBrush}" Margin="31,0,0,0" VerticalAlignment="Center"
+                               IsHitTestVisible="False" FontSize="13">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=AppsSearchBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Command="{Binding ClearSearchCommand}" HorizontalAlignment="Right" Height="28" Padding="8,0" Margin="0,0,2,0"
+                            ToolTip="清空" AutomationProperties.Name="清空搜索">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SubtleButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=AppsSearchBox}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <Path Data="M 0,0 L 7,7 M 7,0 L 0,7" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    </Button>
+                </Grid>
+            </Grid>
+
             <ScrollViewer x:Name="AppsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                <ItemsControl ItemsSource="{Binding Apps}" Focusable="False" Margin="32,16,20,28" MaxWidth="932" HorizontalAlignment="Stretch">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Columns="2" VerticalAlignment="Top" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource Card}" Margin="0,0,12,12" Padding="20,18">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="*" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Border Width="40" Height="40" CornerRadius="8" Background="{StaticResource AccentTintBrush}" VerticalAlignment="Top" Margin="0,0,16,0">
-                                        <Path Data="{Binding Icon}" Stroke="{StaticResource AccentTextBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                              StrokeLineJoin="Round" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Summary}" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="20" />
-                                        <TextBlock Text="{Binding Features}" Margin="0,6,0,0" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}" />
+                <StackPanel x:Name="AppsBody" Margin="32,16,32,28" MaxWidth="1040" HorizontalAlignment="Stretch">
+
+                    <!-- PDF 与文档：一张宽卡片，右边是常用功能 -->
+                    <StackPanel Visibility="{Binding ShowPdf, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,22">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="PDF 与文档" Style="{StaticResource AppGroupTitle}" />
+                            <TextBlock Text="{Binding PdfCountText}" Style="{StaticResource AppGroupCount}" />
+                        </StackPanel>
+                        <Border Style="{StaticResource Card}" CornerRadius="8" Padding="22,20">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="232" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="52" Height="52" CornerRadius="12" Background="{Binding PdfIconBackBrush}">
+                                            <Path Data="{Binding PdfIcon}" Stroke="{Binding PdfIconBrush}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                  StrokeLineJoin="Round" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                <Path.RenderTransform>
+                                                    <ScaleTransform ScaleX="1.3" ScaleY="1.3" />
+                                                </Path.RenderTransform>
+                                            </Path>
+                                        </Border>
+                                        <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="PDF 工具" FontSize="17" FontWeight="SemiBold" />
+                                            <TextBlock Text="转换、合并、拆分" Margin="0,2,0,0" FontSize="13" Foreground="{StaticResource InkSoftBrush}" />
+                                        </StackPanel>
                                     </StackPanel>
-                                    <Button Grid.Row="1" Grid.Column="1" Content="打开" Command="{Binding OpenCommand}" Style="{StaticResource SecondaryButton}"
-                                            MinWidth="96" HorizontalAlignment="Left" Margin="0,14,0,0" AutomationProperties.Name="{Binding Name}" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                                    <TextBlock Margin="0,12,0,0" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}"
+                                               Text="Word、Excel、PPT 转 PDF 用电脑上的 Office 或 WPS；都没有时可下载 LibreOffice。" />
+                                    <Button Content="打开 PDF 工具" Command="{Binding OpenPdfCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                                            Margin="0,14,0,0" />
+                                </StackPanel>
+                                <Border Grid.Column="1" Width="1" Margin="24,0" Background="{StaticResource DividerBrush}" />
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="常用功能，点一下直接进入" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="0,0,0,10" />
+                                    <ItemsControl ItemsSource="{Binding Shortcuts}" Focusable="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Command="{Binding OpenCommand}" Style="{StaticResource AppShortcut}" AutomationProperties.Name="{Binding Name}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Path Data="{Binding Icon}" Stroke="{Binding DataContext.PdfIconBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                              StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                              Width="20" Height="20" Margin="-2,0,4,0" RenderTransformOrigin="0.5,0.5">
+                                                            <Path.RenderTransform>
+                                                                <ScaleTransform ScaleX="0.85" ScaleY="0.85" />
+                                                            </Path.RenderTransform>
+                                                        </Path>
+                                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Content="{Binding AllPdfText}" Command="{Binding OpenPdfCommand}" Style="{StaticResource LinkButton}"
+                                            HorizontalAlignment="Left" Margin="-6,0,0,0" AutomationProperties.Name="打开 PDF 工具，查看全部功能" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 其他工具按类别分组 -->
+                    <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,22" Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource AppGroupTitle}" />
+                                        <TextBlock Text="{Binding CountText}" Style="{StaticResource AppGroupCount}" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Items}" Focusable="False" Margin="0,0,-12,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid VerticalAlignment="Top"
+                                                             Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={x:Static apps:WidthToColumnsConverter.Instance}}" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Command="{Binding OpenCommand}" Style="{StaticResource AppTile}" AutomationProperties.Name="{Binding Name}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Width="44" Height="44" CornerRadius="10" VerticalAlignment="Top" Margin="0,0,14,0"
+                                                                Background="{Binding DataContext.IconBackBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                                            <Path Data="{Binding Icon}" Stroke="{Binding DataContext.IconBrush, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                  StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                                  Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                                <Path.RenderTransform>
+                                                                    <ScaleTransform ScaleX="1.1" ScaleY="1.1" />
+                                                                </Path.RenderTransform>
+                                                            </Path>
+                                                        </Border>
+                                                        <StackPanel Grid.Column="1">
+                                                            <Grid>
+                                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,18,0" />
+                                                                <Path Data="M 0,0 L 4,4 L 0,8" Stroke="{StaticResource ControlStrongBrush}" StrokeThickness="1.5" StrokeStartLineCap="Round"
+                                                                      StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,2,0" />
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding Summary}" Margin="0,4,0,0" FontSize="13" LineHeight="20" TextWrapping="Wrap"
+                                                                       Foreground="{StaticResource InkSoftBrush}" />
+                                                            <ItemsControl ItemsSource="{Binding Tags}" Focusable="False" Margin="0,8,0,0">
+                                                                <ItemsControl.ItemsPanel>
+                                                                    <ItemsPanelTemplate>
+                                                                        <WrapPanel />
+                                                                    </ItemsPanelTemplate>
+                                                                </ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Border Background="{StaticResource NeutralTagBrush}" CornerRadius="4" Padding="8,2,8,3" Margin="0,0,6,4">
+                                                                            <TextBlock Text="{Binding}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" />
+                                                                        </Border>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="{Binding NoResultText}" Foreground="{StaticResource InkSoftBrush}" HorizontalAlignment="Center" Margin="0,48,0,0"
+                               Visibility="{Binding HasNoResult, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
             </ScrollViewer>
         </DockPanel>
 

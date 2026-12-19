@@ -10,7 +10,7 @@ using YCBox.Core.Pdf;
 
 namespace YCBox.Core.Tests
 {
-    /// <summary>我的应用 → PDF 工具：页码范围、起名、合并拆分、图片互转、提取文字（都在本地，不需要 Office）。</summary>
+    /// <summary>办公应用 → PDF 工具：页码范围、起名、合并拆分、图片互转、提取文字（都在本地，不需要 Office）。</summary>
     public class PdfToolsTests
     {
         // ---------- 页码范围 ----------

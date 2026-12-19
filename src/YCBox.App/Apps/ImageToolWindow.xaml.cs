@@ -3,7 +3,7 @@ using YCBox.App.Infrastructure;
 
 namespace YCBox.App.Apps
 {
-    /// <summary>我的应用 → 图片压缩 / 格式转换。</summary>
+    /// <summary>办公应用 → 图片压缩 / 格式转换。</summary>
     public partial class ImageToolWindow : Window
     {
         public ImageToolWindow() : this(new ImageToolViewModel())

@@ -4,7 +4,7 @@ using YCBox.Core.IdPhoto;
 
 namespace YCBox.Core.Tests
 {
-    /// <summary>我的应用 → 证件照：纯色背景换底、裁剪、6 寸排版。</summary>
+    /// <summary>办公应用 → 证件照：纯色背景换底、裁剪、6 寸排版。</summary>
     public class IdPhotoTests
     {
         private static readonly Color Wall = Color.FromArgb(70, 140, 220);

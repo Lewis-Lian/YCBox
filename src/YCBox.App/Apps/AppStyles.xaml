@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- “我的应用”各个小工具窗口共用的样式。颜色、按钮、卡片在 App.xaml。 -->
+    <!-- “办公应用”各个小工具窗口共用的样式。颜色、按钮、卡片在 App.xaml。 -->
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 

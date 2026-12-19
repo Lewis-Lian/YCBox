@@ -3,7 +3,7 @@ using YCBox.App.Infrastructure;
 
 namespace YCBox.App.Apps
 {
-    /// <summary>我的应用 → 批量重命名。</summary>
+    /// <summary>办公应用 → 批量重命名。</summary>
     public partial class RenameWindow : Window
     {
         public RenameWindow() : this(new RenameViewModel())

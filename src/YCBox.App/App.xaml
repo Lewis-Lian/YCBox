@@ -588,7 +588,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- ===== 下面是主窗口和“我的应用”小工具窗口共用的版式 ===== -->
+        <!-- ===== 下面是主窗口和“办公应用”小工具窗口共用的版式 ===== -->
 
         <!-- 页面标题 -->
         <Style x:Key="PageTitle" TargetType="TextBlock">

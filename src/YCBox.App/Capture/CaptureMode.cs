@@ -438,6 +438,8 @@ namespace YCBox.App.Capture
             await Shot("tools-end", 1100, 720, () => window.ToolsScroll.ScrollToEnd());
             await Shot("apps", 1100, 720, () => vm.IsAppsTab = true);
             await Shot("apps-min", 860, 540, () => { });
+            await Shot("apps-search", 1100, 720, () => vm.MyApps.SearchText = "转");
+            vm.MyApps.SearchText = "";
             await CapturePdfTool(outDir);
             await CaptureIdPhoto(outDir);
             await CaptureSmallApps(outDir);
@@ -474,7 +476,7 @@ namespace YCBox.App.Capture
             window.Close();
         }
 
-        // ---- 我的应用 → PDF 工具（示例文件，不处理）----
+        // ---- 办公应用 → PDF 工具（示例文件，不处理）----
 
         private static async Task CapturePdfTool(string outDir)
         {
@@ -546,7 +548,7 @@ namespace YCBox.App.Capture
             window.Close();
         }
 
-        // ---- 我的应用 → 图片压缩、图片转文字、批量重命名、二维码 ----
+        // ---- 办公应用 → 图片压缩、图片转文字、批量重命名、二维码 ----
 
         private static async Task ShotWindow(Window window, string name, double w, double h, Action arrange, string outDir)
         {
@@ -638,7 +640,7 @@ namespace YCBox.App.Capture
             return bmp;
         }
 
-        // ---- 我的应用 → 证件照（画出来的示例人像）----
+        // ---- 办公应用 → 证件照（画出来的示例人像）----
 
         private static async Task CaptureIdPhoto(string outDir)
         {

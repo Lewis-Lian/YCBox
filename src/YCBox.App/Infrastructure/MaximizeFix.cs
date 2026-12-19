@@ -7,7 +7,7 @@ namespace YCBox.App.Infrastructure
 {
     /// <summary>
     /// 自绘标题栏（WindowChrome）的窗口最大化时会超出屏幕一圈：把最大化尺寸改成工作区。
-    /// 主窗口和“我的应用”里的各个小工具窗口共用。
+    /// 主窗口和“办公应用”里的各个小工具窗口共用。
     /// </summary>
     internal static class MaximizeFix
     {

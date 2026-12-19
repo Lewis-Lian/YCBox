@@ -50,7 +50,7 @@ namespace YCBox.Core
         /// <summary>StartPage 里“系统优化”的编号。</summary>
         public const int OptimizePage = 10;
 
-        /// <summary>StartPage 里“我的应用”的编号。</summary>
+        /// <summary>StartPage 里“办公应用”的编号。</summary>
         public const int AppsPage = 11;
 
         public static string DefaultPath => AppPaths.Data("settings.json");

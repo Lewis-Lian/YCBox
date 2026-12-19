@@ -82,7 +82,7 @@ namespace YCBox.App.ViewModels
             Home = new HomeViewModel(this);
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 首页，9 = 常用工具，10 = 打印修复，11 = 系统优化，12 = 我的应用。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 首页，9 = 常用工具，10 = 打印修复，11 = 系统优化，12 = 办公应用。</summary>
         private int _tab;
 
         private const int HomeTab = 8;
@@ -91,7 +91,7 @@ namespace YCBox.App.ViewModels
         private const int OptimizeTab = 11;
         private const int AppsTab = 12;
 
-        /// <summary>我的应用页：PDF 工具等小工具，点开是独立窗口。</summary>
+        /// <summary>办公应用页：PDF 工具等小工具，点开是独立窗口。</summary>
         public Apps.MyAppsViewModel MyApps { get; } = new Apps.MyAppsViewModel();
 
         /// <summary>系统优化页：改注册表里的常见设置，可以还原。</summary>
@@ -256,7 +256,7 @@ namespace YCBox.App.ViewModels
             set { if (value) SetTab(AppsTab); }
         }
 
-        /// <summary>打开某一页（启动页设置、快速优化里的链接用）：0 垃圾清理 … 6 右键菜单，7 首页，8 常用工具，9 打印修复，10 系统优化，11 我的应用。</summary>
+        /// <summary>打开某一页（启动页设置、快速优化里的链接用）：0 垃圾清理 … 6 右键菜单，7 首页，8 常用工具，9 打印修复，10 系统优化，11 办公应用。</summary>
         internal void OpenPage(int page)
         {
             if (page == Core.AppSettings.HomePage)

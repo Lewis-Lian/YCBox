@@ -3,7 +3,7 @@ using YCBox.App.Infrastructure;
 
 namespace YCBox.App.Apps
 {
-    /// <summary>我的应用 → 二维码生成。</summary>
+    /// <summary>办公应用 → 二维码生成。</summary>
     public partial class QrCodeWindow : Window
     {
         public QrCodeWindow() : this(new QrCodeViewModel())

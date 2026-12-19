@@ -3,7 +3,7 @@ using YCBox.App.Infrastructure;
 
 namespace YCBox.App.Apps
 {
-    /// <summary>我的应用 → PDF 工具。</summary>
+    /// <summary>办公应用 → PDF 工具。</summary>
     public partial class PdfToolWindow : Window
     {
         public PdfToolWindow() : this(new PdfToolViewModel(), detectOffice: true)

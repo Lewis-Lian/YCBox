@@ -13,7 +13,7 @@
     <Reference Include="Microsoft.CSharp" />
     <!-- 首页电脑配置：WMI（Win7 起都有） -->
     <Reference Include="System.Management" />
-    <!-- 我的应用：PDF 工具（PdfiumViewer 给的页面图片是 System.Drawing.Image） -->
+    <!-- 办公应用：PDF 工具（PdfiumViewer 给的页面图片是 System.Drawing.Image） -->
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
     <InternalsVisibleTo Include="YCBox.Core.Tests" />
