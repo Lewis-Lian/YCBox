@@ -1426,6 +1426,7 @@
                                                                 <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
                                                             <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Top" Margin="0,2,14,0"
+                                                                      Visibility="{Binding IsCheckable, Converter={StaticResource BoolToVisibility}}"
                                                                       IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={x:Static local:InverseBooleanConverter.Instance}}"
                                                                       AutomationProperties.Name="{Binding Title}" />
                                                             <StackPanel Grid.Column="1">
@@ -1437,6 +1438,8 @@
                                                                     </Border>
                                                                 </WrapPanel>
                                                                 <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,5,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18" />
+                                                                <Button Content="打开位置" Command="{Binding OpenCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,6,0,0" FontSize="12"
+                                                                        Visibility="{Binding IsInfo, Converter={StaticResource BoolToVisibility}}" />
                                                             </StackPanel>
                                                             <StackPanel Grid.Column="2" Margin="24,0,0,0" VerticalAlignment="Top">
                                                                 <TextBlock Text="{Binding SizeText}" FontFamily="{StaticResource NumberFont}" FontWeight="SemiBold" HorizontalAlignment="Right" />

@@ -127,7 +127,7 @@ namespace YCBox.Core.Tests
             Assert.NotEmpty(profiles);
             Assert.Contains(profiles, p => p.IsCurrent);
             var targets = DeepCleaner.Targets(profiles);
-            Assert.Equal(profiles.Count + 2, targets.Count);
+            Assert.Equal(profiles.Count + 2, targets.Count); // Targets() 只含临时文件和两项系统项
             Assert.All(targets.Where(t => t.Owner != null), t => Assert.EndsWith(@"\AppData\Local\Temp", t.Root));
             Assert.Contains(targets, t => t.Kind == DeepCleanKind.UpdateCache);
         }
@@ -420,6 +420,74 @@ The operation completed successfully.
             finally
             {
                 Directory.Delete(profile, true);
+            }
+        }
+
+        // ---------- 第五步：下载的安装程序、只供参考 ----------
+
+        [Fact]
+        public void ListsOldInstallersInDownloads()
+        {
+            var profile = MakeRoot();
+            try
+            {
+                var now = DateTime.Now;
+                var dl = Path.Combine(profile, "Downloads");
+                var setup = Write(Path.Combine(dl, "WeCom_5.0.exe"), 5000, now.AddDays(-30));
+                var msi = Write(Path.Combine(dl, "tool.MSI"), 300, now.AddDays(-10));
+                var fresh = Write(Path.Combine(dl, "new.exe"), 100, now.AddDays(-1));
+                var doc = Write(Path.Combine(dl, "合同.docx"), 100, now.AddDays(-30));
+                var deep = Write(Path.Combine(dl, @"sub\inner.exe"), 100, now.AddDays(-30));
+
+                Assert.True(DownloadInstallers.IsInstaller(setup, profile));
+                Assert.False(DownloadInstallers.IsInstaller(doc, profile));
+                Assert.False(DownloadInstallers.IsInstaller(deep, profile));
+                Assert.False(DownloadInstallers.IsInstaller(Path.Combine(profile, @"Desktop\a.exe"), profile));
+
+                var user = new UserProfile("S-1-5-21-0-0-0-9997", "test", profile, now, false);
+                var t = DownloadInstallers.Targets(new[] { user }, now).Single();
+                Assert.False(t.CheckedByDefault);
+                Assert.Equal(2, t.FilePaths.Count);
+                DeepCleaner.Measure(new[] { t }, now, CancellationToken.None);
+                Assert.Equal(5300, t.Bytes);
+
+                var result = DeepCleaner.Clean(new[] { t }, now, CancellationToken.None);
+                Assert.Equal(5300, result.FreedBytes);
+                Assert.False(File.Exists(setup));
+                Assert.False(File.Exists(msi));
+                Assert.True(File.Exists(fresh));
+                Assert.True(File.Exists(doc));
+                Assert.True(File.Exists(deep));
+            }
+            finally
+            {
+                Directory.Delete(profile, true);
+            }
+        }
+
+        [Fact]
+        public void HintsAreMeasuredButNeverCleaned()
+        {
+            var root = MakeRoot();
+            try
+            {
+                var file = Write(Path.Combine(root, "a.bin"), 700, DateTime.Now.AddYears(-1));
+                var folderHint = new DeepCleanTarget("hint-test", "测试", "", root, DeepCleanKind.Info, TimeSpan.Zero);
+                var fileHint = new DeepCleanTarget("hint-file", "测试", "", file, DeepCleanKind.Info, TimeSpan.Zero);
+                DeepCleaner.Measure(new[] { folderHint, fileHint }, DateTime.Now, CancellationToken.None);
+                Assert.Equal(700, folderHint.Bytes);
+                Assert.Equal(700, fileHint.Bytes);
+
+                var result = DeepCleaner.Clean(new[] { folderHint, fileHint }, DateTime.Now, CancellationToken.None);
+                Assert.Equal(0, result.DeletedFiles);
+                Assert.True(File.Exists(file));
+
+                Assert.All(SystemHints.Targets(), h => Assert.True(h.IsInfo));
+                Assert.All(SystemHints.Targets(), h => Assert.False(h.CheckedByDefault));
+            }
+            finally
+            {
+                Directory.Delete(root, true);
             }
         }
     }

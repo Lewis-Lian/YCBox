@@ -25,6 +25,12 @@ namespace YCBox.Core.DeepClean
 
         /// <summary>软件数据（见 <see cref="AppDataRules"/>）：删 Folders 里每个文件夹中的文件。</summary>
         AppData,
+
+        /// <summary>下载文件夹里的安装程序：删 FilePaths 里列出的文件。</summary>
+        Downloads,
+
+        /// <summary>只供参考：只显示大小和后果，不能勾选，也永远不删。</summary>
+        Info,
     }
 
     /// <summary>深度清理里的一项：一个文件夹，属于哪个账户（系统项为 null），扫出来多大。</summary>
@@ -50,6 +56,12 @@ namespace YCBox.Core.DeepClean
 
         /// <summary>OldVersions：要整个删掉的版本文件夹；AppData：要清空的文件夹。</summary>
         public List<string> Folders { get; } = new List<string>();
+
+        /// <summary>Downloads：要删的文件。</summary>
+        public List<string> FilePaths { get; } = new List<string>();
+
+        /// <summary>只供参考的项目不能勾选。</summary>
+        public bool IsInfo => Kind == DeepCleanKind.Info;
         public DeepCleanKind Kind { get; }
 
         /// <summary>修改时间比这还新的文件不动（可能正在用）。</summary>
@@ -129,6 +141,8 @@ namespace YCBox.Core.DeepClean
             list.AddRange(OldVersions.Targets(profiles, installed, running)
                 .Where(t => !t.Folders.Any(f => covered.Any(c => f.StartsWith(c, StringComparison.OrdinalIgnoreCase)))));
             list.AddRange(apps);
+            list.AddRange(DownloadInstallers.Targets(profiles, DateTime.Now));
+            list.AddRange(SystemHints.Targets());
             return list;
         }
 
@@ -154,11 +168,18 @@ namespace YCBox.Core.DeepClean
             {
                 token.ThrowIfCancellationRequested();
                 progress?.Report(t.Owner != null ? "正在统计 " + t.Owner.Name + " 的" + t.Title + "…" : "正在统计" + t.Title + "…");
+                if (t.Kind == DeepCleanKind.Info)
+                {
+                    SystemHints.Measure(t, token);
+                    continue;
+                }
                 long bytes = 0;
                 var files = 0;
                 IEnumerable<FileInfo> files_;
                 if (t.Kind == DeepCleanKind.OldVersions)
                     files_ = t.Folders.Where(d => OldVersions.IsDeletable(d, t.Owner?.Path)).SelectMany(d => AllFiles(d, token));
+                else if (t.Kind == DeepCleanKind.Downloads)
+                    files_ = t.FilePaths.Where(f => DownloadInstallers.IsInstaller(f, t.Owner?.Path)).Select(f => new FileInfo(f)).Where(f => f.Exists);
                 else if (t.Kind == DeepCleanKind.AppData)
                     files_ = t.Folders.Where(d => AppDataRules.IsRuleFolder(d, t.Rule, t.Owner?.Path)).SelectMany(d => Walk(d, now - t.MinAge, t.Rule.FilePattern, token));
                 else
@@ -186,7 +207,8 @@ namespace YCBox.Core.DeepClean
             var log = new StringBuilder();
             log.AppendLine("==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " 深度清理");
             // 系统组件最慢，放到最后
-            foreach (var t in targets.OrderBy(t => t.Kind == DeepCleanKind.ComponentStore))
+            // 只供参考的项目永远不删
+            foreach (var t in targets.Where(t => !t.IsInfo).OrderBy(t => t.Kind == DeepCleanKind.ComponentStore))
             {
                 token.ThrowIfCancellationRequested();
                 progress?.Report(t.Owner != null ? "正在清理 " + t.Owner.Name + " 的" + t.Title + "…" : "正在清理" + t.Title + "…");
@@ -200,6 +222,8 @@ namespace YCBox.Core.DeepClean
                         CleanOldVersions(t, result, token);
                     else if (t.Kind == DeepCleanKind.AppData)
                         AppDataRules.Clean(t, now, result, token);
+                    else if (t.Kind == DeepCleanKind.Downloads)
+                        DownloadInstallers.Clean(t, result, token);
                     else if (t.Kind == DeepCleanKind.ComponentStore)
                         result.FreedBytes += ComponentStore.Cleanup(token,
                             progress == null ? null : new Progress<int>(p => progress.Report("正在清理系统组件 " + p + "%（不要关机）…")));

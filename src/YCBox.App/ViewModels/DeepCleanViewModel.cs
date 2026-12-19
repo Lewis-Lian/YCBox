@@ -26,6 +26,28 @@ namespace YCBox.App.ViewModels
 
         internal DeepCleanTarget Target { get; }
 
+        /// <summary>只供参考的项目不能勾选，只能打开位置看看。</summary>
+        public bool IsCheckable => !Target.IsInfo;
+        public bool IsInfo => Target.IsInfo;
+
+        private ICommand _open;
+        public ICommand OpenCommand => _open ?? (_open = new RelayCommand(_ => Open()));
+
+        private void Open()
+        {
+            try
+            {
+                var path = Target.Root;
+                if (System.IO.Directory.Exists(path))
+                    System.Diagnostics.Process.Start("explorer.exe", "\"" + path + "\"");
+                else if (System.IO.Directory.Exists(System.IO.Path.GetDirectoryName(path)))
+                    System.Diagnostics.Process.Start("explorer.exe", "\"" + System.IO.Path.GetDirectoryName(path) + "\"");
+            }
+            catch (Exception)
+            {
+            }
+        }
+
         public string Title => Target.Title;
         public string Description => Target.Description;
 
@@ -251,9 +273,10 @@ namespace YCBox.App.ViewModels
             var all = _component != null ? _targets.Concat(new[] { _component }) : _targets;
             Groups.Clear();
             var found = all.Where(t => t.HasContent).ToList();
-            var system = found.Where(t => t.Owner == null).ToList();
+            var system = found.Where(t => t.Owner == null && !t.IsInfo).ToList();
             if (system.Count > 0)
                 Groups.Add(Group("系统", null, false, "所有账户共用。", system));
+            var hints = found.Where(t => t.IsInfo).ToList();
             foreach (var owner in found.Where(t => t.Owner != null).Select(t => t.Owner).Distinct()
                          .OrderByDescending(o => o.IsCurrent).ThenByDescending(o => o.IsDormant(now)))
             {
@@ -275,20 +298,22 @@ namespace YCBox.App.ViewModels
                 }
                 Groups.Add(Group(owner.Name, badge, dormant, subtitle, found.Where(t => t.Owner == owner)));
             }
+            if (hints.Count > 0)
+                Groups.Add(Group("只供参考", null, false, "这些位置删错了会让软件无法修复、卸载，或者设备要重装驱动，所以只显示大小，不提供删除。", hints, total: false));
             Raise();
         }
 
-        private DeepCleanGroupViewModel Group(string title, string badge, bool dormant, string subtitle, IEnumerable<DeepCleanTarget> targets)
+        private DeepCleanGroupViewModel Group(string title, string badge, bool dormant, string subtitle, IEnumerable<DeepCleanTarget> targets, bool total = true)
         {
             var items = targets.OrderByDescending(t => t.Bytes)
-                .Select(t => new DeepCleanItemViewModel(t, _checked.TryGetValue(t.Id, out var c) ? c : t.CheckedByDefault, Raise)).ToList();
+                .Select(t => new DeepCleanItemViewModel(t, !t.IsInfo && (_checked.TryGetValue(t.Id, out var c) ? c : t.CheckedByDefault), Raise)).ToList();
             return new DeepCleanGroupViewModel
             {
                 Title = title,
                 Badge = badge,
                 IsDormant = dormant,
                 Subtitle = subtitle,
-                TotalText = ScanResult.FormatBytes(items.Sum(i => i.Target.Bytes)),
+                TotalText = total ? ScanResult.FormatBytes(items.Sum(i => i.Target.Bytes)) : null,
                 Items = items,
             };
         }
@@ -353,6 +378,18 @@ namespace YCBox.App.ViewModels
             targets.Add(Sample("old:wxwork-wmpf:2", "企业微信 · 小程序运行库旧版本", "保留正在用的 2.0.10436.6，删除 7 个旧版本。", old, 1030));
             targets.Add(Sample("old:wps:2", "WPS · 程序旧版本", "保留正在用的 11.1.0.14309，删除 1 个旧版本。", old, 1061));
             targets.Add(AppSample("qq-logs", old, 366));
+            targets.Add(AppSample("360safe-leftover", old, 365));
+            var dl = new DeepCleanTarget("downloads:" + me.Sid, "下载文件夹里的安装程序",
+                "下载文件夹里一周前的 3 个安装程序（.exe、.msi），已经装好的软件不受影响。以后重装要重新下载。",
+                me.Path + @"\Downloads", DeepCleanKind.Downloads, TimeSpan.Zero, me) { CheckedByDefault = false, Bytes = 612L << 20, Files = 3 };
+            targets.Add(dl);
+            var hintSizes = new Dictionary<string, long> { ["hint-installer"] = 2355, ["hint-driverstore"] = 3072, ["hint-packagecache"] = 532, ["hint-msocache"] = 631 };
+            foreach (var h in SystemHints.Targets())
+            {
+                h.Bytes = hintSizes.TryGetValue(h.Id, out var mb) ? mb << 20 : 0;
+                h.Files = (int)(h.Bytes >> 18);
+                targets.Add(h);
+            }
             targets.Add(AppSample("qqbrowser-cache", old, 408));
             targets.Add(AppSample("qqbrowser-idb", old, 642));
             targets.Add(AppSample("wemeet-res", me, 623));

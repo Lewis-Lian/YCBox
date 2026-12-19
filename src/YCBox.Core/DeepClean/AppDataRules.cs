@@ -95,13 +95,19 @@ namespace YCBox.Core.DeepClean
             new AppDataRule("bytertc-logs", "音视频组件", "日志", "部分会议、直播软件使用的音视频组件留下的日志。", true, null,
                 @"AppData\Roaming\BytertcLog") { MinAge = Day },
             new AppDataRule("360safe-dump", "360 安全卫士", "崩溃转储", "程序出错时留下的转储文件，只用于排查问题。", true, new[] { "360Safe", "360Tray" },
-                @"AppData\Roaming\360Safe\firstaid") { FilePattern = "*.dmp" },
+                @"AppData\Roaming\360Safe\firstaid") { FilePattern = "*.dmp", Condition = (p, i) => Is360Installed() },
 
             // ---- 软件更新下载、升级残留：默认勾选 ----
             new AppDataRule("gstar-update", "浩辰 CAD 看图", "更新下载", "已经下载过的更新包。", true, new[] { "DWGFastView", "GstarCAD" },
                 @"AppData\Roaming\Gstarsoft\*\Download", @"AppData\Roaming\Gstarsoft\*\Update"),
             new AppDataRule("wechat3-leftover", "微信（旧版）", "升级后留下的旧程序", "已经升级到微信 4，旧版 3.x 的插件半年以上没用过。不影响聊天记录。",
                 true, new[] { "WeChat", "Weixin" }, @"AppData\Roaming\Tencent\WeChat\XPlugin") { Condition = UpgradedToWeChat4 },
+
+            // ---- 已卸载、已停用软件的残留：要用户确认 ----
+            new AppDataRule("360safe-leftover", "360 安全卫士", "卸载后留下的文件", "这台电脑上已经没有 360 安全卫士，这是它留下的数据和转储文件。",
+                false, new[] { "360Safe", "360Tray" }, @"AppData\Roaming\360Safe") { Condition = (p, i) => !Is360Installed() },
+            new AppDataRule("qqguild", "QQ 频道", "已停用的旧程序", "QQ 频道独立版已经停用，频道功能在 QQ 里。删了以后这个账户的 QQ 频道快捷方式打不开。",
+                false, new[] { "QQGuild" }, @"AppData\Local\Tencent\QQGuild"),
 
             // ---- 要用户确认：默认不勾 ----
             new AppDataRule("wemeet-res", "腾讯会议", "资源包", "虚拟背景、美颜等资源，用到时要重新下载。", false, new[] { "wemeetapp" },
@@ -130,6 +136,18 @@ namespace YCBox.Core.DeepClean
             var old = Path.Combine(profile, @"AppData\Roaming\Tencent\WeChat\XPlugin");
             var cutoff = DateTime.Now.AddDays(-180);
             return !DeepCleaner.Walk(old, DateTime.MaxValue, null, CancellationToken.None).Any(f => f.LastWriteTime > cutoff);
+        }
+
+        /// <summary>360 安全卫士装在所有账户共用的位置，看主程序还在不在。</summary>
+        private static bool Is360Installed()
+        {
+            foreach (var root in new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles })
+            {
+                var dir = Environment.GetFolderPath(root);
+                if (!string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, @"360\360Safe\360Safe.exe")))
+                    return true;
+            }
+            return false;
         }
 
         /// <summary>“已安装软件”里要查版本的名字。</summary>
