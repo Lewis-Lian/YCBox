@@ -255,7 +255,7 @@ namespace YCBox.Core.DeepClean
                 var pattern = "^" + Regex.Escape(profile.TrimEnd('\\')) + @"\\"
                               + string.Join(@"\\", path.Split('\\').Select(s => Regex.Escape(s).Replace(@"\*", @"[^\\]*"))) + "$";
                 if (Regex.IsMatch(folder.TrimEnd('\\'), pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
-                    return !OldVersions.IsReparse(folder);
+                    return !Directory.Exists(folder) || !OldVersions.IsReparse(folder);
             }
             return false;
         }
