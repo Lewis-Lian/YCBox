@@ -3415,17 +3415,10 @@
                                Text="文件都在本机处理，不上传。" />
                 </StackPanel>
                 <Grid Grid.Column="1" Width="240" VerticalAlignment="Bottom" Margin="16,0,0,0">
-                    <TextBox x:Name="AppsSearchBox" Height="32" VerticalContentAlignment="Center" Padding="30,0,28,0"
+                    <TextBox x:Name="AppsSearchBox" Height="32" VerticalContentAlignment="Center" Padding="8,0,28,0"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
                              AutomationProperties.Name="搜索办公应用" />
-                    <Path Data="M 13,13 L 17,17 M 14.5,8.5 A 6,6 0 1 1 14.499,8.49" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.5"
-                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="20" Height="20" Stretch="None" RenderTransformOrigin="0.5,0.5"
-                          HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False">
-                        <Path.RenderTransform>
-                            <ScaleTransform ScaleX="0.75" ScaleY="0.75" />
-                        </Path.RenderTransform>
-                    </Path>
-                    <TextBlock Text="搜索工具，如：合并、证件照" Foreground="{StaticResource InkSoftBrush}" Margin="31,0,0,0" VerticalAlignment="Center"
+                    <TextBlock Text="搜索工具，如：合并、证件照" Foreground="{StaticResource InkSoftBrush}" Margin="11,0,0,0" VerticalAlignment="Center"
                                IsHitTestVisible="False" FontSize="13">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
