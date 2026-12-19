@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentCleaner.Models;
 using FluentCleaner.Services;
+using YCBox.Core.Uninstall;
 
 namespace YCBox.Core
 {
@@ -28,18 +29,27 @@ namespace YCBox.Core
         public int FileCount => Result.FilesToDelete.Count;
         public int RegistryCount => Result.RegistryToDelete.Count;
         public bool IsWindowsCleanup => Entry.VolumeCache != null;
+
+        /// <summary>软件残留（已卸载软件留下的文件夹）；其他项目为 null。整个文件夹移到回收站。</summary>
+        public Leftover Leftover { get; internal set; }
+        public bool IsLeftover => Leftover != null;
     }
 
     public sealed class CleanupSummary
     {
         public int Items { get; internal set; }
         public long FreedBytes { get; internal set; }
+        /// <summary>移到回收站的大小（软件残留），不计入 FreedBytes：清空回收站后才真正腾出来。</summary>
+        public long RecycledBytes { get; internal set; }
         public List<string> Errors { get; } = new List<string>();
     }
 
     /// <summary>把 FluentCleaner 引擎串起来：加载规则 → 检测已安装软件 → 只读分析 → 清理。</summary>
     public sealed class CleanupEngine
     {
+        /// <summary>垃圾清理里软件残留的分类名。</summary>
+        public const string LeftoverCategory = "软件残留";
+
         private readonly ICleanerHost _host;
         private readonly CleaningService _cleaner;
 
@@ -71,9 +81,11 @@ namespace YCBox.Core
             var status = new ScanStatus(progress);
             var rules = Task.Run(() => ScanWinapp2Async(status, token), token);
             var system = Task.Run(() => ScanDiskCleanup(status, token), token);
-            await Task.WhenAll(rules, system).ConfigureAwait(false);
+            var leftovers = Task.Run(() => ScanLeftovers(status, token), token);
+            await Task.WhenAll(rules, system, leftovers).ConfigureAwait(false);
 
             var items = Merge(rules.Result, system.Result);
+            items.AddRange(WithoutRuleFiles(leftovers.Result, rules.Result));
             return items
                 .OrderBy(i => i.CategoryOrder)
                 .ThenBy(i => i.Category, StringComparer.CurrentCulture)
@@ -165,6 +177,62 @@ namespace YCBox.Core
             return items;
         }
 
+        private List<CleanupItem> ScanLeftovers(ScanStatus status, CancellationToken token)
+        {
+            status.Leftovers("正在找已卸载软件的残留…");
+            List<Leftover> found;
+            try
+            {
+                found = OrphanFinder.Find(token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                found = new List<Leftover>();
+            }
+            status.Leftovers(found.Count == 0 ? "没有找到软件残留" : "找到 " + found.Count + " 个软件残留");
+            return found.Select(ToItem).ToList();
+        }
+
+        /// <summary>
+        /// 软件规则扫到了里面的文件，说明规则库认得这个软件（多半还装着），这种文件夹不当残留；
+        /// 也避免同一批文件算两遍。
+        /// </summary>
+        internal static IEnumerable<CleanupItem> WithoutRuleFiles(IEnumerable<CleanupItem> leftovers, List<CleanupItem> rules)
+        {
+            var files = rules.SelectMany(r => r.Result.FilesToDelete).ToList();
+            return leftovers.Where(l => !files.Any(f => Uninstall.AppScanner.IsUnder(f, l.Leftover.Path)));
+        }
+
+        /// <summary>查找位置本身的名字：直接在这些文件夹下的残留，列表里只显示自己的名字。</summary>
+        private static readonly HashSet<string> TopLevel = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Roaming", "Local", "LocalLow", "ProgramData", "Program Files", "Program Files (x86)",
+        };
+
+        internal static CleanupItem ToItem(Leftover leftover)
+        {
+            var name = Path.GetFileName(leftover.Path);
+            var parent = Path.GetFileName(Path.GetDirectoryName(leftover.Path) ?? "");
+            var entry = new CleanerEntry { Name = name, Default = false };
+            return new CleanupItem
+            {
+                Entry = entry,
+                Result = new ScanResult { Entry = entry, TotalBytes = leftover.SizeBytes },
+                Name = "软件残留 · " + name,
+                ShortName = TopLevel.Contains(parent) ? name : parent + "\\" + name,
+                Category = LeftoverCategory,
+                CategoryOrder = 1500,
+                Warning = "请确认这个软件确实不用了，删除时移到回收站。",
+                Description = leftover.Reason + " " + leftover.Path,
+                DefaultSelected = false,
+                Leftover = leftover,
+            };
+        }
+
         private static CleanupItem ToItem(CleanerEntry entry, ScanResult result)
         {
             if (result.TotalBytes <= 0 && result.FilesToDelete.Count == 0 && result.RegistryToDelete.Count == 0)
@@ -192,11 +260,13 @@ namespace YCBox.Core
             private readonly object _gate = new object();
             private string _rules = "软件规则：等待中";
             private string _system = "Windows 磁盘清理：等待中";
+            private string _leftovers = "软件残留：等待中";
 
             public ScanStatus(IProgress<string> progress) => _progress = progress;
 
             public void Rules(string text) => Update(ref _rules, text);
             public void System(string text) => Update(ref _system, text);
+            public void Leftovers(string text) => Update(ref _leftovers, "软件残留：" + text);
 
             private void Update(ref string field, string text)
             {
@@ -204,7 +274,7 @@ namespace YCBox.Core
                 lock (_gate)
                 {
                     field = text;
-                    line = _rules + "\n" + _system;
+                    line = _rules + "\n" + _system + "\n" + _leftovers;
                 }
                 _progress?.Report(line);
             }
@@ -219,6 +289,14 @@ namespace YCBox.Core
                 progress?.Report("正在清理：" + item.Name);
                 try
                 {
+                    if (item.IsLeftover)
+                    {
+                        var r = await LeftoverCleaner.DeleteAsync(new[] { item.Leftover }, item.Name).ConfigureAwait(false);
+                        summary.Items += r.Removed;
+                        summary.RecycledBytes += r.RecycledBytes;
+                        summary.Errors.AddRange(r.Errors);
+                        continue;
+                    }
                     var (count, bytes) = await _cleaner.CleanAsync(item.Result, progress, token).ConfigureAwait(false);
                     summary.Items += count;
                     summary.FreedBytes += bytes;

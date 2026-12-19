@@ -29,6 +29,8 @@ namespace YCBox.App.ViewModels
         {
             get
             {
+                if (Item.IsLeftover)
+                    return Item.Description;
                 if (Item.IsWindowsCleanup)
                     return Item.Description != null ? Item.Description + " 由 Windows 自己清理。" : "由 Windows 磁盘清理执行。";
                 var text = Item.FileCount.ToString("N0") + " 个文件";

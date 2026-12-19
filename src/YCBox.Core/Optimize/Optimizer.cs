@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -110,10 +111,13 @@ namespace YCBox.Core.Optimize
         private readonly IRegistryAccess _registry;
         private readonly string _backupFile;
         private readonly string _userId;
+        private readonly Action<string> _powercfg;
         private Dictionary<string, List<SavedValue>> _backup;
 
-        public Optimizer(IRegistryAccess registry = null, string backupFile = null, string userId = null)
+        /// <param name="powercfg">运行 powercfg 的方法；不给时，用真注册表才真的运行，测试用的假注册表不运行。</param>
+        public Optimizer(IRegistryAccess registry = null, string backupFile = null, string userId = null, Action<string> powercfg = null)
         {
+            _powercfg = powercfg ?? (registry == null ? RunPowercfg : (Action<string>)(_ => { }));
             _registry = registry ?? new WindowsRegistryAccess();
             _backupFile = backupFile ?? AppPaths.Data("Optimize", "backup.json");
             _userId = userId ?? CurrentUserSid();
@@ -202,6 +206,8 @@ namespace YCBox.Core.Optimize
             {
                 foreach (var s in item.Settings)
                     Write(s);
+                if (item.ApplyCommand != null)
+                    _powercfg(item.ApplyCommand);
             }
             catch (Exception)
             {
@@ -279,6 +285,36 @@ namespace YCBox.Core.Optimize
             }
             if (removed)
                 SaveBackup();
+            if (item.RestoreCommand != null)
+                _powercfg(item.RestoreCommand);
+        }
+
+        /// <summary>运行系统自带的 powercfg；失败时抛出带原因的异常。</summary>
+        internal static void RunPowercfg(string arguments)
+        {
+            var exe = Path.Combine(Environment.SystemDirectory, "powercfg.exe");
+            var info = new ProcessStartInfo(exe, arguments)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using (var process = Process.Start(info))
+            {
+                var error = process.StandardError.ReadToEndAsync();
+                var output = process.StandardOutput.ReadToEnd();
+                if (!process.WaitForExit(60000))
+                {
+                    try { process.Kill(); } catch (Exception) { }
+                    throw new InvalidOperationException("powercfg 超时没有完成。");
+                }
+                if (process.ExitCode != 0)
+                {
+                    var text = (error.Result + " " + output).Trim();
+                    throw new InvalidOperationException(string.IsNullOrEmpty(text) ? "powercfg 执行失败（" + process.ExitCode + "）。" : text);
+                }
+            }
         }
 
         private SavedValue Save(OptimizeSetting s)

@@ -599,7 +599,7 @@ namespace YCBox.App.ViewModels
                 RaiseSelectionChanged();
 
                 StatusText = "正在扫描…";
-                ScanProgressText = "软件规则：准备中\nWindows 磁盘清理：准备中";
+                ScanProgressText = "软件规则：准备中\nWindows 磁盘清理：准备中\n软件残留：准备中";
                 var progress = new Progress<string>(text => ScanProgressText = text);
                 var results = await _engine.ScanAsync(progress);
 
@@ -633,7 +633,9 @@ namespace YCBox.App.ViewModels
             var selected = Items.Where(i => i.IsSelected).ToList();
             var warned = selected.Where(i => i.HasWarning).Select(i => i.FullName + "：" + i.Warning).ToList();
 
-            if (!await Dialog.ConfirmAsync("清理 " + SelectedSizeText, "清理选中的 " + selected.Count + " 项，删除后无法恢复。", "清理",
+            var recycle = selected.Any(i => i.Item.IsLeftover);
+            if (!await Dialog.ConfirmAsync("清理 " + SelectedSizeText, "清理选中的 " + selected.Count + " 项，删除后无法恢复。"
+                    + (recycle ? "软件残留会移到回收站，删错了可以还原。" : ""), "清理",
                     kind: warned.Count > 0 ? DialogKind.Warning : DialogKind.Question,
                     detail: warned.Count == 0 ? null : "这些项目有风险提示：\n· " + string.Join("\n· ", warned)))
                 return;
@@ -664,7 +666,8 @@ namespace YCBox.App.ViewModels
                 OnPropertyChanged(nameof(SelectedSizeText));
                 RaiseBalanceChanged();
 
-                StatusText = "已释放 " + FreedText + "。正在使用的文件已跳过。";
+                StatusText = "已释放 " + FreedText + "。" + (summary.RecycledBytes > 0 ? "另有 " + ScanResult.FormatBytes(summary.RecycledBytes) + " 软件残留移到了回收站，清空回收站后腾出。" : "")
+                    + "正在使用的文件已跳过。";
                 if (summary.Errors.Count > 0)
                     _ = Dialog.AlertAsync("部分项目已跳过", "有 " + summary.Errors.Count + " 项正在使用，已跳过。",
                         detail: string.Join("\n", summary.Errors.Take(10)));
@@ -706,7 +709,7 @@ namespace YCBox.App.ViewModels
             RaiseBalanceChanged();
             StatusText = status;
             NoticeText = notice;
-            ScanProgressText = "软件规则 812/1630：Chrome 缓存\nWindows 磁盘清理 9/24：传递优化文件";
+            ScanProgressText = "软件规则 812/1630：Chrome 缓存\nWindows 磁盘清理 9/24：传递优化文件\n软件残留：正在找已卸载软件的残留…";
             SetUpdating(updating);
         }
 

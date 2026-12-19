@@ -141,6 +141,14 @@ namespace YCBox.Core.Optimize
             return item;
         }
 
+        /// <summary>开关休眠交给 powercfg：它会马上删掉或重新生成休眠文件。</summary>
+        private static OptimizeItem Hibernate(this OptimizeItem item)
+        {
+            item.ApplyCommand = "/hibernate off";
+            item.RestoreCommand = "/hibernate on";
+            return item;
+        }
+
         public static IReadOnlyList<OptimizeItem> All { get; } = Build();
 
         private static List<OptimizeItem> Build()
@@ -428,6 +436,12 @@ namespace YCBox.Core.Optimize
                     Machine(@"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 0, 1))
                     .With("开机会慢几秒。")
                     .From(OptimizeSourceKind.Settings, "“控制面板 → 电源选项 → 启用快速启动”背后的值。"),
+                Item("system-hibernate-off", Maintenance, "关闭休眠", "删掉 C 盘根目录的休眠文件 hiberfil.sys，一般有几 GB（和内存差不多大）。",
+                    OptimizeEffect.Immediate, Win7, false,
+                    Machine(@"SYSTEM\CurrentControlSet\Control\Power", "HibernateEnabled", 0, 1))
+                    .Hibernate()
+                    .With("关闭后不能休眠，开始菜单里没有“休眠”，快速启动也一起失效。笔记本合盖改成睡眠，不影响使用。还原后休眠文件会重新生成。")
+                    .From(OptimizeSourceKind.Official, "微软文档 powercfg /hibernate：https://learn.microsoft.com/windows-hardware/design/device-experiences/powercfg-command-line-options"),
                 Item("system-no-pca", Maintenance, "关闭“程序兼容性助手”", "装完或运行老程序后，不再弹出“这个程序可能没有正确安装”的提示。",
                     OptimizeEffect.Reboot, Win7, false,
                     Machine(@"SOFTWARE\Policies\Microsoft\Windows\AppCompat", "DisablePCA", 1, null))

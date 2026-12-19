@@ -88,6 +88,44 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public void Hibernate_item_runs_powercfg_and_rolls_back_when_it_fails()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var item = ById("system-hibernate-off");
+                var s = item.Settings.Single();
+                reg.SetValue(s.Hive, s.Path, s.Name, 1, RegistryValueKind.DWord);
+                var commands = new System.Collections.Generic.List<string>();
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"), "S-A", commands.Add);
+                optimizer.Apply(item);
+                Assert.Equal(OptimizeState.Optimized, optimizer.Detect(item));
+                optimizer.Restore(item);
+                Assert.Equal(new[] { "/hibernate off", "/hibernate on" }, commands);
+                Assert.Equal(OptimizeState.NotOptimized, optimizer.Detect(item));
+
+                // powercfg 失败（例如这台电脑不支持休眠）：注册表改回原样，不留备份
+                var failing = new Optimizer(reg, Path.Combine(temp.Path, "backup2.json"), "S-A", _ => throw new InvalidOperationException("不支持休眠"));
+                Assert.Throws<InvalidOperationException>(() => failing.Apply(item));
+                Assert.True(reg.TryGetValue(s.Hive, s.Path, s.Name, out var value, out _));
+                Assert.Equal(1, value);
+                Assert.False(failing.HasBackup(item));
+            }
+        }
+
+        [Fact]
+        public void Fake_registry_never_runs_real_commands()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var optimizer = new Optimizer(reg, Path.Combine(temp.Path, "backup.json"), "S-A");
+                optimizer.Apply(ById("system-hibernate-off")); // 假注册表：不会真的运行 powercfg 关掉测试机的休眠
+                Assert.Equal(OptimizeState.Optimized, optimizer.Detect(ById("system-hibernate-off")));
+            }
+        }
+
+        [Fact]
         public void Every_item_states_where_it_comes_from()
         {
             foreach (var item in OptimizeCatalog.All)

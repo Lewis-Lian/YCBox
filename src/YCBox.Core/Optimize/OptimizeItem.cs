@@ -137,6 +137,15 @@ namespace YCBox.Core.Optimize
             }
         }
 
+        /// <summary>
+        /// 改完注册表后还要运行的系统命令（powercfg 的参数），例如关闭休眠要让 powercfg 删掉休眠文件。
+        /// 为 null 表示只改注册表。
+        /// </summary>
+        public string ApplyCommand { get; internal set; }
+
+        /// <summary>还原时运行的系统命令（powercfg 的参数）。</summary>
+        public string RestoreCommand { get; internal set; }
+
         /// <summary>装了 Edge 才显示。</summary>
         public bool NeedsEdge { get; internal set; }
 

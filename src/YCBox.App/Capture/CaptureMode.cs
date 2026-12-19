@@ -1258,6 +1258,17 @@ namespace YCBox.App.Capture
             list.Add(Disk("Thumbnail Cache", 182 * MB));
             list.Add(Disk("System error memory dump files", 820 * MB));
             list.Add(Disk("Update Cleanup", (long)(2.31 * GB)));
+            // 软件残留（示例）
+            list.Add(CleanupEngine.ToItem(new YCBox.Core.Uninstall.Leftover
+            {
+                Kind = YCBox.Core.Uninstall.LeftoverKind.Folder, Path = @"C:\Users\zhang\AppData\Roaming\Tencent\QQPet", SizeBytes = 386 * MB,
+                Reason = "没有对应的已装软件，2 年多没改动过。",
+            }));
+            list.Add(CleanupEngine.ToItem(new YCBox.Core.Uninstall.Leftover
+            {
+                Kind = YCBox.Core.Uninstall.LeftoverKind.Folder, Path = @"C:\ProgramData\SogouInput", SizeBytes = 152 * MB,
+                Reason = "没有对应的已装软件，8 个月没改动过。",
+            }));
             return list;
         }
     }

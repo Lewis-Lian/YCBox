@@ -103,7 +103,7 @@ namespace YCBox.Core.DeepClean
                     Path.Combine(programData, "Package Cache")),
                 Hint("hint-msocache", "Office 安装源", "旧版 Office 的安装文件，删了以后修复 Office 需要安装盘。",
                     Path.Combine(drive, "MSOCache")),
-                Hint("hint-hiberfil", "休眠文件", "休眠时保存内存内容。不用休眠的话，可以用管理员命令 powercfg -h off 关掉，文件会自动删除。",
+                Hint("hint-hiberfil", "休眠文件", "休眠时保存内存内容。不用休眠的话，可以在“系统优化 → 系统与维护 → 关闭休眠”里关掉，文件会自动删除。",
                     Path.Combine(drive, "hiberfil.sys")),
             };
         }
