@@ -364,7 +364,7 @@ namespace YCBox.App.ViewModels
                 ["windows-temp"] = 12L << 20,
                 ["update-cache"] = 953L << 20,
             };
-            foreach (var t in targets.Where(t => t.Kind != DeepCleanKind.OldVersions))
+            foreach (var t in targets.Where(t => t.Kind == DeepCleanKind.OldFiles || t.Kind == DeepCleanKind.UpdateCache))
             {
                 t.Bytes = sizes.TryGetValue(t.Id, out var b) ? b : 0;
                 t.Files = (int)(t.Bytes >> 16);
