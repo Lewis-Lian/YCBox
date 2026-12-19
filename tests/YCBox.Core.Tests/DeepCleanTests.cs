@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -154,6 +155,98 @@ namespace YCBox.Core.Tests
             Assert.Equal(t, read);
             Assert.Null(UserProfiles.FileTime(null, 0));
             Assert.Equal(t, UserProfiles.Latest(null, new DateTime(1601, 1, 1), t, t.AddYears(-1)));
+        }
+
+        // ---------- 第二步：旧版本 ----------
+
+        [Fact]
+        public void ComparesVersionNames()
+        {
+            Assert.True(OldVersions.IsVersionName("2.0.10436.6"));
+            Assert.True(OldVersions.IsVersionName("9.7.12-197"));
+            Assert.True(OldVersions.IsVersionName("91.20230808.1"));
+            Assert.False(OldVersions.IsVersionName("userdata"));
+            Assert.False(OldVersions.IsVersionName("2023"));
+            Assert.False(OldVersions.IsVersionName("v1.2"));
+            Assert.True(OldVersions.Compare("2.0.10436.6", "2.0.10396.3") > 0);
+            Assert.True(OldVersions.Compare("1.9.10270.2", "2.0.10356.3") < 0);
+            Assert.True(OldVersions.Compare("11.1.0.14309", "11.1.0.14036") > 0);
+            Assert.Equal(0, OldVersions.Compare("1.2", "1.2.0"));
+        }
+
+        [Fact]
+        public void KeepsNewestAndRunningVersions()
+        {
+            var parent = @"C:\Users\li\AppData\Roaming\Tencent\WXWork\wmpf_Applet";
+            var dirs = new[] { "1.9.10184.2", "2.0.10436.6", "2.0.10396.3", "readme" }.Select(n => Path.Combine(parent, n)).ToList();
+            var remove = OldVersions.Pick(dirs, null, new List<string>(), out var kept);
+            Assert.Equal("2.0.10436.6", kept);
+            Assert.Equal(new[] { "2.0.10396.3", "1.9.10184.2" }, remove.Select(Path.GetFileName));
+
+            var running = new List<string> { Path.Combine(parent, @"2.0.10396.3\wmpf_Applet\WeChatAppEx.exe") };
+            remove = OldVersions.Pick(dirs, null, running, out kept);
+            Assert.Equal(new[] { "1.9.10184.2" }, remove.Select(Path.GetFileName));
+        }
+
+        [Fact]
+        public void UpgradePackagesGoOnceInstalled()
+        {
+            var parent = @"C:\Users\li\AppData\Roaming\Tencent\WXWork\upgrade";
+            var dirs = new[] { "4.1.9.6012", "5.0.6.6028" }.Select(n => Path.Combine(parent, n)).ToList();
+            Assert.Equal(2, OldVersions.Pick(dirs, "5.0.76.5473", new List<string>(), out _).Count);
+            // 升级包比已安装的新：还没装，留着
+            var remove = OldVersions.Pick(dirs, "5.0.0.1", new List<string>(), out var kept);
+            Assert.Equal(new[] { "4.1.9.6012" }, remove.Select(Path.GetFileName));
+            Assert.Equal("5.0.6.6028", kept);
+        }
+
+        [Fact]
+        public void OnlyDeletesVersionFoldersUnderRules()
+        {
+            var profile = @"C:\Users\li";
+            Assert.True(OldVersions.IsDeletable(profile + @"\AppData\Local\Kingsoft\WPS Office\11.1.0.14036", profile));
+            Assert.True(OldVersions.IsDeletable(profile + @"\AppData\Roaming\Tencent\xwechat\XPlugin\Plugins\RadiumWMPF\1.0.12345", profile));
+            Assert.False(OldVersions.IsDeletable(profile + @"\AppData\Roaming\Tencent\xwechat\XPlugin\Plugins\RadiumWMPF\12345", profile));
+            Assert.False(OldVersions.IsDeletable(profile + @"\AppData\Local\Kingsoft\WPS Office\11.1.0.14036\office6", profile));
+            Assert.False(OldVersions.IsDeletable(profile + @"\Documents\1.0.0", profile));
+            Assert.False(OldVersions.IsDeletable(@"C:\Users\other\AppData\Local\Kingsoft\WPS Office\11.1.0.14036", profile));
+        }
+
+        [Fact]
+        public void FindsAndDeletesOldVersionsInAProfile()
+        {
+            var profile = MakeRoot();
+            try
+            {
+                var wps = Path.Combine(profile, @"AppData\Local\Kingsoft\WPS Office");
+                Write(Path.Combine(wps, @"11.1.0.14036\office6\wps.exe"), 4000, DateTime.Now.AddYears(-1));
+                Write(Path.Combine(wps, @"11.1.0.14309\office6\wps.exe"), 5000, DateTime.Now);
+                Write(Path.Combine(wps, "ksolaunch.exe"), 10, DateTime.Now);
+                var plugins = Path.Combine(profile, @"AppData\Roaming\Tencent\xwechat\XPlugin\Plugins");
+                Write(Path.Combine(plugins, @"RadiumWMPF\1.0.1\a.dll"), 300, DateTime.Now);
+                Write(Path.Combine(plugins, @"RadiumWMPF\1.0.2\a.dll"), 300, DateTime.Now);
+                Write(Path.Combine(plugins, @"WeChatOcr\2.0.1\b.dll"), 200, DateTime.Now);
+
+                var user = new UserProfile("S-1-5-21-9", "test", profile, DateTime.Now, false);
+                var targets = OldVersions.Targets(new[] { user }, new Dictionary<string, string>(), new List<string>());
+                Assert.Equal(2, targets.Count);
+                DeepCleaner.Measure(targets, DateTime.Now, CancellationToken.None);
+                Assert.Equal(4000, targets.Single(t => t.Id.StartsWith("old:wps:")).Bytes);
+                Assert.Equal(300, targets.Single(t => t.Id.StartsWith("old:wechat4-plugins:")).Bytes);
+
+                var result = DeepCleaner.Clean(targets, DateTime.Now, CancellationToken.None);
+                Assert.Equal(4300, result.FreedBytes);
+                Assert.False(Directory.Exists(Path.Combine(wps, "11.1.0.14036")));
+                Assert.True(File.Exists(Path.Combine(wps, @"11.1.0.14309\office6\wps.exe")));
+                Assert.True(File.Exists(Path.Combine(wps, "ksolaunch.exe")));
+                Assert.False(Directory.Exists(Path.Combine(plugins, @"RadiumWMPF\1.0.1")));
+                Assert.True(Directory.Exists(Path.Combine(plugins, @"RadiumWMPF\1.0.2")));
+                Assert.True(Directory.Exists(Path.Combine(plugins, @"WeChatOcr\2.0.1")));
+            }
+            finally
+            {
+                Directory.Delete(profile, true);
+            }
         }
     }
 }

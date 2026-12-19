@@ -59,7 +59,7 @@ namespace YCBox.App.ViewModels
         public IReadOnlyList<DeepCleanItemViewModel> Items { get; internal set; }
     }
 
-    /// <summary>深度清理页：所有账户的临时文件、Windows 更新下载缓存。</summary>
+    /// <summary>深度清理页：所有账户的临时文件、Windows 更新下载缓存、软件旧版本。</summary>
     public sealed class DeepCleanViewModel : ObservableObject
     {
         private bool _busy;
@@ -120,7 +120,7 @@ namespace YCBox.App.ViewModels
                 if (_busy)
                     return Status;
                 if (!_scanned)
-                    return "扫描这台电脑上所有账户的临时文件和系统更新缓存。";
+                    return "扫描所有账户的临时文件、更新缓存和软件旧版本。";
                 if (Groups.Count == 0)
                     return "没有需要清理的内容。";
                 return SelectedCount == 0 ? "勾选要清理的项目。" : "已选 " + SelectedCount + " 项，共 " + ScanResult.FormatBytes(SelectedBytes) + "。";
@@ -182,7 +182,7 @@ namespace YCBox.App.ViewModels
                 var progress = new Progress<string>(Report);
                 var targets = await Task.Run(() =>
                 {
-                    var list = DeepCleaner.Targets(UserProfiles.Load());
+                    var list = DeepCleaner.AllTargets(UserProfiles.Load());
                     DeepCleaner.Measure(list, now, CancellationToken.None, progress);
                     return list;
                 });
@@ -294,6 +294,10 @@ namespace YCBox.App.ViewModels
             var me = new UserProfile("S-1-5-21-1", "zhang", @"C:\Users\zhang", now.AddHours(-2), true);
             var old = new UserProfile("S-1-5-21-2", "li", @"C:\Users\li", new DateTime(2023, 8, 30), false);
             var targets = DeepCleaner.Targets(new[] { me, old });
+            targets.Add(Sample("old:wxwork-upgrade:2", "企业微信 · 升级安装包旧版本", "已经装过的 1 个升级包。", old, 1381));
+            targets.Add(Sample("old:wxwork-wmpf:2", "企业微信 · 小程序运行库旧版本", "保留正在用的 2.0.10436.6，删除 7 个旧版本。", old, 1030));
+            targets.Add(Sample("old:wps:2", "WPS · 程序旧版本", "保留正在用的 11.1.0.14309，删除 1 个旧版本。", old, 1061));
+            targets.Add(Sample("old:wxwork-upgrade:1", "企业微信 · 升级安装包旧版本", "已经装过的 1 个升级包。", me, 1562));
             var sizes = new Dictionary<string, long>
             {
                 ["temp:S-1-5-21-1"] = 34L << 20,
@@ -301,12 +305,15 @@ namespace YCBox.App.ViewModels
                 ["windows-temp"] = 12L << 20,
                 ["update-cache"] = 953L << 20,
             };
-            foreach (var t in targets)
+            foreach (var t in targets.Where(t => t.Kind != DeepCleanKind.OldVersions))
             {
                 t.Bytes = sizes.TryGetValue(t.Id, out var b) ? b : 0;
                 t.Files = (int)(t.Bytes >> 16);
             }
             Show(targets, now);
         }
+
+        private static DeepCleanTarget Sample(string id, string title, string description, UserProfile owner, long mb) =>
+            new DeepCleanTarget(id, title, description, owner.Path, DeepCleanKind.OldVersions, TimeSpan.Zero, owner) { Bytes = mb << 20, Files = (int)(mb * 3) };
     }
 }

@@ -16,6 +16,9 @@ namespace YCBox.Core.DeepClean
 
         /// <summary>Windows 更新下载缓存：先停更新服务，删完再按原状态启动。</summary>
         UpdateCache,
+
+        /// <summary>软件的旧版本文件夹（见 <see cref="OldVersions"/>）：整个文件夹删掉。</summary>
+        OldVersions,
     }
 
     /// <summary>深度清理里的一项：一个文件夹，属于哪个账户（系统项为 null），扫出来多大。</summary>
@@ -35,7 +38,12 @@ namespace YCBox.Core.DeepClean
         public string Id { get; }
         public string Title { get; }
         public string Description { get; }
+
+        /// <summary>OldFiles、UpdateCache：清理这个文件夹；OldVersions：规则所在位置（只用于日志）。</summary>
         public string Root { get; }
+
+        /// <summary>OldVersions：要整个删掉的版本文件夹。</summary>
+        public List<string> Folders { get; } = new List<string>();
         public DeepCleanKind Kind { get; }
 
         /// <summary>修改时间比这还新的文件不动（可能正在用）。</summary>
@@ -88,6 +96,14 @@ namespace YCBox.Core.DeepClean
             return list;
         }
 
+        /// <summary>全部项目：每个账户的临时文件、系统项、各软件的旧版本（还没算大小）。</summary>
+        public static List<DeepCleanTarget> AllTargets(IList<UserProfile> profiles)
+        {
+            var list = Targets(profiles);
+            list.AddRange(OldVersions.Targets(profiles, OldVersions.InstalledVersions(), OldVersions.RunningPaths()));
+            return list;
+        }
+
         /// <summary>算每一项能清多大（只读）。</summary>
         public static void Measure(IEnumerable<DeepCleanTarget> targets, DateTime now, CancellationToken token, IProgress<string> progress = null)
         {
@@ -97,10 +113,19 @@ namespace YCBox.Core.DeepClean
                 progress?.Report(t.Owner != null ? "正在统计 " + t.Owner.Name + " 的" + t.Title + "…" : "正在统计" + t.Title + "…");
                 long bytes = 0;
                 var files = 0;
-                foreach (var f in EligibleFiles(t.Root, now - t.MinAge, token))
+                var files_ = t.Kind == DeepCleanKind.OldVersions
+                    ? t.Folders.Where(d => OldVersions.IsDeletable(d, t.Owner?.Path)).SelectMany(d => AllFiles(d, token))
+                    : EligibleFiles(t.Root, now - t.MinAge, token);
+                foreach (var f in files_)
                 {
-                    bytes += f.Length;
-                    files++;
+                    try
+                    {
+                        bytes += f.Length;
+                        files++;
+                    }
+                    catch (Exception)
+                    {
+                    }
                 }
                 t.Bytes = bytes;
                 t.Files = files;
@@ -123,6 +148,8 @@ namespace YCBox.Core.DeepClean
                 {
                     if (t.Kind == DeepCleanKind.UpdateCache)
                         CleanUpdateCache(t, now, result, token);
+                    else if (t.Kind == DeepCleanKind.OldVersions)
+                        CleanOldVersions(t, result, token);
                     else
                         CleanFolder(t.Root, now - t.MinAge, result, token);
                 }
@@ -182,6 +209,120 @@ namespace YCBox.Core.DeepClean
                     {
                     }
                     sc.Dispose();
+                }
+            }
+        }
+
+        /// <summary>整个删掉旧版本文件夹；删前再查一次有没有程序正从里面运行。</summary>
+        private static void CleanOldVersions(DeepCleanTarget t, DeepCleanResult result, CancellationToken token)
+        {
+            var running = OldVersions.RunningPaths();
+            foreach (var dir in t.Folders)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!OldVersions.IsDeletable(dir, t.Owner?.Path) || !Directory.Exists(dir))
+                    continue;
+                var prefix = dir.TrimEnd('\\') + "\\";
+                if (running.Any(p => p.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                {
+                    result.Errors.Add(t.Title + "：" + Path.GetFileName(dir) + " 正在运行，已跳过");
+                    continue;
+                }
+                DeleteTree(new DirectoryInfo(dir), result, token);
+            }
+        }
+
+        /// <summary>删整个文件夹：不进入联接（只删联接本身）；删不掉的文件跳过，文件夹留着。</summary>
+        internal static void DeleteTree(DirectoryInfo dir, DeepCleanResult result, CancellationToken token)
+        {
+            FileInfo[] files;
+            DirectoryInfo[] subs;
+            try
+            {
+                files = dir.GetFiles();
+                subs = dir.GetDirectories();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)
+            {
+                result.SkippedFiles++;
+                return;
+            }
+            foreach (var f in files)
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    var size = (f.Attributes & FileAttributes.ReparsePoint) != 0 ? 0 : f.Length;
+                    if ((f.Attributes & FileAttributes.ReadOnly) != 0)
+                        f.Attributes &= ~FileAttributes.ReadOnly;
+                    f.Delete();
+                    result.FreedBytes += size;
+                    result.DeletedFiles++;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)
+                {
+                    result.SkippedFiles++;
+                }
+            }
+            foreach (var s in subs)
+            {
+                try
+                {
+                    if ((s.Attributes & FileAttributes.ReparsePoint) != 0)
+                    {
+                        s.Delete();
+                        continue;
+                    }
+                }
+                catch (Exception)
+                {
+                    continue;
+                }
+                DeleteTree(s, result, token);
+            }
+            try
+            {
+                if ((dir.Attributes & FileAttributes.ReadOnly) != 0)
+                    dir.Attributes &= ~FileAttributes.ReadOnly;
+                dir.Delete();
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        /// <summary>文件夹里所有文件（不进入联接）。</summary>
+        internal static IEnumerable<FileInfo> AllFiles(string root, CancellationToken token)
+        {
+            var stack = new Stack<DirectoryInfo>();
+            stack.Push(new DirectoryInfo(root));
+            while (stack.Count > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                var dir = stack.Pop();
+                FileInfo[] files;
+                DirectoryInfo[] subs;
+                try
+                {
+                    files = dir.GetFiles();
+                    subs = dir.GetDirectories();
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)
+                {
+                    continue;
+                }
+                foreach (var f in files)
+                    yield return f;
+                foreach (var s in subs)
+                {
+                    try
+                    {
+                        if ((s.Attributes & FileAttributes.ReparsePoint) == 0)
+                            stack.Push(s);
+                    }
+                    catch (Exception)
+                    {
+                    }
                 }
             }
         }

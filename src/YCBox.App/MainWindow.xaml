@@ -1359,7 +1359,7 @@
                 <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
                             Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Style="{StaticResource StateTitle}" Text="很干净" />
-                    <TextBlock Style="{StaticResource StateBody}" Text="所有账户都没有需要清理的临时文件和更新缓存。" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="所有账户都没有需要清理的临时文件、更新缓存和软件旧版本。" />
                 </StackPanel>
 
                 <ScrollViewer x:Name="DeepCleanScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
