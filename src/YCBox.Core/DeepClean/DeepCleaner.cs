@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.ServiceProcess;
+using System.Text;
+using System.Threading;
+
+namespace YCBox.Core.DeepClean
+{
+    /// <summary>怎么清这一项。</summary>
+    public enum DeepCleanKind
+    {
+        /// <summary>删文件夹里超过一定时间没改过的文件，再删掉空文件夹（临时文件）。</summary>
+        OldFiles,
+
+        /// <summary>Windows 更新下载缓存：先停更新服务，删完再按原状态启动。</summary>
+        UpdateCache,
+    }
+
+    /// <summary>深度清理里的一项：一个文件夹，属于哪个账户（系统项为 null），扫出来多大。</summary>
+    public sealed class DeepCleanTarget
+    {
+        public DeepCleanTarget(string id, string title, string description, string root, DeepCleanKind kind, TimeSpan minAge, UserProfile owner = null)
+        {
+            Id = id;
+            Title = title;
+            Description = description;
+            Root = root;
+            Kind = kind;
+            MinAge = minAge;
+            Owner = owner;
+        }
+
+        public string Id { get; }
+        public string Title { get; }
+        public string Description { get; }
+        public string Root { get; }
+        public DeepCleanKind Kind { get; }
+
+        /// <summary>修改时间比这还新的文件不动（可能正在用）。</summary>
+        public TimeSpan MinAge { get; }
+
+        /// <summary>属于哪个账户；系统项为 null。</summary>
+        public UserProfile Owner { get; }
+
+        public long Bytes { get; internal set; }
+        public int Files { get; internal set; }
+    }
+
+    /// <summary>一次清理的结果。</summary>
+    public sealed class DeepCleanResult
+    {
+        public long FreedBytes { get; internal set; }
+        public int DeletedFiles { get; internal set; }
+
+        /// <summary>正在使用、没权限等原因没删掉的文件数。</summary>
+        public int SkippedFiles { get; internal set; }
+
+        public List<string> Errors { get; } = new List<string>();
+    }
+
+    /// <summary>
+    /// 深度清理：扫描所有账户（不只是当前登录的账户）的临时文件，以及 Windows 更新下载缓存。
+    /// 只删规则里写明的文件夹里的文件；不跟随联接和符号链接；删不掉的跳过。
+    /// </summary>
+    public static class DeepCleaner
+    {
+        internal static readonly TimeSpan TempMinAge = TimeSpan.FromDays(1);
+        private static readonly string[] UpdateServices = { "wuauserv", "bits" };
+
+        public static string LogPath => AppPaths.Data("deepclean.log");
+
+        /// <summary>列出要扫描的项目（还没算大小）。</summary>
+        public static List<DeepCleanTarget> Targets(IEnumerable<UserProfile> profiles)
+        {
+            var list = new List<DeepCleanTarget>();
+            foreach (var p in profiles)
+            {
+                list.Add(new DeepCleanTarget("temp:" + p.Sid, "临时文件", "软件运行时留下的临时文件。不动一天内新建的和正在使用的。",
+                    Path.Combine(p.Path, @"AppData\Local\Temp"), DeepCleanKind.OldFiles, TempMinAge, p));
+            }
+            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            list.Add(new DeepCleanTarget("windows-temp", "系统临时文件", "Windows 和系统服务留下的临时文件。不动一天内新建的和正在使用的。",
+                Path.Combine(windows, "Temp"), DeepCleanKind.OldFiles, TempMinAge));
+            list.Add(new DeepCleanTarget("update-cache", "Windows 更新下载缓存", "已经下载过的更新安装包。清理时会暂停更新服务，之后自动恢复。",
+                Path.Combine(windows, @"SoftwareDistribution\Download"), DeepCleanKind.UpdateCache, TimeSpan.Zero));
+            return list;
+        }
+
+        /// <summary>算每一项能清多大（只读）。</summary>
+        public static void Measure(IEnumerable<DeepCleanTarget> targets, DateTime now, CancellationToken token, IProgress<string> progress = null)
+        {
+            foreach (var t in targets)
+            {
+                token.ThrowIfCancellationRequested();
+                progress?.Report(t.Owner != null ? "正在统计 " + t.Owner.Name + " 的" + t.Title + "…" : "正在统计" + t.Title + "…");
+                long bytes = 0;
+                var files = 0;
+                foreach (var f in EligibleFiles(t.Root, now - t.MinAge, token))
+                {
+                    bytes += f.Length;
+                    files++;
+                }
+                t.Bytes = bytes;
+                t.Files = files;
+            }
+        }
+
+        /// <summary>清理选中的项目，每一项写一行日志到 Data\deepclean.log。</summary>
+        public static DeepCleanResult Clean(IEnumerable<DeepCleanTarget> targets, DateTime now, CancellationToken token, IProgress<string> progress = null)
+        {
+            var result = new DeepCleanResult();
+            var log = new StringBuilder();
+            log.AppendLine("==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " 深度清理");
+            foreach (var t in targets)
+            {
+                token.ThrowIfCancellationRequested();
+                progress?.Report(t.Owner != null ? "正在清理 " + t.Owner.Name + " 的" + t.Title + "…" : "正在清理" + t.Title + "…");
+                var before = result.FreedBytes;
+                var deletedBefore = result.DeletedFiles;
+                try
+                {
+                    if (t.Kind == DeepCleanKind.UpdateCache)
+                        CleanUpdateCache(t, now, result, token);
+                    else
+                        CleanFolder(t.Root, now - t.MinAge, result, token);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    result.Errors.Add(t.Title + "：" + ex.Message);
+                }
+                log.AppendLine(string.Format("{0}\t{1}\t{2} 个文件\t{3:N0} 字节\t{4}",
+                    t.Owner?.Name ?? "系统", t.Title, result.DeletedFiles - deletedBefore, result.FreedBytes - before, t.Root));
+            }
+            log.AppendLine(string.Format("合计 {0} 个文件，{1:N0} 字节；跳过 {2} 个", result.DeletedFiles, result.FreedBytes, result.SkippedFiles));
+            WriteLog(log.ToString());
+            return result;
+        }
+
+        private static void CleanUpdateCache(DeepCleanTarget t, DateTime now, DeepCleanResult result, CancellationToken token)
+        {
+            var stopped = new List<ServiceController>();
+            try
+            {
+                foreach (var name in UpdateServices)
+                {
+                    var sc = new ServiceController(name);
+                    try
+                    {
+                        if (sc.Status == ServiceControllerStatus.Stopped)
+                        {
+                            sc.Dispose();
+                            continue;
+                        }
+                        sc.Stop();
+                        sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(30));
+                        stopped.Add(sc);
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException || ex is System.ServiceProcess.TimeoutException)
+                    {
+                        sc.Dispose();
+                        // 停不下来（正在安装更新）：这次不清，免得删到正在用的文件
+                        throw new InvalidOperationException("Windows 更新正在工作，等更新装完再清理");
+                    }
+                }
+                CleanFolder(t.Root, now - t.MinAge, result, token);
+            }
+            finally
+            {
+                foreach (var sc in stopped)
+                {
+                    try
+                    {
+                        sc.Start();
+                    }
+                    catch (Exception)
+                    {
+                    }
+                    sc.Dispose();
+                }
+            }
+        }
+
+        /// <summary>删 root 里修改时间早于 cutoff 的文件，再删空文件夹（root 本身保留）。</summary>
+        internal static void CleanFolder(string root, DateTime cutoff, DeepCleanResult result, CancellationToken token)
+        {
+            if (!IsSafeRoot(root))
+                return;
+            foreach (var f in EligibleFiles(root, cutoff, token))
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    var size = f.Length;
+                    if ((f.Attributes & FileAttributes.ReadOnly) != 0)
+                        f.Attributes &= ~FileAttributes.ReadOnly;
+                    f.Delete();
+                    result.FreedBytes += size;
+                    result.DeletedFiles++;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)
+                {
+                    result.SkippedFiles++;
+                }
+            }
+            RemoveEmptyFolders(new DirectoryInfo(root), cutoff, isRoot: true);
+        }
+
+        /// <summary>root 下修改时间早于 cutoff 的文件；不进入联接、符号链接。</summary>
+        internal static IEnumerable<FileInfo> EligibleFiles(string root, DateTime cutoff, CancellationToken token)
+        {
+            if (!IsSafeRoot(root))
+                yield break;
+            var stack = new Stack<DirectoryInfo>();
+            stack.Push(new DirectoryInfo(root));
+            while (stack.Count > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                var dir = stack.Pop();
+                FileInfo[] files;
+                DirectoryInfo[] subs;
+                try
+                {
+                    files = dir.GetFiles();
+                    subs = dir.GetDirectories();
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException)
+                {
+                    continue;
+                }
+                foreach (var f in files)
+                {
+                    DateTime written;
+                    try
+                    {
+                        if ((f.Attributes & FileAttributes.ReparsePoint) != 0)
+                            continue;
+                        written = f.LastWriteTime;
+                    }
+                    catch (Exception)
+                    {
+                        continue;
+                    }
+                    if (written < cutoff)
+                        yield return f;
+                }
+                foreach (var s in subs)
+                {
+                    try
+                    {
+                        if ((s.Attributes & FileAttributes.ReparsePoint) == 0)
+                            stack.Push(s);
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+            }
+        }
+
+        private static bool RemoveEmptyFolders(DirectoryInfo dir, DateTime cutoff, bool isRoot)
+        {
+            DirectoryInfo[] subs;
+            try
+            {
+                if (!isRoot && (dir.Attributes & FileAttributes.ReparsePoint) != 0)
+                    return false;
+                subs = dir.GetDirectories();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+            var allGone = true;
+            foreach (var s in subs)
+                allGone &= RemoveEmptyFolders(s, cutoff, isRoot: false);
+            if (isRoot || !allGone)
+                return false;
+            try
+            {
+                // 新建的空文件夹可能正要往里写东西，留着
+                if (dir.CreationTime >= cutoff || dir.EnumerateFileSystemInfos().Any())
+                    return false;
+                dir.Delete();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>只允许清理已知的几类文件夹，防止路径算错时删到别处。</summary>
+        internal static bool IsSafeRoot(string root)
+        {
+            if (string.IsNullOrEmpty(root) || !Path.IsPathRooted(root))
+                return false;
+            string full;
+            try
+            {
+                full = Path.GetFullPath(root).TrimEnd('\\');
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+            if (full.Length <= 3 || !Directory.Exists(full))
+                return false;
+            try
+            {
+                if ((new DirectoryInfo(full).Attributes & FileAttributes.ReparsePoint) != 0)
+                    return false;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\');
+            return full.EndsWith(@"\AppData\Local\Temp", StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(full, windows + @"\Temp", StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(full, windows + @"\SoftwareDistribution\Download", StringComparison.OrdinalIgnoreCase)
+                   || IsTestRoot(full);
+        }
+
+        /// <summary>单元测试用：系统临时目录下以 ycbox-deepclean-test 开头的文件夹。</summary>
+        private static bool IsTestRoot(string full)
+        {
+            var name = Path.GetFileName(full);
+            return name.StartsWith("ycbox-deepclean-test", StringComparison.OrdinalIgnoreCase)
+                   && full.StartsWith(Path.GetTempPath().TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void WriteLog(string text)
+        {
+            try
+            {
+                var path = LogPath;
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                if (File.Exists(path) && new FileInfo(path).Length > 256 * 1024)
+                {
+                    var old = File.ReadAllText(path, Encoding.UTF8);
+                    File.WriteAllText(path, old.Substring(old.Length / 2), Encoding.UTF8);
+                }
+                File.AppendAllText(path, text, Encoding.UTF8);
+            }
+            catch (Exception)
+            {
+            }
+        }
+    }
+}

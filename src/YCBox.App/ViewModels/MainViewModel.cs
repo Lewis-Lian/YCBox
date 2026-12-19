@@ -82,7 +82,7 @@ namespace YCBox.App.ViewModels
             Home = new HomeViewModel(this);
         }
 
-        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 首页，9 = 常用工具，10 = 打印修复，11 = 系统优化，12 = 办公应用。</summary>
+        /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 首页，9 = 常用工具，10 = 打印修复，11 = 系统优化，12 = 办公应用，13 = 深度清理。</summary>
         private int _tab;
 
         private const int HomeTab = 8;
@@ -90,6 +90,10 @@ namespace YCBox.App.ViewModels
         private const int PrinterTab = 10;
         private const int OptimizeTab = 11;
         private const int AppsTab = 12;
+        private const int DeepCleanTab = 13;
+
+        /// <summary>深度清理页：所有账户的临时文件、更新缓存。</summary>
+        public DeepCleanViewModel DeepClean { get; } = new DeepCleanViewModel();
 
         /// <summary>办公应用页：PDF 工具等小工具，点开是独立窗口。</summary>
         public Apps.MyAppsViewModel MyApps { get; } = new Apps.MyAppsViewModel();
@@ -151,6 +155,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsPrinterTab));
             OnPropertyChanged(nameof(IsOptimizeTab));
             OnPropertyChanged(nameof(IsAppsTab));
+            OnPropertyChanged(nameof(IsDeepCleanTab));
             OnPropertyChanged(nameof(ShowAfterClean));
             OnPropertyChanged(nameof(ShowGain));
             OnPropertyChanged(nameof(BarUsed));
@@ -165,6 +170,8 @@ namespace YCBox.App.ViewModels
                 Optimize.OnShown();
             if (tab == AppsTab)
                 MyApps.OnShown();
+            if (tab == DeepCleanTab)
+                DeepClean.OnShown();
             if (tab == 2)
                 Startup.OnShown();
             if (tab == 3)
@@ -256,7 +263,13 @@ namespace YCBox.App.ViewModels
             set { if (value) SetTab(AppsTab); }
         }
 
-        /// <summary>打开某一页（启动页设置、快速优化里的链接用）：0 垃圾清理 … 6 右键菜单，7 首页，8 常用工具，9 打印修复，10 系统优化，11 办公应用。</summary>
+        public bool IsDeepCleanTab
+        {
+            get => _tab == DeepCleanTab;
+            set { if (value) SetTab(DeepCleanTab); }
+        }
+
+        /// <summary>打开某一页（启动页设置、快速优化里的链接用）：0 垃圾清理 … 6 右键菜单，7 首页，8 常用工具，9 打印修复，10 系统优化，11 办公应用，12 深度清理。</summary>
         internal void OpenPage(int page)
         {
             if (page == Core.AppSettings.HomePage)
@@ -269,6 +282,8 @@ namespace YCBox.App.ViewModels
                 SetTab(OptimizeTab);
             else if (page == Core.AppSettings.AppsPage)
                 SetTab(AppsTab);
+            else if (page == Core.AppSettings.DeepCleanPage)
+                SetTab(DeepCleanTab);
             else if (page >= 0 && page < Core.AppSettings.PageCount)
                 SetTab(page);
         }

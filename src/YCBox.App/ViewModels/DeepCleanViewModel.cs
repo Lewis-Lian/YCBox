@@ -1,0 +1,312 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Input;
+using FluentCleaner.Models;
+using YCBox.App.Infrastructure;
+using YCBox.Core.DeepClean;
+
+namespace YCBox.App.ViewModels
+{
+    /// <summary>深度清理里的一行。</summary>
+    public sealed class DeepCleanItemViewModel : ObservableObject
+    {
+        private readonly Action _changed;
+        private bool _isChecked = true;
+
+        internal DeepCleanItemViewModel(DeepCleanTarget target, Action changed)
+        {
+            Target = target;
+            _changed = changed;
+        }
+
+        internal DeepCleanTarget Target { get; }
+
+        public string Title => Target.Title;
+        public string Description => Target.Description;
+        public string SizeText => ScanResult.FormatBytes(Target.Bytes);
+        public string FilesText => Target.Files.ToString("N0") + " 个文件";
+
+        public bool IsChecked
+        {
+            get => _isChecked;
+            set
+            {
+                if (SetProperty(ref _isChecked, value))
+                    _changed();
+            }
+        }
+    }
+
+    /// <summary>一组：一个账户，或“系统”。</summary>
+    public sealed class DeepCleanGroupViewModel
+    {
+        public string Title { get; internal set; }
+
+        /// <summary>标题旁的标签：当前账户 / 3 年没登录。</summary>
+        public string Badge { get; internal set; }
+
+        public bool HasBadge => !string.IsNullOrEmpty(Badge);
+
+        /// <summary>长期没登录的账户，标签用醒目的颜色。</summary>
+        public bool IsDormant { get; internal set; }
+
+        public string Subtitle { get; internal set; }
+        public string TotalText { get; internal set; }
+        public IReadOnlyList<DeepCleanItemViewModel> Items { get; internal set; }
+    }
+
+    /// <summary>深度清理页：所有账户的临时文件、Windows 更新下载缓存。</summary>
+    public sealed class DeepCleanViewModel : ObservableObject
+    {
+        private bool _busy;
+        private bool _scanned;
+        private bool _shown;
+        private string _status;
+        private string _result;
+        private bool _resultGood;
+
+        public DeepCleanViewModel()
+        {
+            ScanCommand = new AsyncCommand(ScanAsync, () => !_busy);
+            CleanCommand = new AsyncCommand(CleanAsync, () => !_busy && SelectedCount > 0);
+        }
+
+        public ObservableCollection<DeepCleanGroupViewModel> Groups { get; } = new ObservableCollection<DeepCleanGroupViewModel>();
+
+        private IEnumerable<DeepCleanItemViewModel> Items => Groups.SelectMany(g => g.Items);
+
+        public ICommand ScanCommand { get; }
+        public ICommand CleanCommand { get; }
+
+        internal void OnShown()
+        {
+            if (_shown)
+                return;
+            _shown = true;
+            ScanCommand.Execute(null);
+        }
+
+        public bool IsBusy => _busy;
+        public bool IsScanned => _scanned;
+        public bool HasItems => Groups.Count > 0;
+        public bool IsEmpty => _scanned && !_busy && Groups.Count == 0;
+
+        /// <summary>第一次扫描：列表还没有内容，显示居中的进度。</summary>
+        public bool ShowLoading => _busy && Groups.Count == 0;
+
+        /// <summary>清理或重新扫描：列表上方显示一条进度。</summary>
+        public bool ShowWorking => _busy && Groups.Count > 0;
+
+        /// <summary>扫描、清理时的进度文字。</summary>
+        public string Status
+        {
+            get => _status;
+            private set => SetProperty(ref _status, value);
+        }
+
+        public int SelectedCount => Items.Count(i => i.IsChecked);
+        private long SelectedBytes => Items.Where(i => i.IsChecked).Sum(i => i.Target.Bytes);
+
+        public string CleanText => SelectedCount > 0 ? "清理 " + ScanResult.FormatBytes(SelectedBytes) : "清理";
+
+        public string SelectionText
+        {
+            get
+            {
+                if (_busy)
+                    return Status;
+                if (!_scanned)
+                    return "扫描这台电脑上所有账户的临时文件和系统更新缓存。";
+                if (Groups.Count == 0)
+                    return "没有需要清理的内容。";
+                return SelectedCount == 0 ? "勾选要清理的项目。" : "已选 " + SelectedCount + " 项，共 " + ScanResult.FormatBytes(SelectedBytes) + "。";
+            }
+        }
+
+        public string Result
+        {
+            get => _result;
+            private set
+            {
+                if (SetProperty(ref _result, value))
+                    OnPropertyChanged(nameof(HasResult));
+            }
+        }
+
+        public bool HasResult => !string.IsNullOrEmpty(Result);
+
+        public bool ResultGood
+        {
+            get => _resultGood;
+            private set => SetProperty(ref _resultGood, value);
+        }
+
+        private void Raise()
+        {
+            OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(IsScanned));
+            OnPropertyChanged(nameof(HasItems));
+            OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(ShowLoading));
+            OnPropertyChanged(nameof(ShowWorking));
+            OnPropertyChanged(nameof(SelectedCount));
+            OnPropertyChanged(nameof(CleanText));
+            OnPropertyChanged(nameof(SelectionText));
+            CommandManager.InvalidateRequerySuggested();
+        }
+
+        private void SetBusy(bool busy)
+        {
+            _busy = busy;
+            Raise();
+        }
+
+        private void Report(string text)
+        {
+            Status = text;
+            OnPropertyChanged(nameof(SelectionText));
+        }
+
+        private async Task ScanAsync()
+        {
+            SetBusy(true);
+            Result = null;
+            Report("正在查找账户…");
+            try
+            {
+                var now = DateTime.Now;
+                var progress = new Progress<string>(Report);
+                var targets = await Task.Run(() =>
+                {
+                    var list = DeepCleaner.Targets(UserProfiles.Load());
+                    DeepCleaner.Measure(list, now, CancellationToken.None, progress);
+                    return list;
+                });
+                Show(targets, now);
+                _scanned = true;
+            }
+            catch (Exception ex)
+            {
+                ResultGood = false;
+                Result = "扫描时出错：" + ex.Message;
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+        }
+
+        private void Show(IEnumerable<DeepCleanTarget> targets, DateTime now)
+        {
+            Groups.Clear();
+            var found = targets.Where(t => t.Bytes > 0).ToList();
+            var system = found.Where(t => t.Owner == null).ToList();
+            if (system.Count > 0)
+                Groups.Add(Group("系统", null, false, "所有账户共用。", system));
+            foreach (var owner in found.Where(t => t.Owner != null).Select(t => t.Owner).Distinct()
+                         .OrderByDescending(o => o.IsCurrent).ThenByDescending(o => o.IsDormant(now)))
+            {
+                var dormant = owner.IsDormant(now);
+                string badge = null, subtitle;
+                if (owner.IsCurrent)
+                {
+                    badge = "当前账户";
+                    subtitle = "正在使用的账户。";
+                }
+                else if (dormant)
+                {
+                    badge = UserProfiles.IdleText(owner.LastUse.Value, now);
+                    subtitle = "上次登录是 " + owner.LastUse.Value.ToString("yyyy 年 M 月") + "。";
+                }
+                else
+                {
+                    subtitle = owner.LastUse.HasValue ? "上次登录是 " + owner.LastUse.Value.ToString("yyyy 年 M 月 d 日") + "。" : "其他账户。";
+                }
+                Groups.Add(Group(owner.Name, badge, dormant, subtitle, found.Where(t => t.Owner == owner)));
+            }
+            Raise();
+        }
+
+        private DeepCleanGroupViewModel Group(string title, string badge, bool dormant, string subtitle, IEnumerable<DeepCleanTarget> targets)
+        {
+            var items = targets.OrderByDescending(t => t.Bytes).Select(t => new DeepCleanItemViewModel(t, Raise)).ToList();
+            return new DeepCleanGroupViewModel
+            {
+                Title = title,
+                Badge = badge,
+                IsDormant = dormant,
+                Subtitle = subtitle,
+                TotalText = ScanResult.FormatBytes(items.Sum(i => i.Target.Bytes)),
+                Items = items,
+            };
+        }
+
+        private async Task CleanAsync()
+        {
+            var chosen = Items.Where(i => i.IsChecked).Select(i => i.Target).ToList();
+            var bytes = chosen.Sum(t => t.Bytes);
+            var ask = "删除选中的 " + chosen.Count + " 项，共 " + ScanResult.FormatBytes(bytes) + "？\n\n删除后不能恢复。正在使用的文件会跳过。";
+            if (chosen.Any(t => t.Kind == DeepCleanKind.UpdateCache))
+                ask += "\n\n清理更新缓存时会暂停 Windows 更新，清完自动恢复。";
+            if (!await Dialog.ConfirmAsync("深度清理", ask, "清理"))
+                return;
+
+            SetBusy(true);
+            Result = null;
+            try
+            {
+                var progress = new Progress<string>(Report);
+                var now = DateTime.Now;
+                var result = await Task.Run(() => DeepCleaner.Clean(chosen, now, CancellationToken.None, progress));
+                ResultGood = result.Errors.Count == 0;
+                var text = "已清理 " + ScanResult.FormatBytes(result.FreedBytes) + "，删除 " + result.DeletedFiles.ToString("N0") + " 个文件。";
+                if (result.SkippedFiles > 0)
+                    text += result.SkippedFiles.ToString("N0") + " 个文件正在使用，已跳过。";
+                if (result.Errors.Count > 0)
+                    text += string.Join("；", result.Errors) + "。";
+                Result = text;
+                Report("正在重新统计…");
+                var targets = Items.Select(i => i.Target).ToList();
+                await Task.Run(() => DeepCleaner.Measure(targets, DateTime.Now, CancellationToken.None, progress));
+                Show(targets, DateTime.Now);
+            }
+            catch (Exception ex)
+            {
+                ResultGood = false;
+                Result = "清理时出错：" + ex.Message;
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+        }
+
+        /// <summary>截图用的示例数据（不扫描本机）。</summary>
+        internal void ShowPreview()
+        {
+            _shown = true;
+            _scanned = true;
+            var now = new DateTime(2026, 12, 19);
+            var me = new UserProfile("S-1-5-21-1", "zhang", @"C:\Users\zhang", now.AddHours(-2), true);
+            var old = new UserProfile("S-1-5-21-2", "li", @"C:\Users\li", new DateTime(2023, 8, 30), false);
+            var targets = DeepCleaner.Targets(new[] { me, old });
+            var sizes = new Dictionary<string, long>
+            {
+                ["temp:S-1-5-21-1"] = 34L << 20,
+                ["temp:S-1-5-21-2"] = 5741L << 20,
+                ["windows-temp"] = 12L << 20,
+                ["update-cache"] = 953L << 20,
+            };
+            foreach (var t in targets)
+            {
+                t.Bytes = sizes.TryGetValue(t.Id, out var b) ? b : 0;
+                t.Files = (int)(t.Bytes >> 16);
+            }
+            Show(targets, now);
+        }
+    }
+}

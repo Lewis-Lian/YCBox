@@ -554,6 +554,13 @@
                         <TextBlock Style="{StaticResource NavLabel}" Text="垃圾清理" />
                     </StackPanel>
                 </RadioButton>
+                <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsDeepCleanTab}"
+                             AutomationProperties.Name="深度清理" ToolTip="深度清理" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource NavIcon}" Data="M 14.5,2.5 L 11,8.5 M 7,8.5 H 13.5 L 15,17 H 4.5 Z M 8.3,12 L 7.8,17 M 11.7,12 L 12.2,17" />
+                        <TextBlock Style="{StaticResource NavLabel}" Text="深度清理" />
+                    </StackPanel>
+                </RadioButton>
                 <RadioButton GroupName="Tabs" Style="{StaticResource NavItem}" IsChecked="{Binding IsOptimizeTab}"
                              AutomationProperties.Name="系统优化" ToolTip="系统优化" ToolTipService.IsEnabled="{Binding IsNavWide, ElementName=Root, Converter={x:Static local:InverseBooleanConverter.Instance}}">
                     <StackPanel Orientation="Horizontal">
@@ -1272,6 +1279,171 @@
                         </DockPanel>
                     </Border>
                 </Grid>
+            </Grid>
+        </DockPanel>
+
+        <!-- ================================================================ -->
+        <!-- ======================= 深度清理 ================================ -->
+        <!-- ================================================================ -->
+        <DockPanel DataContext="{Binding DeepClean}"
+                   Visibility="{Binding DataContext.IsDeepCleanTab, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+
+            <!-- 标题行 -->
+            <StackPanel DockPanel.Dock="Top" Margin="32,20,32,14">
+                <TextBlock Style="{StaticResource PageTitle}" Text="深度清理" />
+                <TextBlock Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="20"
+                           Text="扫描这台电脑上的所有账户，包括很久没登录的账户。" />
+            </StackPanel>
+
+            <!-- 底部操作栏 -->
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
+                    Padding="32,12,32,12">
+                <Grid MinHeight="36">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="删除后不能恢复，正在使用的文件会跳过。" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                        <Button Content="重新扫描" Command="{Binding ScanCommand}" Style="{StaticResource SecondaryButton}" Height="36" MinWidth="88"
+                                Visibility="{Binding IsScanned, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="{Binding CleanText}" Command="{Binding CleanCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 结果 -->
+            <Border DockPanel.Dock="Top" Margin="32,0,32,12" Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource WarnBar}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ResultGood}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource SuccessBackBrush}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource SuccessBackBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding Result}" TextWrapping="Wrap" LineHeight="20">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ResultGood}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+
+            <!-- 清理、重新扫描时的进度 -->
+            <ProgressBar DockPanel.Dock="Top" IsIndeterminate="{Binding ShowWorking, Mode=OneWay}" Margin="32,0,32,12"
+                         Visibility="{Binding ShowWorking, Converter={StaticResource BoolToVisibility}}" />
+
+            <Grid>
+                <!-- 第一次扫描 -->
+                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding ShowLoading, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="正在扫描" />
+                    <ProgressBar IsIndeterminate="{Binding ShowLoading, Mode=OneWay}" Margin="0,18,0,0" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="{Binding Status}" />
+                </StackPanel>
+
+                <!-- 什么都没有 -->
+                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Style="{StaticResource StateTitle}" Text="很干净" />
+                    <TextBlock Style="{StaticResource StateBody}" Text="所有账户都没有需要清理的临时文件和更新缓存。" />
+                </StackPanel>
+
+                <ScrollViewer x:Name="DeepCleanScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                              Visibility="{Binding HasItems, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl ItemsSource="{Binding Groups}" Focusable="False" Margin="32,0,32,24" MaxWidth="920" HorizontalAlignment="Stretch">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,20">
+                                    <!-- 分组标题：账户名 + 标签 + 合计 -->
+                                    <Grid Margin="2,0,20,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <Border CornerRadius="10" Padding="8,1,8,2" Margin="10,0,0,0" VerticalAlignment="Center"
+                                                    Visibility="{Binding HasBadge, Converter={StaticResource BoolToVisibility}}">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{StaticResource AccentTintBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsDormant}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource WarnBackBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding Badge}" FontSize="12">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{StaticResource AccentTextBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsDormant}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding TotalText}" FontFamily="{StaticResource NumberFont}" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding Subtitle}" Margin="2,0,0,8" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                                    <Border Style="{StaticResource Card}">
+                                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False" AlternationCount="100">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="18,14,20,15">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Top" Margin="0,2,14,0"
+                                                                      IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={x:Static local:InverseBooleanConverter.Instance}}"
+                                                                      AutomationProperties.Name="{Binding Title}" />
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                                <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,5,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2" Margin="24,0,0,0" VerticalAlignment="Top">
+                                                                <TextBlock Text="{Binding SizeText}" FontFamily="{StaticResource NumberFont}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                                                <TextBlock Text="{Binding FilesText}" FontSize="12" Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" HorizontalAlignment="Right" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource TemplatedParent}}" Value="0">
+                                                            <Setter TargetName="Row" Property="BorderThickness" Value="0" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </Grid>
         </DockPanel>
 

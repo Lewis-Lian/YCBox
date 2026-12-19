@@ -443,6 +443,8 @@ namespace YCBox.App.Capture
             await CapturePdfTool(outDir);
             await CaptureIdPhoto(outDir);
             await CaptureSmallApps(outDir);
+            await Shot("deepclean", 1100, 720, () => { vm.DeepClean.ShowPreview(); vm.IsDeepCleanTab = true; });
+            await Shot("deepclean-min", 860, 540, () => { });
             await Shot("printer", 1100, 720, () => { vm.Printer.ShowPreview(); vm.IsPrinterTab = true; });
             await Shot("printer-min", 860, 540, () => { });
             await Shot("printer-end", 1100, 720, () => window.PrinterScroll.ScrollToEnd());
