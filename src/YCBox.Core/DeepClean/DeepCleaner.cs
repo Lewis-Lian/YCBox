@@ -19,6 +19,9 @@ namespace YCBox.Core.DeepClean
 
         /// <summary>软件的旧版本文件夹（见 <see cref="OldVersions"/>）：整个文件夹删掉。</summary>
         OldVersions,
+
+        /// <summary>系统组件（WinSxS）：交给 DISM 清理被新补丁替换掉的旧组件。</summary>
+        ComponentStore,
     }
 
     /// <summary>深度清理里的一项：一个文件夹，属于哪个账户（系统项为 null），扫出来多大。</summary>
@@ -54,6 +57,15 @@ namespace YCBox.Core.DeepClean
 
         public long Bytes { get; internal set; }
         public int Files { get; internal set; }
+
+        /// <summary>大小要清完才知道的项目（系统组件）：用这句话代替大小，如“2 个旧组件包”。</summary>
+        public string SizeNote { get; internal set; }
+
+        /// <summary>扫完是否默认勾选；耗时很长的项目默认不勾。</summary>
+        public bool CheckedByDefault { get; internal set; } = true;
+
+        /// <summary>扫出了要清的东西。</summary>
+        public bool HasContent => Bytes > 0 || SizeNote != null;
     }
 
     /// <summary>一次清理的结果。</summary>
@@ -104,10 +116,25 @@ namespace YCBox.Core.DeepClean
             return list;
         }
 
+        /// <summary>系统组件一项（分析结果显示不值得清时返回 null）。</summary>
+        public static DeepCleanTarget ComponentTarget(ComponentStoreInfo info)
+        {
+            if (info == null || !info.WorthCleaning)
+                return null;
+            var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            return new DeepCleanTarget("component-store", "系统组件旧版本",
+                "被新补丁替换掉的旧系统文件（WinSxS），由系统自带的 DISM 清理。机械硬盘上可能要半小时以上，期间不要关机。",
+                Path.Combine(windows, "WinSxS"), DeepCleanKind.ComponentStore, TimeSpan.Zero)
+            {
+                SizeNote = info.ReclaimablePackages > 0 ? info.ReclaimablePackages + " 个旧组件包" : "可以清理",
+                CheckedByDefault = false,
+            };
+        }
+
         /// <summary>算每一项能清多大（只读）。</summary>
         public static void Measure(IEnumerable<DeepCleanTarget> targets, DateTime now, CancellationToken token, IProgress<string> progress = null)
         {
-            foreach (var t in targets)
+            foreach (var t in targets.Where(t => t.Kind != DeepCleanKind.ComponentStore))
             {
                 token.ThrowIfCancellationRequested();
                 progress?.Report(t.Owner != null ? "正在统计 " + t.Owner.Name + " 的" + t.Title + "…" : "正在统计" + t.Title + "…");
@@ -138,7 +165,8 @@ namespace YCBox.Core.DeepClean
             var result = new DeepCleanResult();
             var log = new StringBuilder();
             log.AppendLine("==== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " 深度清理");
-            foreach (var t in targets)
+            // 系统组件最慢，放到最后
+            foreach (var t in targets.OrderBy(t => t.Kind == DeepCleanKind.ComponentStore))
             {
                 token.ThrowIfCancellationRequested();
                 progress?.Report(t.Owner != null ? "正在清理 " + t.Owner.Name + " 的" + t.Title + "…" : "正在清理" + t.Title + "…");
@@ -150,6 +178,9 @@ namespace YCBox.Core.DeepClean
                         CleanUpdateCache(t, now, result, token);
                     else if (t.Kind == DeepCleanKind.OldVersions)
                         CleanOldVersions(t, result, token);
+                    else if (t.Kind == DeepCleanKind.ComponentStore)
+                        result.FreedBytes += ComponentStore.Cleanup(token,
+                            progress == null ? null : new Progress<int>(p => progress.Report("正在清理系统组件 " + p + "%（不要关机）…")));
                     else
                         CleanFolder(t.Root, now - t.MinAge, result, token);
                 }

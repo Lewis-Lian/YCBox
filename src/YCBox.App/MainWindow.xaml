@@ -1342,6 +1342,14 @@
                 </TextBlock>
             </Border>
 
+            <!-- 系统组件还在后台分析 -->
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="34,0,32,12"
+                        Visibility="{Binding ShowAnalyzing, Converter={StaticResource BoolToVisibility}}">
+                <ProgressBar IsIndeterminate="{Binding ShowAnalyzing, Mode=OneWay}" Width="120" VerticalAlignment="Center" />
+                <TextBlock Text="正在分析系统组件，可能要几分钟。其他项目可以先清理。" Margin="12,0,0,0" FontSize="12"
+                           Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" />
+            </StackPanel>
+
             <!-- 清理、重新扫描时的进度 -->
             <ProgressBar DockPanel.Dock="Top" IsIndeterminate="{Binding ShowWorking, Mode=OneWay}" Margin="32,0,32,12"
                          Visibility="{Binding ShowWorking, Converter={StaticResource BoolToVisibility}}" />

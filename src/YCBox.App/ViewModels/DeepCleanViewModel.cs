@@ -15,11 +15,12 @@ namespace YCBox.App.ViewModels
     public sealed class DeepCleanItemViewModel : ObservableObject
     {
         private readonly Action _changed;
-        private bool _isChecked = true;
+        private bool _isChecked;
 
-        internal DeepCleanItemViewModel(DeepCleanTarget target, Action changed)
+        internal DeepCleanItemViewModel(DeepCleanTarget target, bool isChecked, Action changed)
         {
             Target = target;
+            _isChecked = isChecked;
             _changed = changed;
         }
 
@@ -27,8 +28,8 @@ namespace YCBox.App.ViewModels
 
         public string Title => Target.Title;
         public string Description => Target.Description;
-        public string SizeText => ScanResult.FormatBytes(Target.Bytes);
-        public string FilesText => Target.Files.ToString("N0") + " 个文件";
+        public string SizeText => Target.SizeNote ?? ScanResult.FormatBytes(Target.Bytes);
+        public string FilesText => Target.SizeNote != null ? "清完才知道多大" : Target.Files.ToString("N0") + " 个文件";
 
         public bool IsChecked
         {
@@ -68,6 +69,14 @@ namespace YCBox.App.ViewModels
         private string _status;
         private string _result;
         private bool _resultGood;
+        private bool _analyzing;
+        private List<DeepCleanTarget> _targets = new List<DeepCleanTarget>();
+
+        /// <summary>刷新列表时保留用户改过的勾选。</summary>
+        private Dictionary<string, bool> _checked = new Dictionary<string, bool>();
+
+        /// <summary>系统组件一项：要单独用 DISM 分析几分钟，扫描完再在后台做，结果出来再加进列表。</summary>
+        private DeepCleanTarget _component;
 
         public DeepCleanViewModel()
         {
@@ -93,10 +102,13 @@ namespace YCBox.App.ViewModels
         public bool IsBusy => _busy;
         public bool IsScanned => _scanned;
         public bool HasItems => Groups.Count > 0;
-        public bool IsEmpty => _scanned && !_busy && Groups.Count == 0;
+        public bool IsEmpty => _scanned && !_busy && !_analyzing && Groups.Count == 0;
 
         /// <summary>第一次扫描：列表还没有内容，显示居中的进度。</summary>
-        public bool ShowLoading => _busy && Groups.Count == 0;
+        public bool ShowLoading => (_busy || _analyzing) && Groups.Count == 0;
+
+        /// <summary>列表已经出来，系统组件还在后台分析。</summary>
+        public bool ShowAnalyzing => _analyzing && !_busy && Groups.Count > 0;
 
         /// <summary>清理或重新扫描：列表上方显示一条进度。</summary>
         public bool ShowWorking => _busy && Groups.Count > 0;
@@ -153,6 +165,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(ShowLoading));
             OnPropertyChanged(nameof(ShowWorking));
+            OnPropertyChanged(nameof(ShowAnalyzing));
             OnPropertyChanged(nameof(SelectedCount));
             OnPropertyChanged(nameof(CleanText));
             OnPropertyChanged(nameof(SelectionText));
@@ -186,8 +199,9 @@ namespace YCBox.App.ViewModels
                     DeepCleaner.Measure(list, now, CancellationToken.None, progress);
                     return list;
                 });
-                Show(targets, now);
                 _scanned = true;
+                Show(targets, now);
+                AnalyzeComponents();
             }
             catch (Exception ex)
             {
@@ -200,10 +214,38 @@ namespace YCBox.App.ViewModels
             }
         }
 
+        /// <summary>后台用 DISM 分析系统组件（几分钟），不挡住其他项目的清理。</summary>
+        private async void AnalyzeComponents()
+        {
+            if (_analyzing)
+                return;
+            _analyzing = true;
+            if (!_busy)
+                Status = "正在分析系统组件，可能要几分钟…";
+            Raise();
+            ComponentStoreInfo info = null;
+            try
+            {
+                info = await Task.Run(() => ComponentStore.Analyze(CancellationToken.None));
+            }
+            catch (Exception)
+            {
+            }
+            _component = DeepCleaner.ComponentTarget(info);
+            _analyzing = false;
+            // 正在清理时先不刷新，清完重新显示时会带上
+            if (!_busy)
+                Show(_targets, DateTime.Now);
+            Raise();
+        }
+
         private void Show(IEnumerable<DeepCleanTarget> targets, DateTime now)
         {
+            _checked = Items.ToDictionary(i => i.Target.Id, i => i.IsChecked);
+            _targets = targets.Where(t => t.Kind != DeepCleanKind.ComponentStore).ToList();
+            var all = _component != null ? _targets.Concat(new[] { _component }) : _targets;
             Groups.Clear();
-            var found = targets.Where(t => t.Bytes > 0).ToList();
+            var found = all.Where(t => t.HasContent).ToList();
             var system = found.Where(t => t.Owner == null).ToList();
             if (system.Count > 0)
                 Groups.Add(Group("系统", null, false, "所有账户共用。", system));
@@ -233,7 +275,8 @@ namespace YCBox.App.ViewModels
 
         private DeepCleanGroupViewModel Group(string title, string badge, bool dormant, string subtitle, IEnumerable<DeepCleanTarget> targets)
         {
-            var items = targets.OrderByDescending(t => t.Bytes).Select(t => new DeepCleanItemViewModel(t, Raise)).ToList();
+            var items = targets.OrderByDescending(t => t.Bytes)
+                .Select(t => new DeepCleanItemViewModel(t, _checked.TryGetValue(t.Id, out var c) ? c : t.CheckedByDefault, Raise)).ToList();
             return new DeepCleanGroupViewModel
             {
                 Title = title,
@@ -252,6 +295,9 @@ namespace YCBox.App.ViewModels
             var ask = "删除选中的 " + chosen.Count + " 项，共 " + ScanResult.FormatBytes(bytes) + "？\n\n删除后不能恢复。正在使用的文件会跳过。";
             if (chosen.Any(t => t.Kind == DeepCleanKind.UpdateCache))
                 ask += "\n\n清理更新缓存时会暂停 Windows 更新，清完自动恢复。";
+            var component = chosen.Any(t => t.Kind == DeepCleanKind.ComponentStore);
+            if (component)
+                ask += "\n\n系统组件最后清理，可能要半小时以上，期间不要关机。清完后，已被新补丁替换的旧补丁不能再卸载。";
             if (!await Dialog.ConfirmAsync("深度清理", ask, "清理"))
                 return;
 
@@ -270,8 +316,10 @@ namespace YCBox.App.ViewModels
                     text += string.Join("；", result.Errors) + "。";
                 Result = text;
                 Report("正在重新统计…");
-                var targets = Items.Select(i => i.Target).ToList();
+                var targets = _targets.ToList();
                 await Task.Run(() => DeepCleaner.Measure(targets, DateTime.Now, CancellationToken.None, progress));
+                if (component)
+                    _component = null;
                 Show(targets, DateTime.Now);
             }
             catch (Exception ex)
@@ -283,6 +331,8 @@ namespace YCBox.App.ViewModels
             {
                 SetBusy(false);
             }
+            if (component)
+                AnalyzeComponents();
         }
 
         /// <summary>截图用的示例数据（不扫描本机）。</summary>
@@ -310,6 +360,7 @@ namespace YCBox.App.ViewModels
                 t.Bytes = sizes.TryGetValue(t.Id, out var b) ? b : 0;
                 t.Files = (int)(t.Bytes >> 16);
             }
+            _component = DeepCleaner.ComponentTarget(new ComponentStoreInfo { ReclaimablePackages = 2 });
             Show(targets, now);
         }
 

@@ -248,5 +248,74 @@ namespace YCBox.Core.Tests
                 Directory.Delete(profile, true);
             }
         }
+
+        // ---------- 第三步：系统组件 ----------
+
+        private const string AnalyzeOutput = @"
+Deployment Image Servicing and Management tool
+Version: 10.0.17763.1
+
+Image Version: 10.0.17763.5329
+
+[===========================100.0%==========================]
+
+Component Store (WinSxS) information:
+
+Windows Explorer Reported Size of Component Store : 17.92 GB
+
+Actual Size of Component Store : 17.80 GB
+
+    Shared with Windows : 6.98 GB
+    Backups and Disabled Features : 10.67 GB
+    Cache and Temporary Data : 147.52 MB
+
+Date of Last Cleanup : 2023-05-10 03:12:44
+
+Number of Reclaimable Packages : 2
+Component Store Cleanup Recommended : Yes
+
+The operation completed successfully.
+";
+
+        [Fact]
+        public void ParsesComponentStoreAnalysis()
+        {
+            var info = ComponentStore.ParseAnalysis(AnalyzeOutput);
+            Assert.NotNull(info);
+            Assert.Equal((long)(17.80 * (1L << 30)), info.ActualBytes);
+            Assert.Equal((long)(10.67 * (1L << 30)), info.BackupBytes);
+            Assert.Equal(2, info.ReclaimablePackages);
+            Assert.True(info.CleanupRecommended);
+            Assert.True(info.WorthCleaning);
+
+            var target = DeepCleaner.ComponentTarget(info);
+            Assert.Equal("2 个旧组件包", target.SizeNote);
+            Assert.False(target.CheckedByDefault);
+            Assert.True(target.HasContent);
+
+            var clean = ComponentStore.ParseAnalysis(AnalyzeOutput.Replace("Packages : 2", "Packages : 0").Replace("Recommended : Yes", "Recommended : No"));
+            Assert.False(clean.WorthCleaning);
+            Assert.Null(DeepCleaner.ComponentTarget(clean));
+            Assert.Null(ComponentStore.ParseAnalysis("Error: 87\r\n\r\nThe analyzecomponentstore option is unknown."));
+        }
+
+        [Fact]
+        public void ParsesDismSizesAndProgress()
+        {
+            Assert.Equal(147L << 20, ComponentStore.ParseSize("147.00 MB"));
+            Assert.Equal(512, ComponentStore.ParseSize("512 bytes"));
+            Assert.Equal((long)(1.5 * (1L << 30)), ComponentStore.ParseSize("1,50 GB"));
+            Assert.Equal(0, ComponentStore.ParseSize("n/a"));
+            Assert.Equal(42, ComponentStore.LastPercent("\r[====     10.0%   ]\r[=======    42.3%    ]"));
+            Assert.Null(ComponentStore.LastPercent("Image Version: 10.0"));
+        }
+
+        [Fact]
+        public void UsesSixtyFourBitDism()
+        {
+            var path = ComponentStore.DismPath();
+            Assert.EndsWith(@"\dism.exe", path, StringComparison.OrdinalIgnoreCase);
+            Assert.True(File.Exists(path));
+        }
     }
 }
