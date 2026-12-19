@@ -1438,7 +1438,7 @@
                                                                     </Border>
                                                                 </WrapPanel>
                                                                 <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,5,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" LineHeight="18" />
-                                                                <Button Content="打开位置" Command="{Binding OpenCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,6,0,0" FontSize="12"
+                                                                <Button Content="打开位置" Command="{Binding OpenCommand}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="-10,1,0,-5" FontSize="12"
                                                                         Visibility="{Binding IsInfo, Converter={StaticResource BoolToVisibility}}" />
                                                             </StackPanel>
                                                             <StackPanel Grid.Column="2" Margin="24,0,0,0" VerticalAlignment="Top">
