@@ -379,6 +379,9 @@ namespace YCBox.App.ViewModels
             targets.Add(Sample("old:wps:2", "WPS · 程序旧版本", "保留正在用的 11.1.0.14309，删除 1 个旧版本。", old, 1061));
             targets.Add(AppSample("qq-logs", old, 366));
             targets.Add(AppSample("360safe-leftover", old, 365));
+            targets.Add(new DeepCleanTarget("chromium-cache:" + old.Sid, "其他软件 · 内置浏览器缓存",
+                "Feishu、NetEase、BaiduNetdisk 里内置浏览器的缓存，软件会自动重新生成。", old.Path + @"\AppData", DeepCleanKind.BrowserCache, TimeSpan.Zero, old)
+            { Bytes = 487L << 20, Files = 2310 });
             var dl = new DeepCleanTarget("downloads:" + me.Sid, "下载文件夹里的安装程序",
                 "下载文件夹里一周前的 3 个安装程序（.exe、.msi），已经装好的软件不受影响。以后重装要重新下载。",
                 me.Path + @"\Downloads", DeepCleanKind.Downloads, TimeSpan.Zero, me) { CheckedByDefault = false, Bytes = 612L << 20, Files = 3 };

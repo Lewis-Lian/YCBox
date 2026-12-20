@@ -58,6 +58,12 @@ namespace YCBox.Core.DeepClean
 
         internal static void Clean(DeepCleanTarget t, DeepCleanResult result, CancellationToken token)
         {
+            var trusted = SafeDelete.TrustedRoot(t.Root);
+            if (trusted == null)
+            {
+                result.Errors.Add(t.Title + "：下载文件夹的路径经过联接或无法确认实际位置，已跳过");
+                return;
+            }
             foreach (var path in t.FilePaths)
             {
                 token.ThrowIfCancellationRequested();
@@ -69,9 +75,11 @@ namespace YCBox.Core.DeepClean
                     if (!f.Exists || (f.Attributes & FileAttributes.ReparsePoint) != 0)
                         continue;
                     var size = f.Length;
-                    if ((f.Attributes & FileAttributes.ReadOnly) != 0)
-                        f.Attributes &= ~FileAttributes.ReadOnly;
-                    f.Delete();
+                    if (!SafeDelete.Delete(f.FullName, trusted))
+                    {
+                        result.SkippedFiles++;
+                        continue;
+                    }
                     result.FreedBytes += size;
                     result.DeletedFiles++;
                 }

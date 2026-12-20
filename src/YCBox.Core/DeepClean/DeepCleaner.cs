@@ -29,6 +29,9 @@ namespace YCBox.Core.DeepClean
         /// <summary>下载文件夹里的安装程序：删 FilePaths 里列出的文件。</summary>
         Downloads,
 
+        /// <summary>没写规则的软件的内嵌浏览器缓存（见 <see cref="ChromiumCaches"/>）：删 Folders 里每个缓存文件夹中的文件。</summary>
+        BrowserCache,
+
         /// <summary>只供参考：只显示大小和后果，不能勾选，也永远不删。</summary>
         Info,
     }
@@ -141,6 +144,7 @@ namespace YCBox.Core.DeepClean
             list.AddRange(OldVersions.Targets(profiles, installed, running)
                 .Where(t => !t.Folders.Any(f => covered.Any(c => f.StartsWith(c, StringComparison.OrdinalIgnoreCase)))));
             list.AddRange(apps);
+            list.AddRange(ChromiumCaches.Targets(profiles, running));
             list.AddRange(DownloadInstallers.Targets(profiles, DateTime.Now));
             list.AddRange(SystemHints.Targets());
             return list;
@@ -180,6 +184,8 @@ namespace YCBox.Core.DeepClean
                     files_ = t.Folders.Where(d => OldVersions.IsDeletable(d, t.Owner?.Path)).SelectMany(d => AllFiles(d, token));
                 else if (t.Kind == DeepCleanKind.Downloads)
                     files_ = t.FilePaths.Where(f => DownloadInstallers.IsInstaller(f, t.Owner?.Path)).Select(f => new FileInfo(f)).Where(f => f.Exists);
+                else if (t.Kind == DeepCleanKind.BrowserCache)
+                    files_ = t.Folders.Where(d => ChromiumCaches.IsCacheFolder(d, t.Owner?.Path)).SelectMany(d => Walk(d, now, null, token));
                 else if (t.Kind == DeepCleanKind.AppData)
                     files_ = t.Folders.Where(d => AppDataRules.IsRuleFolder(d, t.Rule, t.Owner?.Path)).SelectMany(d => Walk(d, now - t.MinAge, t.Rule.FilePattern, token));
                 else
@@ -224,6 +230,8 @@ namespace YCBox.Core.DeepClean
                         AppDataRules.Clean(t, now, result, token);
                     else if (t.Kind == DeepCleanKind.Downloads)
                         DownloadInstallers.Clean(t, result, token);
+                    else if (t.Kind == DeepCleanKind.BrowserCache)
+                        ChromiumCaches.Clean(t, now, result, token);
                     else if (t.Kind == DeepCleanKind.ComponentStore)
                         result.FreedBytes += ComponentStore.Cleanup(token,
                             progress == null ? null : new Progress<int>(p => progress.Report("正在清理系统组件 " + p + "%（不要关机）…")));
@@ -305,12 +313,22 @@ namespace YCBox.Core.DeepClean
                     result.Errors.Add(t.Title + "：" + Path.GetFileName(dir) + " 正在运行，已跳过");
                     continue;
                 }
-                DeleteTree(new DirectoryInfo(dir), result, token);
+                // 允许删的范围是上一级（版本文件夹本身也要删掉）；路径上有联接就整个不删
+                var trusted = SafeDelete.TrustedRoot(Path.GetDirectoryName(dir));
+                if (trusted == null || SafeDelete.TrustedRoot(dir) == null)
+                {
+                    result.Errors.Add(t.Title + "：" + Path.GetFileName(dir) + " 的路径经过联接，已跳过");
+                    continue;
+                }
+                DeleteTree(new DirectoryInfo(dir), trusted, result, token);
             }
         }
 
-        /// <summary>删整个文件夹：不进入联接（只删联接本身）；删不掉的文件跳过，文件夹留着。</summary>
-        internal static void DeleteTree(DirectoryInfo dir, DeepCleanResult result, CancellationToken token)
+        /// <summary>
+        /// 删整个文件夹：不进入联接（只删联接本身）；删不掉的文件跳过，文件夹留着。
+        /// 每个文件都按句柄确认实际在 <paramref name="trustedRoot"/> 里面才删。
+        /// </summary>
+        internal static void DeleteTree(DirectoryInfo dir, string trustedRoot, DeepCleanResult result, CancellationToken token)
         {
             FileInfo[] files;
             DirectoryInfo[] subs;
@@ -330,9 +348,11 @@ namespace YCBox.Core.DeepClean
                 try
                 {
                     var size = (f.Attributes & FileAttributes.ReparsePoint) != 0 ? 0 : f.Length;
-                    if ((f.Attributes & FileAttributes.ReadOnly) != 0)
-                        f.Attributes &= ~FileAttributes.ReadOnly;
-                    f.Delete();
+                    if (!SafeDelete.Delete(f.FullName, trustedRoot))
+                    {
+                        result.SkippedFiles++;
+                        continue;
+                    }
                     result.FreedBytes += size;
                     result.DeletedFiles++;
                 }
@@ -347,7 +367,7 @@ namespace YCBox.Core.DeepClean
                 {
                     if ((s.Attributes & FileAttributes.ReparsePoint) != 0)
                     {
-                        s.Delete();
+                        SafeDelete.Delete(s.FullName, trustedRoot); // 只删联接本身
                         continue;
                     }
                 }
@@ -355,17 +375,9 @@ namespace YCBox.Core.DeepClean
                 {
                     continue;
                 }
-                DeleteTree(s, result, token);
+                DeleteTree(s, trustedRoot, result, token);
             }
-            try
-            {
-                if ((dir.Attributes & FileAttributes.ReadOnly) != 0)
-                    dir.Attributes &= ~FileAttributes.ReadOnly;
-                dir.Delete();
-            }
-            catch (Exception)
-            {
-            }
+            SafeDelete.Delete(dir.FullName, trustedRoot); // 空了才删得掉
         }
 
         /// <summary>文件夹里所有文件（不进入联接）。</summary>
@@ -417,15 +429,25 @@ namespace YCBox.Core.DeepClean
         /// </summary>
         internal static void DeleteFiles(string root, DateTime cutoff, string pattern, DeepCleanResult result, CancellationToken token)
         {
+            // 每个文件都按句柄确认实际在 root 里面才删；root 本身的路径经过联接就整个不删
+            var trusted = SafeDelete.TrustedRoot(root);
+            if (trusted == null)
+            {
+                if (Directory.Exists(root))
+                    result.Errors.Add(root + "：路径经过联接或无法确认实际位置，已跳过");
+                return;
+            }
             foreach (var f in Walk(root, cutoff, pattern, token))
             {
                 token.ThrowIfCancellationRequested();
                 try
                 {
                     var size = f.Length;
-                    if ((f.Attributes & FileAttributes.ReadOnly) != 0)
-                        f.Attributes &= ~FileAttributes.ReadOnly;
-                    f.Delete();
+                    if (!SafeDelete.Delete(f.FullName, trusted))
+                    {
+                        result.SkippedFiles++;
+                        continue;
+                    }
                     result.FreedBytes += size;
                     result.DeletedFiles++;
                 }
@@ -434,7 +456,7 @@ namespace YCBox.Core.DeepClean
                     result.SkippedFiles++;
                 }
             }
-            RemoveEmptyFolders(new DirectoryInfo(root), cutoff, isRoot: true);
+            RemoveEmptyFolders(new DirectoryInfo(root), cutoff, trusted, isRoot: true);
         }
 
         /// <summary>root 下修改时间早于 cutoff 的文件；不进入联接、符号链接。</summary>
@@ -493,7 +515,7 @@ namespace YCBox.Core.DeepClean
             }
         }
 
-        private static bool RemoveEmptyFolders(DirectoryInfo dir, DateTime cutoff, bool isRoot)
+        private static bool RemoveEmptyFolders(DirectoryInfo dir, DateTime cutoff, string trustedRoot, bool isRoot)
         {
             DirectoryInfo[] subs;
             try
@@ -508,7 +530,7 @@ namespace YCBox.Core.DeepClean
             }
             var allGone = true;
             foreach (var s in subs)
-                allGone &= RemoveEmptyFolders(s, cutoff, isRoot: false);
+                allGone &= RemoveEmptyFolders(s, cutoff, trustedRoot, isRoot: false);
             if (isRoot || !allGone)
                 return false;
             try
@@ -516,8 +538,7 @@ namespace YCBox.Core.DeepClean
                 // 新建的空文件夹可能正要往里写东西，留着
                 if (dir.CreationTime >= cutoff || dir.EnumerateFileSystemInfos().Any())
                     return false;
-                dir.Delete();
-                return true;
+                return SafeDelete.Delete(dir.FullName, trustedRoot);
             }
             catch (Exception)
             {
