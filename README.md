@@ -132,8 +132,8 @@ dotnet test YCBox.sln
 1. 修改 `Directory.Build.props` 里的 `<Version>`。这一步可选，发布时以 tag 为准。
 2. 打一个带说明的 tag 并推送。说明会成为发布页上的“更新内容”：
    ```bash
-   git tag -a v0.3.0 -m "· 新增……"
-   git push origin v0.3.0
+   git tag -a v0.3.1 -m "· 新增……"
+   git push origin v0.3.1
    ```
 3. `Release` 工作流会编译、测试，然后把下面三个文件发到 GitHub Releases：
    - 便携版 `YCBox-版本号.zip`
