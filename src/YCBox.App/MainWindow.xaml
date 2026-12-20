@@ -880,6 +880,11 @@
                                 <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"
                                            Text="C 盘快满了，建议清理一下。"
                                            Visibility="{Binding IsDriveLow, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}"
+                                           Visibility="{Binding HasLifetime, Converter={StaticResource BoolToVisibility}}">
+                                    <Run Text="YCBox 已为这台电脑腾出 " /><Run Text="{Binding LifetimeText, Mode=OneWay}" FontFamily="{StaticResource NumberFont}"
+                                         Foreground="{StaticResource InkBrush}" FontWeight="SemiBold" />
+                                </TextBlock>
                             </StackPanel>
                         </Border>
 

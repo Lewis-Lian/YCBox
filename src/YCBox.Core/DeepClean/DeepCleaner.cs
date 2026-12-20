@@ -146,6 +146,7 @@ namespace YCBox.Core.DeepClean
             list.AddRange(apps);
             list.AddRange(ChromiumCaches.Targets(profiles, running));
             list.AddRange(DownloadInstallers.Targets(profiles, DateTime.Now));
+            list.AddRange(DownloadInstallers.BigFileTargets(profiles, DateTime.Now));
             list.AddRange(SystemHints.Targets());
             return list;
         }
@@ -183,7 +184,7 @@ namespace YCBox.Core.DeepClean
                 if (t.Kind == DeepCleanKind.OldVersions)
                     files_ = t.Folders.Where(d => OldVersions.IsDeletable(d, t.Owner?.Path)).SelectMany(d => AllFiles(d, token));
                 else if (t.Kind == DeepCleanKind.Downloads)
-                    files_ = t.FilePaths.Where(f => DownloadInstallers.IsInstaller(f, t.Owner?.Path)).Select(f => new FileInfo(f)).Where(f => f.Exists);
+                    files_ = t.FilePaths.Where(f => DownloadInstallers.IsAllowed(t, f, now)).Select(f => new FileInfo(f)).Where(f => f.Exists);
                 else if (t.Kind == DeepCleanKind.BrowserCache)
                     files_ = t.Folders.Where(d => ChromiumCaches.IsCacheFolder(d, t.Owner?.Path)).SelectMany(d => Walk(d, now, null, token));
                 else if (t.Kind == DeepCleanKind.AppData)
@@ -229,7 +230,7 @@ namespace YCBox.Core.DeepClean
                     else if (t.Kind == DeepCleanKind.AppData)
                         AppDataRules.Clean(t, now, result, token);
                     else if (t.Kind == DeepCleanKind.Downloads)
-                        DownloadInstallers.Clean(t, result, token);
+                        DownloadInstallers.Clean(t, now, result, token);
                     else if (t.Kind == DeepCleanKind.BrowserCache)
                         ChromiumCaches.Clean(t, now, result, token);
                     else if (t.Kind == DeepCleanKind.ComponentStore)

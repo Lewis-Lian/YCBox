@@ -52,7 +52,8 @@ namespace YCBox.App.ViewModels
         public string Description => Target.Description;
 
         /// <summary>标题旁的小标签：正在运行 / 需确认。</summary>
-        public string Tag => Target.RunningApp != null ? "正在运行" : (Target.Rule != null || Target.Kind == DeepCleanKind.OldVersions) && !Target.CheckedByDefault ? "需确认" : null;
+        public string Tag => Target.RunningApp != null ? "正在运行"
+            : (Target.Rule != null || Target.Kind == DeepCleanKind.OldVersions || Target.Kind == DeepCleanKind.Downloads) && !Target.CheckedByDefault ? "需确认" : null;
 
         public bool HasTag => Tag != null;
         public string SizeText => Target.SizeNote ?? ScanResult.FormatBytes(Target.Bytes);
@@ -326,6 +327,8 @@ namespace YCBox.App.ViewModels
             if (chosen.Any(t => t.Kind == DeepCleanKind.UpdateCache))
                 ask += "\n\n清理更新缓存时会暂停 Windows 更新，清完自动恢复。";
             var component = chosen.Any(t => t.Kind == DeepCleanKind.ComponentStore);
+            if (chosen.Any(t => t.Id.StartsWith(DownloadInstallers.BigPrefix, StringComparison.Ordinal)))
+                ask += "\n\n下载文件夹里的大文件是你自己下载的，删前请确认不再需要。";
             if (component)
                 ask += "\n\n系统组件最后清理，可能要半小时以上，期间不要关机。清完后，已被新补丁替换的旧补丁不能再卸载。";
             if (!await Dialog.ConfirmAsync("深度清理", ask, "清理"))
@@ -339,6 +342,7 @@ namespace YCBox.App.ViewModels
                 var now = DateTime.Now;
                 var result = await Task.Run(() => DeepCleaner.Clean(chosen, now, CancellationToken.None, progress));
                 ResultGood = result.Errors.Count == 0;
+                Core.LifetimeStats.Add(result.FreedBytes);
                 var text = "已清理 " + ScanResult.FormatBytes(result.FreedBytes) + "，删除 " + result.DeletedFiles.ToString("N0") + " 个文件。";
                 if (result.SkippedFiles > 0)
                     text += result.SkippedFiles.ToString("N0") + " 个文件正在使用，已跳过。";
@@ -386,6 +390,9 @@ namespace YCBox.App.ViewModels
                 "下载文件夹里一周前的 3 个安装程序（.exe、.msi），已经装好的软件不受影响。以后重装要重新下载。",
                 me.Path + @"\Downloads", DeepCleanKind.Downloads, TimeSpan.Zero, me) { CheckedByDefault = false, Bytes = 612L << 20, Files = 3 };
             targets.Add(dl);
+            targets.Add(new DeepCleanTarget(DownloadInstallers.BigPrefix + me.Sid, "下载文件夹里的大文件",
+                "下载文件夹里 3 个超过 250 MB、一个月没打开过的文件：Win10_22H2.iso、会议录像.mp4、项目资料备份.zip。这是自己下载的文件，删前请确认不再需要，删除后不能恢复。",
+                me.Path + @"\Downloads", DeepCleanKind.Downloads, TimeSpan.Zero, me) { CheckedByDefault = false, Bytes = 7834L << 20, Files = 3 });
             var hintSizes = new Dictionary<string, long> { ["hint-installer"] = 2355, ["hint-driverstore"] = 3072, ["hint-packagecache"] = 532, ["hint-msocache"] = 631 };
             foreach (var h in SystemHints.Targets())
             {

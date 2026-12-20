@@ -106,7 +106,7 @@ namespace YCBox.App.Capture
             vm.ShowPreview(false, Phase.Results, all, total, free, free, 0, found, null, false);
             await Shot("home", 1100, 720, () =>
             {
-                vm.Home.ShowPreview(SampleSpecs());
+                vm.Home.ShowPreview(SampleSpecs(), (long)(23.6 * GB));
                 vm.IsHomeTab = true;
                 quick.ShowPreview(QuickStartViewModel.WelcomeStep);
             });

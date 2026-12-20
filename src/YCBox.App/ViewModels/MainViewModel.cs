@@ -656,6 +656,7 @@ namespace YCBox.App.ViewModels
                 }
 
                 _freedBytes = summary.FreedBytes;
+                LifetimeStats.Add(summary.FreedBytes);
                 OnPropertyChanged(nameof(FreedText));
                 RefreshDrive();
                 RebuildCategories();

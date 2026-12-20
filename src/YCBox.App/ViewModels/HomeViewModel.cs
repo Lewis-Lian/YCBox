@@ -68,6 +68,8 @@ namespace YCBox.App.ViewModels
             Quick = main.QuickStart;
             CopyCommand = new RelayCommand(_ => Copy(), _ => _loaded && Specs.Count > 0);
             OpenPageCommand = new RelayCommand(p => _main.OpenPage(int.Parse((string)p)));
+            Core.LifetimeStats.Changed += (sender, e) =>
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(RefreshLifetime));
             _main.PropertyChanged += (sender, e) =>
             {
                 if (e.PropertyName == nameof(MainViewModel.BarFree))
@@ -97,6 +99,23 @@ namespace YCBox.App.ViewModels
 
         public ICommand CopyCommand { get; }
         public ICommand OpenPageCommand { get; }
+
+        private long? _lifetime;
+
+        /// <summary>YCBox 在这台电脑上一共腾出的空间（第一次用到时读文件）。</summary>
+        private long Lifetime => _lifetime ?? (_lifetime = Core.LifetimeStats.Total).Value;
+
+        public bool HasLifetime => Lifetime > 0;
+        public string LifetimeText => FluentCleaner.Models.ScanResult.FormatBytes(Lifetime);
+
+        private void RefreshLifetime()
+        {
+            if (_preview)
+                return;
+            _lifetime = Core.LifetimeStats.Total;
+            OnPropertyChanged(nameof(HasLifetime));
+            OnPropertyChanged(nameof(LifetimeText));
+        }
 
         /// <summary>系统盘可用空间不到 10%：容量条和数字用琥珀色。</summary>
         public bool IsDriveLow => _main.BarFree < 0.1;
@@ -188,9 +207,12 @@ namespace YCBox.App.ViewModels
         // ---- 截图模式 ----
 
         /// <summary>用示例配置显示（截图里不出现跑截图那台机器的配置）。</summary>
-        internal void ShowPreview(IEnumerable<MachineSpec> specs)
+        internal void ShowPreview(IEnumerable<MachineSpec> specs, long lifetime = 0)
         {
             _preview = true;
+            _lifetime = lifetime;
+            OnPropertyChanged(nameof(HasLifetime));
+            OnPropertyChanged(nameof(LifetimeText));
             Fill(specs);
             SetLoading(false);
         }
