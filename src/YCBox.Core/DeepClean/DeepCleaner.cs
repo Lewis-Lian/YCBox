@@ -394,7 +394,7 @@ namespace YCBox.Core.DeepClean
                 {
                     try
                     {
-                        if ((s.Attributes & FileAttributes.ReparsePoint) == 0)
+                        if ((s.Attributes & FileAttributes.ReparsePoint) == 0 && !RuntimeCache.IsRuntimeFolder(s.Name))
                             stack.Push(s);
                     }
                     catch (Exception)

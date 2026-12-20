@@ -139,6 +139,7 @@ namespace YCBox.Core
                     continue; // 单条规则出错不影响其他规则
                 }
 
+                RuntimeCache.Exclude(result);
                 RemoveAlreadyClaimed(result, claimed);
                 var item = ToItem(entry, result);
                 if (item != null)
