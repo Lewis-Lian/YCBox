@@ -585,7 +585,7 @@ namespace YCBox.App.ViewModels
                     SystemTop = top,
                     SystemBottom = bottom,
                     PreviewLimit = 6,
-                    PreviewTitle = heading + "，菜单现在大概是这样",
+                    PreviewTitle = "菜单现在大概是这样",
                     PreviewNote = commonNote,
                     EmptyText = "没有软件在这里加菜单。",
                 };
@@ -794,6 +794,7 @@ namespace YCBox.App.ViewModels
         {
             _sectionStatus[section] = text;
             OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(StatusLine));
         }
 
         public string NoticeText
@@ -818,6 +819,9 @@ namespace YCBox.App.ViewModels
                 return Items.Count + " 项 · 显示 " + shown + " · 已隐藏 " + (Items.Count - shown);
             }
         }
+
+        /// <summary>标题下面一行：汇总 + 状态（任一为空时不留多余空格）。</summary>
+        public string StatusLine => string.Join("  ", new[] { SummaryText, StatusText }.Where(t => !string.IsNullOrWhiteSpace(t)));
 
         public bool IsBusy => _working || _loading.Count > 0;
 
@@ -997,6 +1001,7 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(EmptyText));
             OnPropertyChanged(nameof(SummaryText));
             OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(StatusLine));
             OnPropertyChanged(nameof(Heading));
             OnPropertyChanged(nameof(Hint));
             OnPropertyChanged(nameof(IsSearchResult));
@@ -1283,6 +1288,7 @@ namespace YCBox.App.ViewModels
         {
             _actionText = text;
             OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(StatusLine));
         }
 
         internal SoftwarePresentation PresentationFor(string id) =>

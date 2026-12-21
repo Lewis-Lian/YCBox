@@ -3411,9 +3411,7 @@
                         <StackPanel>
                             <TextBlock Text="{Binding Heading}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding Hint}" Margin="0,4,0,0" FontSize="13" LineHeight="20" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
-                            <TextBlock FontSize="12" Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap">
-                                <Run Text="{Binding SummaryText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding StatusText, Mode=OneWay}" />
-                            </TextBlock>
+                            <TextBlock Text="{Binding StatusLine}" FontSize="12" Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="16,-4,-6,0">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
