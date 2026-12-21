@@ -37,6 +37,12 @@ YCBox 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。以下第三�
 - 来源：https://github.com/aakk007/RogueCleaner
 - 许可证：MIT，Copyright (c) 2026 aakk007，全文见 [third_party/RogueCleaner/LICENSE](third_party/RogueCleaner/LICENSE)
 
+## GitHub Octicons（mark-github 图标）
+
+- 用途：左侧导航底部指向 YCBox GitHub 主页的小图标（只用了 `mark-github` 的路径数据）
+- 来源：https://github.com/primer/octicons
+- 许可证：MIT，Copyright (c) 2023 GitHub Inc.。GitHub 标志是 GitHub, Inc. 的商标，这里只用来链接到 YCBox 在 GitHub 上的主页。
+
 ## HiBit Uninstaller（不随 YCBox 分发）
 
 - 出品：HiBitSoft，https://www.hibitsoft.ir/Uninstaller.html

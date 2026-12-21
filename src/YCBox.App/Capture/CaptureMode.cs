@@ -146,7 +146,7 @@ namespace YCBox.App.Capture
             await optimize.ShowPreviewAsync(SampleRegistry(backupFile), new Version(10, 0, 22631), backupFile, SampleUser);
             await Shot("optimize", 1100, 720, () => { });
             await Shot("optimize-min", 860, 540, () => { });
-            await Shot("optimize-checked", 1100, 720, () => optimize.SelectRecommendedCommand.Execute(null));
+            await Shot("optimize-checked", 1100, 720, () => optimize.ShowCheckedPreview(OptimizeCatalog.All.Where(i => i.Recommended).Select(i => i.Id).ToArray()));
             await Shot("optimize-checked-min", 860, 540, () => { });
             await Shot("optimize-taskbar", 1100, 720, () =>
             {
@@ -198,6 +198,22 @@ namespace YCBox.App.Capture
             await Shot("quickstart-optimize-done", 1100, 720, () =>
                 quick.ShowPreview(QuickStartViewModel.OptimizeStep, junkResult: "释放了 5.10 GB 空间", optResult: "优化了 9 项设置"));
             quick.ShowPreview(QuickStartViewModel.WelcomeStep);
+
+            // 系统优化向导（同一份假注册表；最后真的“优化”一次，看完成页）
+            var wizard = optimize.Wizard;
+            var answers = new[] { OptimizeProfile.Gamer, OptimizeProfile.PowerUser };
+            await Shot("optimize-wizard", 1100, 720, () => { vm.IsOptimizeTab = true; optimize.LevelIndex = 0; wizard.OpenCommand.Execute(null); wizard.ShowPreview(0, answers); });
+            await Shot("optimize-wizard-min", 860, 540, () => { });
+            await Shot("optimize-wizard-ads", 1100, 720, () => wizard.ShowPreview(1, answers));
+            await Shot("optimize-wizard-privacy", 1100, 720, () => wizard.ShowPreview(2, answers));
+            await Shot("optimize-wizard-habits", 1100, 720, () => wizard.ShowPreview(3, answers));
+            await Shot("optimize-wizard-speed", 1100, 720, () => wizard.ShowPreview(4, answers));
+            await Shot("optimize-wizard-system", 1100, 720, () => wizard.ShowPreview(5, answers));
+            await Shot("optimize-wizard-system-min", 860, 540, () => { });
+            await Shot("optimize-wizard-confirm", 1100, 720, () => wizard.ShowPreview(6, answers));
+            await wizard.ApplyForPreviewAsync();
+            await Shot("optimize-wizard-done", 1100, 720, () => { });
+            wizard.CloseCommand.Execute(null);
             try
             {
                 File.Delete(backupFile);

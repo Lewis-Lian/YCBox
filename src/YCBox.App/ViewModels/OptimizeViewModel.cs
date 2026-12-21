@@ -180,19 +180,21 @@ namespace YCBox.App.ViewModels
             ItemsView.Filter = o => Matches((OptimizeItemViewModel)o);
 
             RefreshCommand = new AsyncCommand(LoadAsync, () => !IsBusy);
-            SelectRecommendedCommand = new RelayCommand(_ => SelectRecommended(), _ => !IsBusy);
             ApplyCheckedCommand = new AsyncCommand(ApplyCheckedAsync, () => !IsBusy && Items.Any(i => i.IsChecked && i.CanApply));
             RestoreCheckedCommand = new AsyncCommand(RestoreCheckedAsync, () => !IsBusy && Items.Any(i => i.IsChecked && i.CanRestore));
             ClearChecksCommand = new RelayCommand(_ => ClearChecks(), _ => CheckedCount > 0);
             RestartExplorerCommand = new AsyncCommand(RestartExplorerAsync, () => !IsBusy);
+            Wizard = new OptimizeWizardViewModel(this);
         }
+
+        /// <summary>优化向导（一步步按自己的情况选优化项）。</summary>
+        public OptimizeWizardViewModel Wizard { get; }
 
         public ObservableCollection<OptimizeItemViewModel> Items { get; } = new ObservableCollection<OptimizeItemViewModel>();
         public ICollectionView ItemsView { get; }
         public ObservableCollection<OptimizeCategoryViewModel> Categories { get; } = new ObservableCollection<OptimizeCategoryViewModel>();
 
         public ICommand RefreshCommand { get; }
-        public ICommand SelectRecommendedCommand { get; }
         public ICommand ApplyCheckedCommand { get; }
         public ICommand RestoreCheckedCommand { get; }
         public ICommand ClearChecksCommand { get; }
@@ -395,17 +397,6 @@ namespace YCBox.App.ViewModels
         {
             foreach (var i in Items.Where(i => i.IsChecked).ToList())
                 i.IsChecked = false;
-        }
-
-        /// <summary>勾选所有还没优化的推荐项（切到“全部”分类，方便看到勾了哪些）。</summary>
-        private void SelectRecommended()
-        {
-            LevelIndex = 0; // 推荐项都在基础优化里
-            foreach (var i in Items)
-                i.IsChecked = i.Recommended && i.CanApply;
-            SelectedCategory = Categories.FirstOrDefault();
-            FilterIndex = 0;
-            InfoText = CheckedCount == 0 ? "推荐的项都已经优化好了。" : null;
         }
 
         // ---- 读取 ----
@@ -614,7 +605,7 @@ namespace YCBox.App.ViewModels
             public string Error;
         }
 
-        private async Task RunAsync(IList<OptimizeItemViewModel> rows, bool apply)
+        internal async Task RunAsync(IList<OptimizeItemViewModel> rows, bool apply)
         {
             IsBusy = true;
             NoticeText = null;
@@ -691,6 +682,13 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(ShowEffectBar));
             OnPropertyChanged(nameof(ShowRestartExplorer));
             OnPropertyChanged(nameof(EffectBarText));
+        }
+
+        /// <summary>向导完成页的“重启资源管理器”：成功返回 true，失败的说明照样显示在页面上方。</summary>
+        internal async Task<bool> RestartExplorerForWizardAsync()
+        {
+            await RestartExplorerAsync();
+            return !_needExplorer;
         }
 
         private async Task RestartExplorerAsync()

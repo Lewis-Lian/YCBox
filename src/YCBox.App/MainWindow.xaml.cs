@@ -46,6 +46,12 @@ namespace YCBox.App
             };
             Closing += (s, e) => SaveBounds();
             vm.Space.PropertyChanged += Space_PropertyChanged;
+            // 优化向导换一步时，清单从头看起
+            vm.Optimize.Wizard.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(ViewModels.OptimizeWizardViewModel.CurrentView))
+                    WizardPickScroll.ScrollToTop();
+            };
             PreviewKeyDown += Window_PreviewKeyDown;
             SizeChanged += (s, e) =>
             {
@@ -376,6 +382,22 @@ namespace YCBox.App
             if (e.Key == Key.Escape && Main.QuickStart.CloseCommand.CanExecute(null))
             {
                 Main.QuickStart.CloseCommand.Execute(null);
+                e.Handled = true;
+            }
+        }
+
+        // 优化向导：打开时焦点放进对话框，Esc 关闭（正在修改时不关）
+        private void WizardLayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if ((bool)e.NewValue)
+                Dispatcher.BeginInvoke(new Action(() => WizardDialog.Focus()), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void WizardLayer_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape && Main.Optimize.Wizard.CloseCommand.CanExecute(null))
+            {
+                Main.Optimize.Wizard.CloseCommand.Execute(null);
                 e.Handled = true;
             }
         }

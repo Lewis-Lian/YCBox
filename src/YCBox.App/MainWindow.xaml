@@ -118,6 +118,52 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
+        <!-- 优化向导里的一项：勾选框 + 名称和标签 + 做什么 + 适合谁 + 注意事项 -->
+        <DataTemplate x:Key="WizardPickRow">
+            <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,10,20,11" Background="Transparent"
+                    ToolTip="{Binding ToolTipText}" ToolTipService.ShowDuration="30000">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <CheckBox IsChecked="{Binding IsChecked}" VerticalAlignment="Top" Margin="0,0,10,0" AutomationProperties.Name="{Binding Title}" />
+                    <StackPanel Grid.Column="1">
+                        <WrapPanel>
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,2,2,0" />
+                            <Border Style="{StaticResource Tag}" Background="{StaticResource AccentTintBrush}"
+                                    Visibility="{Binding IsRecommended, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource TagText}" Text="推荐" Foreground="{StaticResource AccentTextBrush}" />
+                            </Border>
+                            <Border Style="{StaticResource Tag}" Background="{StaticResource AccentTintBrush}" ToolTip="按你在第 1 步的回答勾上的"
+                                    Visibility="{Binding SuitsYou, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource TagText}" Text="适合你" Foreground="{StaticResource AccentTextBrush}" />
+                            </Border>
+                            <Border Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}" ToolTip="进阶优化：各有取舍，看说明再选"
+                                    Visibility="{Binding IsAdvanced, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource TagText}" Text="进阶" Foreground="{StaticResource InkSoftBrush}" />
+                            </Border>
+                            <Border Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
+                                    Visibility="{Binding IsPartial, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Style="{StaticResource TagText}" Text="部分优化" Foreground="{StaticResource WarnBrush}" />
+                            </Border>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Description}" FontSize="12" Margin="0,3,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                        <TextBlock FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap" Visibility="{Binding HasAdvice, Converter={StaticResource BoolToVisibility}}">
+                            <Run Text="适合谁：" FontWeight="SemiBold" /><Run Text="{Binding Advice, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding Note, StringFormat='注意：{0}'}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource WarnBrush}"
+                                   TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Row" Property="Background" Value="{StaticResource RowHoverBrush}" />
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
         <!-- 首页“常用功能”的格子：没有底色，悬停出现浅底 -->
         <Style x:Key="HomeTile" TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
@@ -520,12 +566,23 @@
                     </Style.Triggers>
                 </Style>
             </DockPanel.Style>
-            <TextBlock DockPanel.Dock="Bottom" Margin="12,0,8,14" FontSize="12" LineHeight="18" TextWrapping="Wrap"
-                       Foreground="{StaticResource InkSoftBrush}"
-                       Visibility="{Binding IsNavWide, ElementName=Root, Converter={StaticResource BoolToVisibility}}"
-                       ToolTip="用到的开源项目和许可证见“设置 → 关于”">
-                <Run Text="免费开源 · MIT 许可" />
-            </TextBlock>
+            <!-- 免费开源 + GitHub 小图标（打开项目主页，求个 Star） -->
+            <DockPanel DockPanel.Dock="Bottom" Margin="12,0,4,10"
+                       Visibility="{Binding IsNavWide, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+                <Button DockPanel.Dock="Right" Style="{StaticResource SubtleButton}" Padding="6,3" VerticalAlignment="Center"
+                        Command="{Binding Settings.OpenUrlCommand}" CommandParameter="https://github.com/Lewis-Lian/YCBox"
+                        ToolTip="在 GitHub 上打开 YCBox。觉得好用的话，点个 Star 支持一下吧！"
+                        AutomationProperties.Name="在 GitHub 上给 YCBox 点 Star">
+                    <StackPanel Orientation="Horizontal">
+                        <!-- GitHub 标志（Octicons mark-github，MIT 许可） -->
+                        <Path Data="M 8 0 c 4.42 0 8 3.58 8 8 a 8.013 8.013 0 0 1 -5.45 7.59 c -0.4 0.08 -0.55 -0.17 -0.55 -0.38 0 -0.27 0.01 -1.13 0.01 -2.2 0 -0.75 -0.25 -1.23 -0.54 -1.48 1.78 -0.2 3.65 -0.88 3.65 -3.95 0 -0.88 -0.31 -1.59 -0.82 -2.15 0.08 -0.2 0.36 -1.02 -0.08 -2.12 0 0 -0.67 -0.22 -2.2 0.82 -0.64 -0.18 -1.32 -0.27 -2 -0.27 -0.68 0 -1.36 0.09 -2 0.27 -1.53 -1.03 -2.2 -0.82 -2.2 -0.82 -0.44 1.1 -0.16 1.92 -0.08 2.12 -0.51 0.56 -0.82 1.28 -0.82 2.15 0 3.06 1.86 3.75 3.64 3.95 -0.23 0.2 -0.44 0.55 -0.51 1.07 -0.46 0.21 -1.61 0.55 -2.33 -0.66 -0.15 -0.24 -0.6 -0.83 -1.23 -0.82 -0.67 0.01 -0.27 0.38 0.01 0.53 0.34 0.19 0.73 0.9 0.82 1.13 0.16 0.45 0.68 1.31 2.69 0.94 0 0.67 0.01 1.3 0.01 1.49 0 0.21 -0.15 0.45 -0.55 0.38 A 7.995 7.995 0 0 1 0 8 c 0 -4.42 3.58 -8 8 -8 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                              Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
+                        <TextBlock Text="Star" FontSize="12" Margin="5,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <TextBlock FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource InkSoftBrush}"
+                           ToolTip="用到的开源项目和许可证见“设置 → 关于”" Text="免费开源 · MIT 许可" />
+            </DockPanel>
             <!-- 版本号 + 检查更新 -->
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="12,0,8,6"
                         Visibility="{Binding IsNavWide, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
@@ -2527,8 +2584,14 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
                             Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
-                    <Button Content="勾选推荐项" Command="{Binding SelectRecommendedCommand}" Style="{StaticResource SecondaryButton}"
-                            ToolTip="勾选所有推荐项" />
+                    <Button Command="{Binding Wizard.OpenCommand}" Style="{StaticResource PrimaryButton}"
+                            ToolTip="回答几个问题，一步步选出适合你的优化项（基础和进阶都有）">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M 4,12 L 12,4 M 9.5,2 V 3.5 M 13.5,6.5 H 15 M 12.3,3.7 L 13.3,2.7 M 2.5,14.5 L 3.5,13.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="16" Height="16" Margin="0,0,8,0" />
+                            <TextBlock Text="优化向导" />
+                        </StackPanel>
+                    </Button>
                     <Button Command="{Binding RefreshCommand}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" ToolTip="刷新">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M 13,8 A 5,5 0 1 1 11.5,4.5 M 13,2.5 V 5 H 10.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -5023,6 +5086,277 @@
                             </StackPanel>
                         </ScrollViewer>
 
+                    </Grid>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============ 系统优化向导：一步步选出适合自己的优化项 ============ -->
+        <!-- 先问“你的情况”，再按主题过一遍全部优化项（基础和进阶），最后确认一起优化；改法、备份和还原都用系统优化页的逻辑 -->
+        <Grid Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding Optimize.Wizard}" Background="#4D000000"
+              Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}"
+              IsVisibleChanged="WizardLayer_IsVisibleChanged" KeyDown="WizardLayer_KeyDown" KeyboardNavigation.TabNavigation="Cycle">
+            <Border x:Name="WizardDialog" Background="White" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8"
+                    MaxWidth="860" MaxHeight="680" Margin="32,24,32,24" Effect="{StaticResource FlyoutShadow}" Focusable="True" FocusVisualStyle="{x:Null}">
+                <DockPanel>
+                    <!-- 标题 + 步骤条 + 关闭 -->
+                    <Grid DockPanel.Dock="Top" Margin="24,18,12,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="优化向导" FontSize="20" FontWeight="SemiBold" />
+                            <ItemsControl ItemsSource="{Binding Steps}" Focusable="False" HorizontalAlignment="Left" Margin="0,14,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Rectangle Width="12" Height="1" Margin="6,0" VerticalAlignment="Center" Fill="{StaticResource ControlStrokeBrush}"
+                                                       Visibility="{Binding IsFirst, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}" />
+                                            <Grid Width="22" Height="22">
+                                                <Ellipse x:Name="Dot" Fill="Transparent" Stroke="{StaticResource ControlStrongBrush}" StrokeThickness="1" />
+                                                <TextBlock x:Name="Num" Text="{Binding Number}" FontFamily="{StaticResource NumberFont}" FontSize="12"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource InkSoftBrush}" />
+                                                <Path x:Name="Tick" Data="M 6.5,11 L 9.5,14 L 15.5,8" Stroke="White" StrokeThickness="1.6" Visibility="Collapsed"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                            </Grid>
+                                            <TextBlock x:Name="Label" Text="{Binding Title}" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13"
+                                                       Foreground="{StaticResource InkSoftBrush}" />
+                                        </StackPanel>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                <Setter TargetName="Dot" Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Dot" Property="Stroke" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Num" Property="Foreground" Value="White" />
+                                                <Setter TargetName="Label" Property="Foreground" Value="{StaticResource InkBrush}" />
+                                                <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsDone}" Value="True">
+                                                <Setter TargetName="Dot" Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Dot" Property="Stroke" Value="{StaticResource AccentBrush}" />
+                                                <Setter TargetName="Num" Property="Visibility" Value="Collapsed" />
+                                                <Setter TargetName="Tick" Property="Visibility" Value="Visible" />
+                                                <Setter TargetName="Label" Property="Foreground" Value="{StaticResource InkBrush}" />
+                                            </DataTrigger>
+                                            <!-- 窗口窄时只显示当前这一步的名字 -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsNavWide, RelativeSource={RelativeSource AncestorType=Window}}" Value="False" />
+                                                    <Condition Binding="{Binding IsCurrent}" Value="False" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                                            </MultiDataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <Button Grid.Column="1" Command="{Binding CloseCommand}" Style="{StaticResource SubtleButton}" Padding="8" VerticalAlignment="Top"
+                                ToolTip="关闭（勾选的都不会改）" AutomationProperties.Name="关闭优化向导">
+                            <Path Data="M 1,1 L 9,9 M 9,1 L 1,9" Stroke="{StaticResource InkBrush}" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Width="10" Height="10" />
+                        </Button>
+                    </Grid>
+
+                    <!-- 这一步讲什么：图标 + 大标题 + 一句大白话（窗口矮时收起） -->
+                    <Border DockPanel.Dock="Top" Visibility="{Binding IsTall, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
+                        <Border Margin="24,4,24,12" Background="{StaticResource LayerBrush}" BorderBrush="{StaticResource DividerBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="16,12" DataContext="{Binding CurrentStep}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{StaticResource AccentTintBrush}" VerticalAlignment="Top" Margin="0,0,14,0">
+                                    <Path Data="{Binding Icon}" Width="20" Height="20" Stroke="{StaticResource AccentTextBrush}" StrokeThickness="1.4"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Heading}" FontSize="16" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Intro}" FontSize="13" LineHeight="20" Margin="0,3,0,0" TextWrapping="Wrap" Foreground="{StaticResource InkSoftBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Border>
+
+                    <!-- 底部按钮带：上一步 / 下一步 / 优化 N 项 / 完成 -->
+                    <Border DockPanel.Dock="Bottom" Background="{StaticResource MicaBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,8,8" Padding="24,14,24,14">
+                        <Grid MinHeight="36">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Data="M 7,1.5 L 12,3.4 V 7 C 12,10 10,12 7,13 C 4,12 2,10 2,7 V 3.4 Z M 4.8,7.2 L 6.4,8.8 L 9.4,5.8" Width="14" Height="14"
+                                      Stroke="{StaticResource SuccessBrush}" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding FooterText}" FontSize="13" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
+                                <Button Content="上一步" Command="{Binding BackCommand}" Style="{StaticResource SecondaryButton}" Height="36" MinWidth="96"
+                                        Visibility="{Binding ShowBack, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="下一步" Command="{Binding NextCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0" MinWidth="104"
+                                        Visibility="{Binding ShowNext, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="{Binding ApplyText}" Command="{Binding ApplyCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0" MinWidth="104"
+                                        Visibility="{Binding ShowApply, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="完成" Command="{Binding CloseCommand}" Style="{StaticResource PrimaryButtonLarge}" MinWidth="104"
+                                        Visibility="{Binding ShowDone, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Margin="24,4,24,16">
+
+                        <!-- ===== 第 1 步：你的情况 ===== -->
+                        <Border Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top"
+                                Visibility="{Binding IsProfileStep, Converter={StaticResource BoolToVisibility}}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <StackPanel>
+                                    <TextBlock Text="符合你的都勾上" FontSize="15" FontWeight="SemiBold" Margin="20,16,20,2" />
+                                    <TextBlock Text="都不勾也可以：只勾推荐项，有取舍的项目留给你自己决定。" FontSize="12" Margin="20,0,20,12"
+                                               Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                                    <ItemsControl ItemsSource="{Binding ProfileOptions}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border x:Name="Row" BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,11,20,11" Background="Transparent">
+                                                    <CheckBox IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding Title}">
+                                                        <StackPanel Margin="2,1,0,0">
+                                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding Detail}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </CheckBox>
+                                                </Border>
+                                                <DataTemplate.Triggers>
+                                                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Row" Property="Background" Value="{StaticResource RowHoverBrush}" />
+                                                    </Trigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- ===== 中间几步：按主题列出优化项，每项说明适合谁 ===== -->
+                        <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    Visibility="{Binding ShowPickEmpty, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Style="{StaticResource StateTitle}" Text="这一类都已经优化好了" />
+                            <TextBlock Style="{StaticResource StateBody}" Text="{Binding AlreadyText}" />
+                            <TextBlock Style="{StaticResource StateBody}" Text="直接点“下一步”。" />
+                        </StackPanel>
+                        <Border Style="{StaticResource Card}" Padding="0"
+                                Visibility="{Binding ShowPickList, Converter={StaticResource BoolToVisibility}}">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" Margin="20,14,12,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding StepCheckedText}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                        <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap"
+                                                   Text="{Binding AlreadyText}" Visibility="{Binding HasAlready, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                                        <Button Content="全选" Command="{Binding StepAllCommand}" Style="{StaticResource LinkButton}" />
+                                        <Button Content="全不选" Command="{Binding StepNoneCommand}" Style="{StaticResource LinkButton}" Margin="4,0,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                                <ScrollViewer x:Name="WizardPickScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                    <ItemsControl ItemsSource="{Binding CurrentView}" Focusable="False" ItemTemplate="{StaticResource WizardPickRow}">
+                                        <ItemsControl.GroupStyle>
+                                            <GroupStyle>
+                                                <GroupStyle.HeaderTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Background="{StaticResource LayerBrush}" Padding="20,7,20,7">
+                                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkSoftBrush}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </GroupStyle.HeaderTemplate>
+                                            </GroupStyle>
+                                        </ItemsControl.GroupStyle>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- ===== 最后一步：确认 ===== -->
+                        <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    Visibility="{Binding ShowConfirmEmpty, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Style="{StaticResource StateTitle}" Text="没有勾选任何项目" />
+                            <TextBlock Style="{StaticResource StateBody}" Text="点“上一步”回去勾选，或者关掉向导，什么都不改。" />
+                        </StackPanel>
+                        <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    Visibility="{Binding Working, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Style="{StaticResource StateTitle}" Text="正在修改设置…" />
+                            <ProgressBar IsIndeterminate="{Binding Working, Mode=OneWay}" Margin="0,18,0,0" />
+                            <TextBlock Style="{StaticResource StateBody}" Text="先备份原设置，再一项项修改。" />
+                        </StackPanel>
+                        <Border Style="{StaticResource Card}" Padding="0"
+                                Visibility="{Binding ShowConfirmList, Converter={StaticResource BoolToVisibility}}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top" Margin="20,14,12,10">
+                                    <TextBlock FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap">
+                                        <Run Text="将要修改 " /><Run Text="{Binding CheckedCount, Mode=OneWay}" FontFamily="{StaticResource NumberFont}" /><Run Text=" 项设置" />
+                                    </TextBlock>
+                                    <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap"
+                                               Text="{Binding NotesText}" Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                                    <ItemsControl ItemsSource="{Binding ConfirmView}" Focusable="False">
+                                        <ItemsControl.GroupStyle>
+                                            <GroupStyle>
+                                                <GroupStyle.HeaderTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Background="{StaticResource LayerBrush}" Padding="20,7,20,7">
+                                                            <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource InkSoftBrush}">
+                                                                <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ItemCount, Mode=OneWay}" /><Run Text=" 项" />
+                                                            </TextBlock>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </GroupStyle.HeaderTemplate>
+                                            </GroupStyle>
+                                        </ItemsControl.GroupStyle>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{StaticResource DividerBrush}" BorderThickness="0,1,0,0" Padding="20,8,20,8" ToolTip="{Binding ToolTipText}"
+                                                        ToolTipService.ShowDuration="30000" Background="Transparent">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Note, StringFormat='注意：{0}'}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource WarnBrush}"
+                                                                   TextWrapping="Wrap" Visibility="{Binding HasNote, Converter={StaticResource BoolToVisibility}}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- 完成 -->
+                        <StackPanel MaxWidth="480" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                    Visibility="{Binding ShowResult, Converter={StaticResource BoolToVisibility}}">
+                            <Grid Width="48" Height="48" HorizontalAlignment="Center">
+                                <Ellipse Fill="{StaticResource SuccessBackBrush}" />
+                                <Path Data="M 15,24.5 L 21,30.5 L 33,18" Stroke="{StaticResource SuccessBrush}" StrokeThickness="2.4"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource StateTitle}" Text="{Binding ResultText}" Margin="0,14,0,0" />
+                            <TextBlock Style="{StaticResource StateBody}" Text="{Binding EffectText}" Visibility="{Binding HasEffect, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Style="{StaticResource StateBody}" Text="{Binding FailText}" Foreground="{StaticResource WarnBrush}"
+                                       Visibility="{Binding HasFail, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Style="{StaticResource StateBody}" Text="原设置已备份，觉得哪项不合适，可以在“系统优化”页单独还原。" />
+                            <Button Content="重启资源管理器" Command="{Binding RestartExplorerCommand}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center"
+                                    Margin="0,16,0,0" Visibility="{Binding ShowRestartExplorer, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
                     </Grid>
                 </DockPanel>
             </Border>
