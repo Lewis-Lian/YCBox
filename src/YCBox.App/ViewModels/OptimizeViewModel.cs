@@ -750,6 +750,18 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(EffectBarText));
         }
 
+        /// <summary>从别的页面跳过来看某一项：切到基础/进阶里它所在的一级，清掉筛选，用标题搜出来。</summary>
+        internal void FocusItem(string id)
+        {
+            var item = OptimizeCatalog.All.FirstOrDefault(i => i.Id == id);
+            if (item == null)
+                return;
+            LevelIndex = item.Level == OptimizeLevel.Advanced ? 1 : 0;
+            FilterIndex = 0;
+            SelectedCategory = Categories.FirstOrDefault();
+            SearchText = item.Title;
+        }
+
         internal void ShowCategoryPreview(string key)
         {
             if (key != null)

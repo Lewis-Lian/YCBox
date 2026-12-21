@@ -392,6 +392,8 @@ namespace YCBox.App.Capture
             });
             await Shot("contextmenu-min", 860, 540, () => { });
             await Shot("contextmenu-folder", 1100, 720, () => menus.ShowPlaceForPreview("folder"));
+            await Shot("contextmenu-classic-on", 1100, 720, () => menus.SetClassicMenuForPreview(true));
+            menus.SetClassicMenuForPreview(false);
             await Shot("contextmenu-background", 1100, 720, () => menus.ShowPlaceForPreview("background"));
             await Shot("contextmenu-drag", 1100, 720, () => menus.ShowPlaceForPreview("drag"));
             await Shot("contextmenu-new", 1100, 720, () => menus.ShowPlaceForPreview("new"));

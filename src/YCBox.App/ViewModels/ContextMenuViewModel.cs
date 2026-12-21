@@ -423,6 +423,8 @@ namespace YCBox.App.ViewModels
         private static readonly MenuSection[] AllSections = { MenuSection.ThirdParty, MenuSection.Special, MenuSection.Advanced, MenuSection.Shell };
 
         private readonly Func<Task> _openRecovery;
+        private readonly Action _openClassicSetting;
+        private bool _classicMenuOn;
         private readonly Dictionary<MenuSection, List<MenuItemViewModel>> _rows = new Dictionary<MenuSection, List<MenuItemViewModel>>();
         private readonly HashSet<MenuSection> _loaded = new HashSet<MenuSection>();
         private readonly HashSet<MenuSection> _loading = new HashSet<MenuSection>();
@@ -444,9 +446,12 @@ namespace YCBox.App.ViewModels
         /// <summary>“新建”里文件类型的显示名（.docx → Microsoft Word 文档）。</summary>
         private readonly ConcurrentDictionary<string, string> _typeNames = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        public ContextMenuViewModel(Func<Task> openRecovery)
+        /// <param name="openClassicSetting">跳到系统优化里的“右键菜单恢复经典样式”（开关和备份都由系统优化负责）。</param>
+        public ContextMenuViewModel(Func<Task> openRecovery, Action openClassicSetting = null)
         {
             _openRecovery = openRecovery;
+            _openClassicSetting = openClassicSetting;
+            OpenClassicSettingCommand = new RelayCommand(_ => _openClassicSetting?.Invoke(), _ => _openClassicSetting != null);
             Places = BuildPlaces();
             _place = Places.First(p => !p.IsHeader);
             ItemsView = CollectionViewSource.GetDefaultView(Items);
@@ -478,6 +483,7 @@ namespace YCBox.App.ViewModels
         public ICommand RefreshCommand { get; }
         public ICommand RestartExplorerCommand { get; }
         public ICommand RecoveryCommand { get; }
+        public ICommand OpenClassicSettingCommand { get; }
 
         // ---- 位置 ----
 
@@ -716,6 +722,8 @@ namespace YCBox.App.ViewModels
         {
             if (_previewMode)
                 return;
+            // 可能刚在系统优化里开关过经典右键菜单
+            RefreshPreview();
             if (!_loaded.Contains(MenuSection.ThirdParty) && !_loading.Contains(MenuSection.ThirdParty))
                 _ = LoadAllAsync();
             else
@@ -848,13 +856,22 @@ namespace YCBox.App.ViewModels
 
         public string PreviewTitle => _place.PreviewTitle;
 
-        public string PreviewNote => _place.PreviewNote + (_place.SystemTop.Length > 0 && _place.Key != "new" && IsWindows11
-            ? "Windows 11 上，大多数要点“显示更多选项”才能看到。"
-            : "");
+        public string PreviewNote => _place.PreviewNote + (!IsClassicMenuPlace ? ""
+            : _classicMenuOn ? "已恢复经典右键菜单，这些直接显示（刚改的要重启资源管理器才生效）。"
+            : "Windows 11 上，大多数要点“显示更多选项”才能看到。");
+
+        /// <summary>这个位置的菜单在 Win11 上会被收进“显示更多选项”（右键点文件、文件夹等；“新建”在新菜单里也有）。</summary>
+        private bool IsClassicMenuPlace => IsWindows11 && _place.SystemTop.Length > 0 && _place.Key != "new";
+
+        /// <summary>Win11 还在用新右键菜单时，预览下面给一个去系统优化恢复经典菜单的链接。</summary>
+        public bool ShowClassicMenuLink => HasPreview && IsClassicMenuPlace && !_classicMenuOn && _openClassicSetting != null;
 
         private void RefreshPreview()
         {
+            if (!_previewMode)
+                _classicMenuOn = YCBox.Core.Optimize.OptimizeCatalog.IsClassicMenuOn(Environment.OSVersion.Version);
             OnPropertyChanged(nameof(HasPreview));
+            OnPropertyChanged(nameof(ShowClassicMenuLink));
             OnPropertyChanged(nameof(PreviewTitle));
             OnPropertyChanged(nameof(PreviewNote));
             if (!_place.HasPreview)
@@ -891,20 +908,10 @@ namespace YCBox.App.ViewModels
             return new MenuPreviewLine { Text = arrow ? text.Substring(0, text.Length - 2) : text, HasArrow = arrow, IsSystem = true };
         }
 
-        private static readonly Lazy<bool> _isWindows11 = new Lazy<bool>(() =>
-        {
-            try
-            {
-                using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
-                    return int.TryParse(key?.GetValue("CurrentBuildNumber") as string, out var build) && build >= 22000;
-            }
-            catch (Exception)
-            {
-                return false;
-            }
-        });
+        private bool IsWindows11 => (_previewMode ? _previewOs : Environment.OSVersion.Version) >= YCBox.Core.Optimize.OptimizeCatalog.Win11;
 
-        private static bool IsWindows11 => _isWindows11.Value;
+        /// <summary>截图模式用的系统版本。</summary>
+        private Version _previewOs = new Version(10, 0, 22631);
 
         // ---- 清单 ----
 
@@ -1527,6 +1534,14 @@ namespace YCBox.App.ViewModels
                 ShowPlaceForPreview(place);
             else
                 ShowRows(true);
+        }
+
+        /// <summary>截图模式：假装已经恢复了经典右键菜单（或没有）。</summary>
+        internal void SetClassicMenuForPreview(bool on)
+        {
+            _classicMenuOn = on;
+            OnPropertyChanged(nameof(PreviewNote));
+            OnPropertyChanged(nameof(ShowClassicMenuLink));
         }
 
         /// <summary>截图模式：选中一个位置，可带搜索词。</summary>

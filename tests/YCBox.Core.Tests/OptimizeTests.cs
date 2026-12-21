@@ -492,6 +492,30 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public void Classic_menu_is_recommended_on_windows_11_and_writes_an_empty_default_value()
+        {
+            var item = ById(OptimizeCatalog.ClassicMenuId);
+            Assert.True(item.Recommended);
+            Assert.Equal(OptimizeLevel.Basic, item.Level);
+            Assert.False(item.AppliesTo(new Version(10, 0, 19045)));
+            Assert.True(item.AppliesTo(new Version(10, 0, 26100)));
+            Assert.False(OptimizeCatalog.IsClassicMenuOn(new Version(10, 0, 19045)));
+
+            using (var temp = new TempDirectory())
+            {
+                var reg = new MemoryRegistryAccess();
+                var s = item.Settings[0];
+                new Optimizer(reg, Path.Combine(temp.Path, "backup.json")).Apply(item);
+                // 经典菜单要靠 InprocServer32 的默认值是空字符串（不是“没有值”）
+                Assert.True(reg.TryGetValue(s.Hive, s.Path, "", out var value, out var kind));
+                Assert.Equal("", value);
+                Assert.Equal(RegistryValueKind.String, kind);
+                Assert.EndsWith(@"{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32", s.Path);
+                Assert.Equal(Microsoft.Win32.RegistryHive.CurrentUser, s.Hive);
+            }
+        }
+
+        [Fact]
         public void Classic_menu_restore_keeps_a_parent_key_that_already_had_content()
         {
             using (var temp = new TempDirectory())

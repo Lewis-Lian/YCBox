@@ -72,6 +72,29 @@ namespace YCBox.Core.Optimize
         private const string EdgePolicy = @"SOFTWARE\Policies\Microsoft\Edge";
         private const string ClassicMenu = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
 
+        /// <summary>“右键菜单恢复经典样式”这一项的编号（右键菜单页要查它开没开、跳过来）。</summary>
+        public const string ClassicMenuId = "explorer-classic-menu";
+
+        /// <summary>
+        /// 当前账号是否已经恢复了经典右键菜单（只看注册表，改完要重启资源管理器才生效）。
+        /// 和系统优化写入的位置一致：HKCU 的 64 位视图。不是 Win11 一律 false。
+        /// </summary>
+        public static bool IsClassicMenuOn(Version os)
+        {
+            if (os == null || os < Win11)
+                return false;
+            try
+            {
+                using (var root = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, Environment.Is64BitOperatingSystem ? RegistryView.Registry64 : RegistryView.Registry32))
+                using (var key = root.OpenSubKey(ClassicMenu + @"\InprocServer32"))
+                    return key != null;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         private static OptimizeSetting User(string path, string name, int value, int? def) => Dword(RegistryHive.CurrentUser, path, name, value, def);
         private static OptimizeSetting Machine(string path, string name, int value, int? def) => Dword(RegistryHive.LocalMachine, path, name, value, def);
 
@@ -344,9 +367,9 @@ namespace YCBox.Core.Optimize
                     .From(OptimizeSourceKind.Community, "社区整理的命名模板（默认是“%s - 快捷方式.lnk”）；有用户反映 2024 年 10 月以后的部分 Win11 更新上不生效。"),
                 new OptimizeItem
                 {
-                    Id = "explorer-classic-menu", Category = Explorer, Title = "右键菜单恢复经典样式",
-                    Description = "Win11 右键直接显示完整菜单，不用再点“显示更多选项”。",
-                    Effect = OptimizeEffect.Explorer, MinVersion = Win11, Recommended = false,
+                    Id = ClassicMenuId, Category = Explorer, Title = "右键菜单恢复经典样式",
+                    Description = "Win11 右键直接显示完整菜单（和 Win10 一样），不用再点“显示更多选项”。还原后回到 Win11 新菜单。",
+                    Effect = OptimizeEffect.Explorer, MinVersion = Win11, Recommended = true,
                     Settings = new[]
                     {
                         new OptimizeSetting

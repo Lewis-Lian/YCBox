@@ -75,6 +75,11 @@ namespace YCBox.App.ViewModels
             {
                 IsRogueTab = true;
                 await Rogue.OpenRecoveryAsync();
+            }, () =>
+            {
+                // 右键菜单页的“恢复经典右键菜单”：跳到系统优化里的那一项，由系统优化负责备份和还原
+                Optimize.FocusItem(YCBox.Core.Optimize.OptimizeCatalog.ClassicMenuId);
+                IsOptimizeTab = true;
             });
             RogueRulesViewModel.Shared.IsPageBusy = () => Rogue.IsBusy || ContextMenu.IsBusy;
             Settings = new SettingsViewModel(this);

@@ -3589,6 +3589,9 @@
                                 </ItemsControl>
                             </Border>
                             <TextBlock Text="{Binding PreviewNote}" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" Margin="2,16,0,0" />
+                            <Button Content="恢复经典右键菜单" Command="{Binding OpenClassicSettingCommand}" Style="{StaticResource LinkButton}"
+                                    HorizontalAlignment="Left" Margin="-8,4,0,0" ToolTip="在“系统优化”里打开，改前会备份，可以还原"
+                                    Visibility="{Binding ShowClassicMenuLink, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </Grid>
                 </DockPanel>
