@@ -142,6 +142,7 @@ namespace YCBox.App.ViewModels
         private readonly ContextMenuViewModel _owner;
         private ImageSource _icon;
         private string _listGroup;
+        private int _listOrder;
 
         internal MenuItemViewModel(ContextMenuViewModel owner, MenuSection section, object entry)
         {
@@ -230,6 +231,13 @@ namespace YCBox.App.ViewModels
         {
             get => _listGroup;
             internal set => SetProperty(ref _listGroup, value);
+        }
+
+        /// <summary>排序用：搜索结果按左边位置的顺序分组。</summary>
+        public int ListOrder
+        {
+            get => _listOrder;
+            internal set => SetProperty(ref _listOrder, value);
         }
 
         /// <summary>“此电脑”或资源管理器左边一栏里的图标（不是右键菜单）。</summary>
@@ -442,6 +450,7 @@ namespace YCBox.App.ViewModels
             Places = BuildPlaces();
             _place = Places.First(p => !p.IsHeader);
             ItemsView = CollectionViewSource.GetDefaultView(Items);
+            ItemsView.SortDescriptions.Add(new SortDescription(nameof(MenuItemViewModel.ListOrder), ListSortDirection.Ascending));
             ItemsView.SortDescriptions.Add(new SortDescription(nameof(MenuItemViewModel.ListGroup), ListSortDirection.Ascending));
             ItemsView.SortDescriptions.Add(new SortDescription(nameof(MenuItemViewModel.Name), ListSortDirection.Ascending));
             RefreshCommand = new AsyncCommand(RefreshAsync, () => !IsBusy && !Rules.IsUpdating);
@@ -661,9 +670,10 @@ namespace YCBox.App.ViewModels
             };
         }
 
+        /// <summary>左边选中的位置；搜索时不选中任何位置（结果来自所有位置）。</summary>
         public MenuPlace SelectedPlace
         {
-            get => _place;
+            get => IsSearching ? null : _place;
             set
             {
                 if (value != null && value.IsHeader)
@@ -738,7 +748,10 @@ namespace YCBox.App.ViewModels
             set
             {
                 if (SetProperty(ref _searchText, value))
+                {
+                    OnPropertyChanged(nameof(SelectedPlace));
                     ShowRows(true);
+                }
             }
         }
 
@@ -909,7 +922,11 @@ namespace YCBox.App.ViewModels
                 target = AllSections.SelectMany(s => _rows.TryGetValue(s, out var rows) ? rows : Enumerable.Empty<MenuItemViewModel>())
                     .Where(MatchesSearch).Distinct().ToList();
                 foreach (var row in target)
-                    row.ListGroup = PrimaryPlace(row).Title;
+                {
+                    var place = PrimaryPlace(row);
+                    row.ListGroup = place.Title;
+                    row.ListOrder = Places.ToList().IndexOf(place);
+                }
                 group = true;
             }
             else
@@ -917,7 +934,10 @@ namespace YCBox.App.ViewModels
                 target = RowsFor(_place).Distinct().ToList();
                 group = _place.GroupRows;
                 foreach (var row in target)
+                {
                     row.ListGroup = group ? row.GroupName : null;
+                    row.ListOrder = 0;
+                }
             }
 
             var hasGroups = ItemsView.GroupDescriptions.Count > 0;
@@ -961,8 +981,10 @@ namespace YCBox.App.ViewModels
             {
                 if (place.IsHeader)
                     continue;
-                var any = place.Sections.Any(s => _rows.ContainsKey(s));
-                place.SetCount(any ? RowsFor(place).Distinct().Count() : (int?)null);
+                // 还在第一次读取、一项都还没有时不写 0，留空
+                var count = RowsFor(place).Distinct().Count();
+                var loaded = place.Sections.All(s => _loaded.Contains(s) && !_loading.Contains(s));
+                place.SetCount(count > 0 || loaded ? count : (int?)null);
             }
         }
 

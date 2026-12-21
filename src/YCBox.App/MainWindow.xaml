@@ -293,6 +293,10 @@
                                 <Setter Property="Opacity" Value="0.5" />
                                 <Setter Property="Cursor" Value="Arrow" />
                             </Trigger>
+                            <!-- 窄清单（右键菜单页）不要左边的“显示/隐藏”文字，状态看名字是否变灰 -->
+                            <Trigger Property="Tag" Value="Compact">
+                                <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -3515,11 +3519,11 @@
                                                 </StackPanel>
                                                 <!-- 隐藏以后才在行上给“删除”：先关掉看看，确定不要了再删 -->
                                                 <Button Grid.Column="2" Content="删除" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
-                                                        VerticalAlignment="Top" Margin="0,0,12,0" AutomationProperties.Name="{Binding Name, StringFormat='删除 {0}'}"
+                                                        VerticalAlignment="Top" Margin="0,-1,8,0" AutomationProperties.Name="{Binding Name, StringFormat='删除 {0}'}"
                                                         Visibility="{Binding ShowDeleteLink, Converter={StaticResource BoolToVisibility}}" />
-                                                <Button Grid.Column="3" Style="{StaticResource StartupSwitch}" Command="{Binding ToggleCommand}"
+                                                <Button Grid.Column="3" Style="{StaticResource StartupSwitch}" Command="{Binding ToggleCommand}" Tag="Compact"
                                                         VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,4,0,0"
-                                                        AutomationProperties.Name="{Binding ToggleName}" />
+                                                        ToolTip="{Binding ToggleName}" AutomationProperties.Name="{Binding ToggleName}" />
                                             </Grid>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
@@ -3528,7 +3532,7 @@
                         </Border>
 
                         <!-- 右边：菜单现在大概长什么样（窄窗口不显示） -->
-                        <StackPanel Grid.Column="1" Width="236" Margin="20,0,0,0">
+                        <StackPanel Grid.Column="1" Width="220" Margin="16,0,0,0">
                             <StackPanel.Style>
                                 <Style TargetType="StackPanel">
                                     <Setter Property="Visibility" Value="Collapsed" />

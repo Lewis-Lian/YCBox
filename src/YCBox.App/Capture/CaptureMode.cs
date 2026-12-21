@@ -400,8 +400,7 @@ namespace YCBox.App.Capture
             await Shot("contextmenu-shell", 1100, 720, () => menus.ShowPlaceForPreview("shell"));
             await Shot("contextmenu-shell-min", 860, 540, () => { });
             await Shot("contextmenu-search", 1100, 720, () => menus.ShowPlaceForPreview("file", "示例网盘"));
-            await Shot("contextmenu-loading", 1100, 720, () =>
-                menus.ShowPreview(MenuSection.ThirdParty, new List<object>(), "正在识别软件来源 12 / 80…", loading: true, place: "file"));
+            menus.ShowPlaceForPreview("file");
 
             // 快速优化第 4、5 步（用上面软件拦截和右键菜单的示例数据）
             await Shot("quickstart-cert", 1100, 720, () =>
@@ -440,7 +439,7 @@ namespace YCBox.App.Capture
             rules.ShowPreview(null, null, false);
             vm.IsContextMenuTab = true;
 
-            await Shot("contextmenu-loading", 1100, 720, () => menus.ShowPreview(MenuSection.ThirdParty, new List<object>(), "正在读取当前用户、所有用户以及 32/64 位的右键菜单…", loading: true));
+            await Shot("contextmenu-loading", 1100, 720, () => menus.ShowPreview(MenuSection.ThirdParty, new List<object>(), "正在读取当前用户、所有用户以及 32/64 位的右键菜单…", loading: true, place: "file"));
 
             // ---- 设置 ----
             await Shot("tools", 1100, 720, () => { vm.Tools.ShowPreview(); vm.IsToolsTab = true; });
