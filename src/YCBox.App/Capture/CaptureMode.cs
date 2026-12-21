@@ -385,13 +385,23 @@ namespace YCBox.App.Capture
             await Shot("contextmenu", 1100, 720, () =>
             {
                 vm.IsContextMenuTab = true;
-                menus.ShowPreview(MenuSection.ThirdParty, SampleMenus(), "已隐藏 63 项系统自带的菜单。");
+                menus.ShowPreview(MenuSection.Special, SampleSpecialMenus(), null, typeNames: SampleTypeNames());
+                menus.ShowPreview(MenuSection.Shell, SampleShellIcons(), "另有 9 个 Windows 自带的图标，不能处理，没有列出。");
+                menus.ShowPreview(MenuSection.Advanced, SampleAdvancedMenus(), null);
+                menus.ShowPreview(MenuSection.ThirdParty, SampleMenus(), "另有 63 项 Windows 自带的菜单没有列出。", place: "file");
             });
             await Shot("contextmenu-min", 860, 540, () => { });
-            await Shot("contextmenu-special", 1100, 720, () => menus.ShowPreview(MenuSection.Special, SampleSpecialMenus(), null));
-            await Shot("contextmenu-advanced", 1100, 720, () => menus.ShowPreview(MenuSection.Advanced, SampleAdvancedMenus(), null));
-            await Shot("contextmenu-shell", 1100, 720, () => menus.ShowPreview(MenuSection.Shell, SampleShellIcons(), "已隐藏 9 个 Windows 自带的图标（不能处理）。"));
+            await Shot("contextmenu-folder", 1100, 720, () => menus.ShowPlaceForPreview("folder"));
+            await Shot("contextmenu-background", 1100, 720, () => menus.ShowPlaceForPreview("background"));
+            await Shot("contextmenu-drag", 1100, 720, () => menus.ShowPlaceForPreview("drag"));
+            await Shot("contextmenu-new", 1100, 720, () => menus.ShowPlaceForPreview("new"));
+            await Shot("contextmenu-sendto", 1100, 720, () => menus.ShowPlaceForPreview("sendto"));
+            await Shot("contextmenu-advanced", 1100, 720, () => menus.ShowPlaceForPreview("advanced"));
+            await Shot("contextmenu-shell", 1100, 720, () => menus.ShowPlaceForPreview("shell"));
             await Shot("contextmenu-shell-min", 860, 540, () => { });
+            await Shot("contextmenu-search", 1100, 720, () => menus.ShowPlaceForPreview("file", "示例网盘"));
+            await Shot("contextmenu-loading", 1100, 720, () =>
+                menus.ShowPreview(MenuSection.ThirdParty, new List<object>(), "正在识别软件来源 12 / 80…", loading: true, place: "file"));
 
             // 快速优化第 4、5 步（用上面软件拦截和右键菜单的示例数据）
             await Shot("quickstart-cert", 1100, 720, () =>
@@ -819,9 +829,15 @@ namespace YCBox.App.Capture
                 M("所有文件", "上传到示例网盘", "示例网盘", true),
                 M("所有文件", "用示例压缩解压到当前文件夹", "示例压缩", true),
                 M("所有文件", "使用示例安全扫描", "示例安全卫士", false),
+                M("所有文件系统对象", "添加到压缩文件…", "示例压缩", true),
+                M("所有文件系统对象", "用示例编辑器打开", "示例编辑器", true),
                 M("文件夹", "示例网盘同步此文件夹", "示例网盘", true),
+                M("桌面背景", "示例壁纸：换一张", "示例壁纸", true),
                 M("文件夹背景", "示例看图：新建相册", "示例看图", true, readOnly: true),
+                M("快捷方式", "示例安全：强力删除", "示例安全卫士", false),
+                M("可执行文件", "示例安全：沙箱运行", "示例安全卫士", true),
                 M("磁盘", "示例安全：强力粉碎", "示例安全卫士", false),
+                M("磁盘拖放", "用示例压缩压缩到这里", "示例压缩", true),
             };
         }
 
@@ -835,13 +851,29 @@ namespace YCBox.App.Capture
             return new List<object>
             {
                 S("ShellNew 新建菜单", ".docx", "Word 文档", true),
+                S("ShellNew 新建菜单", ".xlsx", "Excel 工作表", true),
                 S("ShellNew 新建菜单", ".pptx", "PowerPoint 演示文稿", true),
+                S("ShellNew 新建菜单", ".txt", "空白文件", true),
+                S("ShellNew 新建菜单", ".bmp", "空白文件", false),
                 S("ShellNew 新建菜单", ".wps", "示例办公文字文档", false),
+                S("SendTo 发送到", "压缩(zipped)文件夹", @"C:\Users\示例\AppData\Roaming\Microsoft\Windows\SendTo\Compressed (zipped) Folder.ZFSendToTarget", true),
+                S("SendTo 发送到", "桌面快捷方式", @"C:\Users\示例\AppData\Roaming\Microsoft\Windows\SendTo\Desktop (create shortcut).DeskLink", true),
+                S("SendTo 发送到", "文档", @"C:\Users\示例\AppData\Roaming\Microsoft\Windows\SendTo\Documents.mydocs", true),
                 S("SendTo 发送到", "示例网盘", @"C:\Program Files\示例网盘\upload.exe", true),
                 S("OpenWith 打开方式", ".jpg → 示例看图", "ExampleViewer.jpg", true),
                 S("GUID 屏蔽", "{0A1B2C3D-0000-0000-0000-000000000000}", "已屏蔽的右键组件", true),
             };
         }
+
+        private static Dictionary<string, string> SampleTypeNames() => new Dictionary<string, string>
+        {
+            [".docx"] = "Microsoft Word 文档",
+            [".xlsx"] = "Microsoft Excel 工作表",
+            [".pptx"] = "Microsoft PowerPoint 演示文稿",
+            [".txt"] = "文本文档",
+            [".bmp"] = "BMP 图像",
+            [".wps"] = "示例办公文字文档",
+        };
 
         private static List<object> SampleShellIcons()
         {

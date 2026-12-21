@@ -3282,7 +3282,7 @@
                         <TextBox x:Name="MenuSearchBox" Height="32" VerticalContentAlignment="Center" Padding="8,0,8,0"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                                  AutomationProperties.Name="搜索右键菜单" />
-                        <TextBlock Text="搜索名称或软件" Foreground="{StaticResource InkSoftBrush}" Margin="11,0,0,0" VerticalAlignment="Center"
+                        <TextBlock Text="搜索全部位置" Foreground="{StaticResource InkSoftBrush}" Margin="11,0,0,0" VerticalAlignment="Center"
                                    IsHitTestVisible="False" FontSize="13">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -3307,21 +3307,6 @@
                     </Button>
                 </StackPanel>
             </Grid>
-
-            <!-- 分区 -->
-            <ListBox DockPanel.Dock="Top" SelectedIndex="{Binding SectionIndex}" Margin="28,0,32,8"
-                     ItemContainerStyle="{StaticResource PivotItem}" Background="Transparent" BorderThickness="0"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="右键菜单分区">
-                <ListBox.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-                <ListBoxItem Content="第三方菜单" />
-                <ListBoxItem Content="新建 · 发送到 · 打开方式" />
-                <ListBoxItem Content="系统与高级" />
-                <ListBoxItem Content="外壳图标" ToolTip="“此电脑”和导航栏中的软件图标" />
-            </ListBox>
 
             <!-- 规则更新的结果（和流氓软件页共用） -->
             <Border DockPanel.Dock="Top" Margin="32,0,32,10" DataContext="{Binding Rules}"
@@ -3353,129 +3338,258 @@
                 </DockPanel>
             </Border>
 
-            <!-- 说明 + 状态 -->
-            <Border DockPanel.Dock="Top" Style="{StaticResource InfoBar}" Margin="32,0,32,10">
-                <DockPanel>
-                <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,-6,0">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="重启资源管理器" Command="{Binding RestartExplorerCommand}" Style="{StaticResource LinkButton}"
-                                ToolTip="导航栏图标需重启资源管理器后更新"
-                                Visibility="{Binding IsShellSection, Converter={StaticResource BoolToVisibility}}" />
-                        <Button Content="更新规则" Command="{Binding Rules.UpdateCommand}" Style="{StaticResource LinkButton}"
-                                ToolTip="更新识别规则" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding Rules.SourceText}" ToolTip="{Binding Rules.SourceToolTip}" FontSize="12" Foreground="{StaticResource InkSoftBrush}"
-                               HorizontalAlignment="Right" Margin="0,0,6,0" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="{Binding SectionHint}" TextWrapping="Wrap" LineHeight="20" />
-                    <TextBlock FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap">
-                        <Run Text="{Binding SummaryText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding StatusText, Mode=OneWay}" />
-                    </TextBlock>
-                </StackPanel>
-                </DockPanel>
-            </Border>
-
             <Border DockPanel.Dock="Top" Style="{StaticResource WarnBar}" Margin="32,0,32,10"
                     Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="{Binding NoticeText}" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" LineHeight="20" />
             </Border>
 
             <Grid Margin="32,0,32,20">
-                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
-                            Visibility="{Binding ShowLoading, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Style="{StaticResource StateTitle}" Text="正在读取右键菜单" />
-                    <ProgressBar IsIndeterminate="{Binding ShowLoading, Mode=OneWay}" Margin="0,18,0,0" />
-                    <TextBlock Style="{StaticResource StateBody}" Text="首次扫描需要稍等。" />
-                </StackPanel>
-                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center"
-                            Visibility="{Binding ShowEmpty, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Style="{StaticResource StateTitle}" Text="{Binding EmptyText}" />
-                </StackPanel>
-                <Border Style="{StaticResource Card}" Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}">
-                    <ListBox ItemsSource="{Binding ItemsView}" ItemContainerStyle="{StaticResource StatementRow}"
-                             Background="Transparent" BorderThickness="0" Margin="0,0,0,2"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible"
-                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
-                             KeyboardNavigation.TabNavigation="Continue" AutomationProperties.Name="右键菜单清单">
-                        <ListBox.GroupStyle>
-                            <GroupStyle>
-                                <GroupStyle.HeaderTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Margin="16,14,20,8" FontSize="13" FontWeight="SemiBold">
-                                            <Run Text="{Binding Name, Mode=OneWay}" />
-                                            <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat='· {0} 项'}" FontWeight="Normal" Foreground="{StaticResource InkSoftBrush}" />
-                                        </TextBlock>
-                                    </DataTemplate>
-                                </GroupStyle.HeaderTemplate>
-                            </GroupStyle>
-                        </ListBox.GroupStyle>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 左边：在哪里点右键 -->
+                <Border Style="{StaticResource Card}">
+                    <ListBox ItemsSource="{Binding Places}" SelectedItem="{Binding SelectedPlace}"
+                             Background="Transparent" BorderThickness="0" Margin="4,2,4,6"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="右键菜单出现的位置">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource CategoryItem}">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsVisible}" Value="False">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <!-- 分组标题：不能选 -->
+                                    <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                        <Setter Property="Focusable" Value="False" />
+                                        <Setter Property="IsHitTestVisible" Value="False" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <TextBlock Text="{Binding Title}" FontSize="12" Foreground="{StaticResource InkSoftBrush}" Margin="14,12,12,4" />
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid Background="Transparent">
+                                <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="40" />
+                                        <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Grid.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="{Binding ToggleName}" Command="{Binding ToggleCommand}" FontWeight="SemiBold" />
-                                            <Separator Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
-                                            <MenuItem Header="删除…" Command="{Binding DeleteCommand}"
-                                                      Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
-                                        </ContextMenu>
-                                    </Grid.ContextMenu>
-                                    <Image Source="{Binding Icon}" Width="24" Height="24" VerticalAlignment="Top" HorizontalAlignment="Left"
-                                           Margin="0,2,0,0" RenderOptions.BitmapScalingMode="HighQuality">
-                                        <Image.Style>
-                                            <Style TargetType="Image">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsOn}" Value="False">
-                                                        <Setter Property="Opacity" Value="0.45" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Image.Style>
-                                    </Image>
-                                    <StackPanel Grid.Column="1" Margin="0,0,16,0" ToolTip="{Binding ToolTip}" ToolTipService.ShowDuration="30000">
-                                        <DockPanel HorizontalAlignment="Left" LastChildFill="True">
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}"
-                                                    Visibility="{Binding ReadOnly, Converter={StaticResource BoolToVisibility}}">
-                                                <TextBlock Style="{StaticResource TagText}" Text="只读" Foreground="{StaticResource InkSoftBrush}" />
-                                            </Border>
-                                            <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
-                                                    Visibility="{Binding IsBroken, Converter={StaticResource BoolToVisibility}}">
-                                                <TextBlock Style="{StaticResource TagText}" Text="已失效" Foreground="{StaticResource WarnBrush}" />
-                                            </Border>
-                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsOn}" Value="False">
-                                                                <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </DockPanel>
-                                        <TextBlock Text="{Binding SoftwareText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding DetailText}" FontSize="12" Margin="0,1,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis"
-                                                   Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="2" Content="删除" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
-                                            VerticalAlignment="Top" Margin="0,0,16,0"
-                                            Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
-                                    <Button Grid.Column="3" Style="{StaticResource StartupSwitch}" Command="{Binding ToggleCommand}"
-                                            VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,4,0,0"
-                                            AutomationProperties.Name="{Binding ToggleName}" />
+                                    <Path Data="{Binding Icon}" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                          StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding CountText}" FontFamily="{StaticResource NumberFont}" FontWeight="Normal"
+                                               Foreground="{StaticResource InkSoftBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Border>
+
+                <DockPanel Grid.Column="2">
+                    <!-- 这个位置是哪里、现在怎样 -->
+                    <Grid DockPanel.Dock="Top" Margin="4,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Heading}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Hint}" Margin="0,4,0,0" FontSize="13" LineHeight="20" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" />
+                            <TextBlock FontSize="12" Margin="0,4,0,0" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap">
+                                <Run Text="{Binding SummaryText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding StatusText, Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="16,-4,-6,0">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="重启资源管理器" Command="{Binding RestartExplorerCommand}" Style="{StaticResource LinkButton}"
+                                        ToolTip="导航栏图标需重启资源管理器后更新"
+                                        Visibility="{Binding IsShellPlace, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Content="更新规则" Command="{Binding Rules.UpdateCommand}" Style="{StaticResource LinkButton}"
+                                        ToolTip="更新识别软件来源的规则" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Rules.SourceText}" ToolTip="{Binding Rules.SourceToolTip}" FontSize="12" Foreground="{StaticResource InkSoftBrush}"
+                                       HorizontalAlignment="Right" Margin="0,0,6,0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Style="{StaticResource Card}">
+                            <Grid>
+                                <StackPanel MaxWidth="360" Margin="24,0" VerticalAlignment="Center"
+                                            Visibility="{Binding ShowLoading, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Style="{StaticResource StateTitle}" Text="正在读取右键菜单" />
+                                    <ProgressBar IsIndeterminate="{Binding ShowLoading, Mode=OneWay}" Margin="0,18,0,0" />
+                                    <TextBlock Style="{StaticResource StateBody}" Text="第一次要识别每一项是哪个软件加的，稍等一下。" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding EmptyText}" Style="{StaticResource StateBody}" Margin="24,0" VerticalAlignment="Center"
+                                           Visibility="{Binding ShowEmpty, Converter={StaticResource BoolToVisibility}}" />
+                                <ListBox ItemsSource="{Binding ItemsView}" ItemContainerStyle="{StaticResource StatementRow}"
+                                         Visibility="{Binding ShowList, Converter={StaticResource BoolToVisibility}}"
+                                         Background="Transparent" BorderThickness="0" Margin="0,0,0,2"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible"
+                                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                         KeyboardNavigation.TabNavigation="Continue" AutomationProperties.Name="右键菜单清单">
+                                    <ListBox.GroupStyle>
+                                        <GroupStyle>
+                                            <GroupStyle.HeaderTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Margin="16,14,20,8" FontSize="13" FontWeight="SemiBold">
+                                                        <Run Text="{Binding Name, Mode=OneWay}" />
+                                                        <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat='· {0} 项'}" FontWeight="Normal" Foreground="{StaticResource InkSoftBrush}" />
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </GroupStyle.HeaderTemplate>
+                                        </GroupStyle>
+                                    </ListBox.GroupStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Background="Transparent">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="40" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="{Binding ToggleName}" Command="{Binding ToggleCommand}" FontWeight="SemiBold" />
+                                                        <Separator Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
+                                                        <MenuItem Header="删除…" Command="{Binding DeleteCommand}"
+                                                                  Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
+                                                    </ContextMenu>
+                                                </Grid.ContextMenu>
+                                                <Image Source="{Binding Icon}" Width="24" Height="24" VerticalAlignment="Top" HorizontalAlignment="Left"
+                                                       Margin="0,2,0,0" RenderOptions.BitmapScalingMode="HighQuality">
+                                                    <Image.Style>
+                                                        <Style TargetType="Image">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsOn}" Value="False">
+                                                                    <Setter Property="Opacity" Value="0.45" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Image.Style>
+                                                </Image>
+                                                <StackPanel Grid.Column="1" Margin="0,0,16,0" ToolTip="{Binding ToolTip}" ToolTipService.ShowDuration="30000">
+                                                    <DockPanel HorizontalAlignment="Left" LastChildFill="True">
+                                                        <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource NeutralTagBrush}"
+                                                                Visibility="{Binding ReadOnly, Converter={StaticResource BoolToVisibility}}">
+                                                            <TextBlock Style="{StaticResource TagText}" Text="只读" Foreground="{StaticResource InkSoftBrush}" />
+                                                        </Border>
+                                                        <Border DockPanel.Dock="Right" Style="{StaticResource Tag}" Background="{StaticResource WarnBackBrush}"
+                                                                Visibility="{Binding IsBroken, Converter={StaticResource BoolToVisibility}}">
+                                                            <TextBlock Style="{StaticResource TagText}" Text="已失效" Foreground="{StaticResource WarnBrush}" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsOn}" Value="False">
+                                                                            <Setter Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding SoftwareText}" FontSize="12" Margin="0,2,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding DetailText}" FontSize="12" Margin="0,1,0,0" Foreground="{StaticResource InkSoftBrush}" TextTrimming="CharacterEllipsis"
+                                                               Visibility="{Binding HasDetail, Converter={StaticResource BoolToVisibility}}" />
+                                                </StackPanel>
+                                                <!-- 隐藏以后才在行上给“删除”：先关掉看看，确定不要了再删 -->
+                                                <Button Grid.Column="2" Content="删除" Command="{Binding DeleteCommand}" Style="{StaticResource LinkButton}"
+                                                        VerticalAlignment="Top" Margin="0,0,12,0" AutomationProperties.Name="{Binding Name, StringFormat='删除 {0}'}"
+                                                        Visibility="{Binding ShowDeleteLink, Converter={StaticResource BoolToVisibility}}" />
+                                                <Button Grid.Column="3" Style="{StaticResource StartupSwitch}" Command="{Binding ToggleCommand}"
+                                                        VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,4,0,0"
+                                                        AutomationProperties.Name="{Binding ToggleName}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+
+                        <!-- 右边：菜单现在大概长什么样（窄窗口不显示） -->
+                        <StackPanel Grid.Column="1" Width="236" Margin="20,0,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding HasPreview}" Value="True" />
+                                                <Condition Binding="{Binding IsNavWide, ElementName=Root}" Value="True" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="{Binding PreviewTitle}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="20" Margin="2,0,0,10" />
+                            <Border Background="{StaticResource CardBrush}" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="1" CornerRadius="8"
+                                    Padding="4" Margin="0,0,8,0" Effect="{StaticResource FlyoutShadow}" SnapsToDevicePixels="True"
+                                    AutomationProperties.Name="菜单预览">
+                                <ItemsControl ItemsSource="{Binding PreviewLines}" Focusable="False" IsHitTestVisible="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <Border x:Name="Sep" Height="1" Background="{StaticResource DividerBrush}" Margin="8,4" Visibility="Collapsed" />
+                                                <Grid x:Name="Line" Height="30">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="32" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="20" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Image Source="{Binding Icon}" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                    <TextBlock x:Name="Label" Grid.Column="1" Text="{Binding Text}" FontSize="13" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" Foreground="{StaticResource InkBrush}" />
+                                                    <Path x:Name="Arrow" Grid.Column="2" Data="M 0,0 L 3.5,3.5 L 0,7" Stroke="{StaticResource InkSoftBrush}" StrokeThickness="1.2"
+                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                                          VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Collapsed" />
+                                                </Grid>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsSeparator}" Value="True">
+                                                    <Setter TargetName="Sep" Property="Visibility" Value="Visible" />
+                                                    <Setter TargetName="Line" Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsSystem}" Value="True">
+                                                    <Setter TargetName="Label" Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsNote}" Value="True">
+                                                    <Setter TargetName="Label" Property="Foreground" Value="{StaticResource InkSoftBrush}" />
+                                                    <Setter TargetName="Label" Property="FontSize" Value="12" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding HasArrow}" Value="True">
+                                                    <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                            <TextBlock Text="{Binding PreviewNote}" FontSize="12" LineHeight="18" Foreground="{StaticResource InkSoftBrush}" TextWrapping="Wrap" Margin="2,16,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </DockPanel>
             </Grid>
         </DockPanel>
 
