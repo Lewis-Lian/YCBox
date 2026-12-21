@@ -5166,7 +5166,7 @@
                     <!-- 这一步讲什么：图标 + 大标题 + 一句大白话（窗口矮时收起） -->
                     <Border DockPanel.Dock="Top" Visibility="{Binding IsTall, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
                         <Border Margin="24,4,24,12" Background="{StaticResource LayerBrush}" BorderBrush="{StaticResource DividerBrush}"
-                                BorderThickness="1" CornerRadius="8" Padding="16,12" DataContext="{Binding CurrentStep}">
+                                BorderThickness="1" CornerRadius="8" Padding="16,12">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />

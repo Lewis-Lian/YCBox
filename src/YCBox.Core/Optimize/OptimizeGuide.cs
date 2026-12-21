@@ -83,7 +83,7 @@ namespace YCBox.Core.Optimize
         private const OptimizeProfile PowerUser = OptimizeProfile.PowerUser;
 
         /// <summary>推荐项没写建议时显示的话。</summary>
-        public const string RecommendedAdvice = "推荐：几乎人人适用，对日常使用没有影响。";
+        public const string RecommendedAdvice = "几乎人人适用，对日常使用没有影响。";
 
         private sealed class Builder
         {
@@ -125,16 +125,16 @@ namespace YCBox.Core.Optimize
                     .Add("privacy-start-account")
                     .Add("privacy-finish-setup")
                     .Group("任务栏和文件夹里的推广")
-                    .Add("taskbar-widgets", "推荐：想看天气可以留着，但它会在后台刷新资讯。")
-                    .Add("taskbar-news", "推荐：想看天气可以留着，但它会在后台刷新资讯。")
+                    .Add("taskbar-widgets", "想看天气可以留着，但它会在后台刷新资讯。")
+                    .Add("taskbar-news", "想看天气可以留着，但它会在后台刷新资讯。")
                     .Add("taskbar-meet-now")
                     .Add("explorer-sync-ads")
                     .Add("explorer-office-files", "用 OneDrive、Office 在线文档的人留着更方便；只用本机文件的可以关。", Privacy)
                     .Add("privacy-copilot", "不用 Copilot 就关掉；常用它的留着。")
                     .Group("Edge 浏览器")
                     .Add("edge-first-run")
-                    .Add("edge-startup-boost", "推荐：Edge 打开时会慢一点点，换来开机更轻快。")
-                    .Add("edge-background", "推荐：Edge 的扩展和通知在关掉浏览器后就不再运行。")
+                    .Add("edge-startup-boost", "Edge 打开时会慢一点点，换来开机更轻快。")
+                    .Add("edge-background", "Edge 的扩展和通知在关掉浏览器后就不再运行。")
                     .Add("edge-recommendations")
                     .Add("edge-shopping")
                     .Add("edge-newtab-content")
@@ -146,9 +146,9 @@ namespace YCBox.Core.Optimize
                 new Builder()
                     .Group("基础")
                     .Add("privacy-activity")
-                    .Add("privacy-web-search", "推荐：想在开始菜单里直接搜网页的留着。")
+                    .Add("privacy-web-search", "想在开始菜单里直接搜网页的留着。")
                     .Add("privacy-ceip")
-                    .Add("system-delivery-optimization", "推荐：只是不再用你的上传带宽帮别人下载更新，自己的更新照常。")
+                    .Add("system-delivery-optimization", "只是不再用你的上传带宽帮别人下载更新，自己的更新照常。")
                     .Add("explorer-recent", "电脑有别人用的建议开；只有自己用的话，“最近使用”列表其实挺方便。", Privacy)
                     .Group("进阶（有取舍）")
                     .Add("privacy-telemetry", "在意隐私的开。Windows 照样能正常更新。", Privacy)
@@ -162,10 +162,10 @@ namespace YCBox.Core.Optimize
                 "这些没有好坏之分，看你怎么用顺手。文件夹的几项推荐大多数人打开。",
                 new Builder()
                     .Group("文件夹")
-                    .Add("explorer-extensions", "推荐：能分清文件到底是什么类型，不容易被伪装成文档的病毒骗。")
+                    .Add("explorer-extensions", "能分清文件到底是什么类型，不容易被伪装成文档的病毒骗。")
                     .Add("explorer-this-pc")
-                    .Add("explorer-autoplay", "推荐：插 U 盘不会自动运行里面的东西，更安全。")
-                    .Add("explorer-classic-menu", "推荐：习惯 Win10 右键菜单的人一定要开。")
+                    .Add("explorer-autoplay", "插 U 盘不会自动运行里面的东西，更安全。")
+                    .Add("explorer-classic-menu", "习惯 Win10 右键菜单的人一定要开。")
                     .Add("explorer-hidden", "懂电脑的建议开；新手看到 AppData 这类文件夹可能误删。", PowerUser)
                     .Add("explorer-full-path", "经常在很多文件夹之间找文件的开。", PowerUser)
                     .Add("explorer-shortcut-suffix", "只是改快捷方式的名字，看个人喜好。", PowerUser)
@@ -191,7 +191,7 @@ namespace YCBox.Core.Optimize
                     .Add("perf-startup-delay", "固态硬盘、启动项不多的电脑开；机械硬盘保持默认。")
                     .Add("system-separate-explorer", "资源管理器经常卡死、连带任务栏一起没反应的开。内存小的别开。")
                     .Group("游戏和键盘鼠标")
-                    .Add("perf-game-dvr", "推荐：不用 Xbox 游戏栏录游戏视频的都适合。")
+                    .Add("perf-game-dvr", "不用 Xbox 游戏栏录游戏视频的都适合。")
                     .Add("system-sticky-keys")
                     .Add("input-filter-keys")
                     .Add("input-mouse-accel", "玩射击游戏的建议开，瞄准更稳；办公为主保持默认。", Gamer)

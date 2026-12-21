@@ -188,6 +188,11 @@ namespace YCBox.App.ViewModels
         }
 
         public QuickStepViewModel CurrentStep => Steps[_step];
+
+        /// <summary>说明框：平时是当前这一步的，做完了换成结果。</summary>
+        public string Heading => _finished ? "优化好了" : CurrentStep.Heading;
+        public string Intro => _finished ? "改过的设置都备份了。用一段时间觉得哪项不合适，到“系统优化”页单独还原就行。" : CurrentStep.Intro;
+        public string Icon => CurrentStep.Icon;
         public bool IsProfileStep => _step == ProfileStep;
         public bool IsPickStep => _step > ProfileStep && _step < ConfirmStep;
         public bool IsConfirmStep => _step == ConfirmStep;
@@ -345,7 +350,7 @@ namespace YCBox.App.ViewModels
             }
             foreach (var name in new[]
                      {
-                         nameof(CurrentStep), nameof(IsProfileStep), nameof(IsPickStep), nameof(IsConfirmStep), nameof(CurrentView),
+                         nameof(CurrentStep), nameof(Heading), nameof(Intro), nameof(Icon), nameof(IsProfileStep), nameof(IsPickStep), nameof(IsConfirmStep), nameof(CurrentView),
                          nameof(ShowPickList), nameof(ShowPickEmpty), nameof(AlreadyText), nameof(HasAlready), nameof(StepCheckedText),
                          nameof(CheckedCount), nameof(FooterText), nameof(ApplyText), nameof(ShowBack), nameof(ShowNext), nameof(ShowApply),
                          nameof(ShowDone), nameof(ShowConfirmList), nameof(ShowConfirmEmpty), nameof(NoteCount), nameof(HasNotes), nameof(NotesText),
@@ -374,14 +379,18 @@ namespace YCBox.App.ViewModels
             }
             var done = rows.Where(r => r.IsOptimized).ToList();
             var failed = rows.Count - done.Count;
-            _resultText = "改好了 " + done.Count + " 项设置。";
+            _resultText = done.Count > 0 ? "改好了 " + done.Count + " 项设置。" : "没有改成功";
             _failText = failed == 0 ? null : "有 " + failed + " 项没有改成功，原因见“系统优化”页上方的提示。";
-            var effect = done.Select(r => r.Item.Effect).DefaultIfEmpty(OptimizeEffect.Immediate).Max();
-            _needExplorer = done.Any(r => r.Item.Effect == OptimizeEffect.Explorer);
-            _effectText = effect == OptimizeEffect.Reboot ? "有几项要重启电脑后才生效。"
-                : effect == OptimizeEffect.SignOut ? "有几项要注销重新登录后才生效。"
-                : effect == OptimizeEffect.Explorer ? "有几项要重启资源管理器后才生效，点下面的按钮就行，桌面会闪一下。"
-                : "已经生效了。";
+            var effects = new HashSet<OptimizeEffect>(done.Select(r => r.Item.Effect));
+            _needExplorer = effects.Contains(OptimizeEffect.Explorer);
+            var later = effects.Contains(OptimizeEffect.Reboot) ? "重启电脑"
+                : effects.Contains(OptimizeEffect.SignOut) ? "注销重新登录"
+                : null;
+            // 重启电脑、注销都会顺带重启资源管理器；只差资源管理器时点按钮就行
+            _effectText = later != null
+                ? "有几项要" + later + "后才生效" + (_needExplorer ? "；不想马上" + later + "的话，先点下面的按钮重启资源管理器，任务栏和文件夹的设置马上生效。" : "。")
+                : _needExplorer ? "有几项要重启资源管理器后才生效，点下面的按钮就行，桌面和任务栏会闪一下。"
+                : done.Count > 0 ? "都已经生效了。" : null;
             _finished = true;
             Refresh();
         }
