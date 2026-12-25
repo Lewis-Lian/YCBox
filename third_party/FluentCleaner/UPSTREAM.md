@@ -1,7 +1,7 @@
 # FluentCleaner.Core（第三方代码）
 
 - 上游：https://github.com/builtbybel/FluentCleaner
-- 版本：commit `c87c7d6`（2026-12-13）
+- 版本：commit `711a022`（2026-12-23）
 - 许可证：MIT，见同目录 `LICENSE`
 - 内容：`FluentCleaner.Core` 目录原样复制，**未做修改**。
 

@@ -9,7 +9,7 @@ namespace YCBox.Core
         public const string Winapp2FileName = "Winapp2.ini";
 
         /// <summary>与 FluentCleaner 相同的更新源。</summary>
-        public const string Winapp2UpdateUrl = "https://raw.githubusercontent.com/builtbybel/FluentCleaner/master/Winapp2.ini";
+        public const string Winapp2UpdateUrl = "https://raw.githubusercontent.com/builtbybel/FluentCleaner/main/Winapp2.ini";
 
         public static string BundledDir { get; set; } = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Rules");
 

@@ -22,10 +22,10 @@
   </ItemGroup>
   <ItemGroup>
     <!-- PDF 工具：合并、拆分、图片转 PDF（PDFsharp，MIT）；PDF 转图片、提取文字（PdfiumViewer，Apache 2.0，内含 Google PDFium） -->
-    <PackageReference Include="PDFsharp-GDI" Version="6.2.4" />
+    <PackageReference Include="PDFsharp-GDI" Version="6.5.1" />
     <PackageReference Include="PdfiumViewer" Version="2.13.0" />
     <!-- 二维码生成（QRCoder，MIT） -->
-    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
     <!-- 图片转文字：调用 Windows 10/11 自带的 Windows.Media.Ocr（只是接口声明，不带任何系统文件；Win7 上不会调用） -->
     <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.1" />
   </ItemGroup>

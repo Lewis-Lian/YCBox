@@ -153,10 +153,12 @@ namespace YCBox.Core
             ["Windows Game Statistics"] = "游戏统计数据",
             ["Windows Logs"] = "Windows 日志",
             ["Windows Power Efficiency Diagnostics"] = "电源效率诊断报告",
+            ["Windows Program Usage History"] = "程序使用记录",
             ["Windows Recent Documents"] = "最近使用的文档记录",
             ["Windows Recent Wallpaper Locations"] = "最近使用的壁纸记录",
             ["Windows Recycle Bin"] = "回收站",
             ["Windows Remote Desktop Saved Connections"] = "远程桌面连接记录",
+            ["Windows Run & Address Bar History"] = "“运行”和地址栏输入记录",
             ["Windows Shell - Folder/Dialog Box View Settings"] = "文件夹与对话框视图设置",
             ["Windows Shell - Theme Colors History"] = "主题颜色历史",
             ["Windows Temporary Files"] = "Windows 临时文件",
@@ -254,7 +256,8 @@ namespace YCBox.Core
             ["Deletes all Recall screenshots and semantic index data. Recall will start fresh after cleaning."] = "会删除 Recall 的所有截图和索引，清理后 Recall 从头开始记录。",
             ["Cypress is downloaded again on the next npm install, or run npx cypress install."] = "下次 npm install 时会重新下载 Cypress（或运行 npx cypress install）。",
             ["Close the IDE first. It indexes your projects again on the next start, which can take a while."] = "请先关闭 IDE。下次启动时会重新索引项目，可能较慢。",
-            ["Clears the recent documents list for all user accounts on this machine, not just the current user."] = "会清除所有用户的最近文档列表。",
+            ["Clears the recent documents list for all user accounts on this machine, not just the current user. Also empties Recent in File Explorer's Home, pinned items stay."] = "会清除所有用户的最近文档列表，以及资源管理器“主页”里的最近使用，已固定的项目不受影响。",
+            ["Clears UserAssist, Windows' record of which programs you started, how often and when. The Start menu's most used list starts over."] = "会清除 Windows 记录的程序启动次数和时间，开始菜单的“最常用”列表会从头统计。",
             ["Clears Jump Lists (recently used files shown per app on the taskbar). Pinned items are safe, but all recent file history will be removed."] = "会清除任务栏跳转列表中的最近文件，已固定的项目不受影响。",
         };
 
