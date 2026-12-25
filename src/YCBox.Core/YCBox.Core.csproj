@@ -22,7 +22,8 @@
   </ItemGroup>
   <ItemGroup>
     <!-- PDF 工具：合并、拆分、图片转 PDF（PDFsharp，MIT）；PDF 转图片、提取文字（PdfiumViewer，Apache 2.0，内含 Google PDFium） -->
-    <PackageReference Include="PDFsharp-GDI" Version="6.5.1" />
+    <!-- 不要升到 6.5 及以上：从 6.5.0 起许可证改为 AGPL-3.0 / 商业授权，运行时还会检查授权（抛 PdfSharpLicenseException）。6.2.4 是最后一个 MIT 版本 -->
+    <PackageReference Include="PDFsharp-GDI" Version="6.2.4" />
     <PackageReference Include="PdfiumViewer" Version="2.13.0" />
     <!-- 二维码生成（QRCoder，MIT） -->
     <PackageReference Include="QRCoder" Version="1.10.0" />
