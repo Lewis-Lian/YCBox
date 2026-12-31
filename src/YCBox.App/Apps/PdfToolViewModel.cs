@@ -430,19 +430,27 @@ namespace YCBox.App.Apps
         /// <summary>后台读出 PDF 的页数，显示在文件名下面（拆分时要用）。</summary>
         private static async void CountPagesAsync(List<PdfFileItem> items)
         {
-            foreach (var item in items.Where(i => i.Path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)))
+            var pdfs = items.Where(i => i.Path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)).ToList();
+            if (pdfs.Count == 0)
+                return;
+            var ui = SynchronizationContext.Current;
+            void Counted(int index, int pages, string error)
             {
-                try
+                ui.Post(_ =>
                 {
-                    var pages = await Task.Run(() => PdfTools.CountPages(item.Path));
-                    item.PageCount = pages;
-                    item.PagesText = pages + " 页";
-                }
-                catch (Exception ex) when (ex is PdfToolException)
-                {
-                    item.PagesText = ex.Message.Contains("密码") ? "有密码" : "读不了";
-                }
+                    var item = pdfs[index];
+                    if (error == null)
+                    {
+                        item.PageCount = pages;
+                        item.PagesText = pages + " 页";
+                    }
+                    else
+                    {
+                        item.PagesText = error.Contains("打开密码") ? "有密码" : "读不了";
+                    }
+                }, null);
             }
+            await Task.Run(() => PdfWorker.CountPages(pdfs.Select(i => i.Path).ToList(), Counted));
         }
 
         private void Remove(PdfFileItem item)
@@ -790,12 +798,12 @@ namespace YCBox.App.Apps
                         case PdfFunctionKind.ToImages:
                         {
                             var dir = OutputPaths.UniqueFolder(folder, name + "_图片");
-                            return PdfTools.ToImages(item.Path, dir, imageFormat, imageDpi, Pages, cancel);
+                            return PdfWorker.ToImages(item.Path, dir, imageFormat, imageDpi, Pages, cancel);
                         }
                         case PdfFunctionKind.ToText:
                         {
                             var output = OutputPaths.UniqueFile(folder, name, ".txt");
-                            var chars = PdfTools.ToText(item.Path, output, Pages, cancel);
+                            var chars = PdfWorker.ToText(item.Path, output, Pages, cancel);
                             if (chars == 0)
                             {
                                 File.Delete(output);
@@ -806,7 +814,7 @@ namespace YCBox.App.Apps
                         case PdfFunctionKind.ToScanned:
                         {
                             var output = OutputPaths.UniqueFile(folder, name + "_扫描版", ".pdf");
-                            PdfTools.ToScanned(item.Path, output, scanDpi, Pages, cancel);
+                            PdfWorker.ToScanned(item.Path, output, scanDpi, Pages, cancel);
                             return new List<string> { output };
                         }
                         case PdfFunctionKind.WordToPdf:
@@ -820,12 +828,12 @@ namespace YCBox.App.Apps
                         case PdfFunctionKind.ImagesToPdf:
                         {
                             var output = OutputPaths.UniqueFile(folder, name, ".pdf");
-                            PdfTools.ImagesToPdf(new[] { item.Path }, output, pageSize, null, cancel);
+                            PdfWorker.ImagesToPdf(new[] { item.Path }, output, pageSize, null, cancel);
                             return new List<string> { output };
                         }
                         case PdfFunctionKind.Split:
                         {
-                            var pages = PdfTools.CountPages(item.Path);
+                            var pages = PdfWorker.CountPages(item.Path, cancel);
                             List<PageRange> ranges;
                             if (splitMode == 1)
                             {
@@ -838,7 +846,7 @@ namespace YCBox.App.Apps
                             }
                             var dir = OutputPaths.UniqueFolder(folder, name + "_拆分");
                             Directory.CreateDirectory(dir);
-                            var parts = PdfTools.Split(item.Path, ranges, dir, r => Pages(r + 1, ranges.Count), cancel);
+                            var parts = PdfWorker.Split(item.Path, ranges, dir, r => Pages(r + 1, ranges.Count), cancel);
                             return parts;
                         }
                         default:
@@ -908,9 +916,9 @@ namespace YCBox.App.Apps
                 await Task.Run(() =>
                 {
                     if (f.Kind == PdfFunctionKind.Merge)
-                        PdfTools.Merge(paths, output, Done, cancel);
+                        PdfWorker.Merge(paths, output, Done, cancel);
                     else
-                        PdfTools.ImagesToPdf(paths, output, pageSize, Done, cancel);
+                        PdfWorker.ImagesToPdf(paths, output, pageSize, Done, cancel);
                 }, cancel);
                 var list = new List<string> { output };
                 foreach (var item in items)

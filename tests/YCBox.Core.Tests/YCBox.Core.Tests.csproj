@@ -32,6 +32,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\YCBox.Core\YCBox.Core.csproj" />
+    <!-- PDF 处理测试要真的启动它 -->
+    <ProjectReference Include="..\..\src\YCBox.OfficeWorker\YCBox.OfficeWorker.csproj" />
     <ProjectReference Include="..\..\third_party\RogueCleaner\RogueCleaner.Core.csproj" />
   </ItemGroup>
 </Project>

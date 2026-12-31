@@ -77,6 +77,46 @@ namespace YCBox.Core.Pdf
             }
         }
 
+        /// <summary>
+        /// 用去掉管理员权限的当前令牌启动（“安全级别：普通用户”，完整性降到“中”），和当前进程是同一个用户。
+        /// 不靠资源管理器，关了 UAC、用别的管理员账户提升时也有效；但 Office 这种要和桌面用户共用进程的程序不能用它。失败时抛 Win32Exception。
+        /// </summary>
+        public static UnelevatedProcess StartRestricted(string exe, string arguments)
+        {
+            IntPtr level = IntPtr.Zero, token = IntPtr.Zero, sid = IntPtr.Zero;
+            try
+            {
+                // SAFER_SCOPEID_USER = 2，SAFER_LEVELID_NORMALUSER = 0x20000，SAFER_LEVEL_OPEN = 1
+                Check(NativeMethods.SaferCreateLevel(2, 0x20000, 1, out level, IntPtr.Zero));
+                Check(NativeMethods.SaferComputeTokenFromLevel(level, IntPtr.Zero, out token, 0, IntPtr.Zero));
+
+                // Safer 只去掉管理员组和特权，完整性级别要自己降（S-1-16-8192 = 中）
+                Check(NativeMethods.ConvertStringSidToSid("S-1-16-8192", out sid));
+                var label = new NativeMethods.TOKEN_MANDATORY_LABEL { Sid = sid, Attributes = 0x20 /* SE_GROUP_INTEGRITY */ };
+                Check(NativeMethods.SetTokenInformation(token, 25 /* TokenIntegrityLevel */, ref label,
+                    Marshal.SizeOf(typeof(NativeMethods.TOKEN_MANDATORY_LABEL)) + NativeMethods.GetLengthSid(sid)));
+
+                var startup = new NativeMethods.STARTUPINFO { cb = Marshal.SizeOf(typeof(NativeMethods.STARTUPINFO)) };
+                var commandLine = new System.Text.StringBuilder("\"" + exe + "\" " + arguments);
+                Check(NativeMethods.CreateProcessAsUser(token, exe, commandLine, IntPtr.Zero, IntPtr.Zero, false, NativeMethods.CREATE_NO_WINDOW,
+                    IntPtr.Zero, System.IO.Path.GetDirectoryName(exe), ref startup, out var info));
+                NativeMethods.CloseHandle(info.hThread);
+                return new UnelevatedProcess(info.hProcess);
+            }
+            finally
+            {
+                if (sid != IntPtr.Zero) NativeMethods.LocalFree(sid);
+                if (token != IntPtr.Zero) NativeMethods.CloseHandle(token);
+                if (level != IntPtr.Zero) NativeMethods.SaferCloseLevel(level);
+            }
+        }
+
+        private static void Check(bool ok)
+        {
+            if (!ok)
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+
         private static UnelevatedProcess Fail(string step)
         {
             OfficeTrace.Add("普通权限启动：" + step + " 失败，错误 " + Marshal.GetLastWin32Error());
@@ -129,6 +169,40 @@ namespace YCBox.Core.Pdf
                 public int dwProcessId;
                 public int dwThreadId;
             }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct TOKEN_MANDATORY_LABEL
+            {
+                public IntPtr Sid;
+                public uint Attributes;
+            }
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            public static extern bool SaferCreateLevel(uint scope, uint levelId, uint flags, out IntPtr level, IntPtr reserved);
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            public static extern bool SaferComputeTokenFromLevel(IntPtr level, IntPtr inToken, out IntPtr outToken, uint flags, IntPtr reserved);
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            public static extern bool SaferCloseLevel(IntPtr level);
+
+            [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+            public static extern bool ConvertStringSidToSid(string text, out IntPtr sid);
+
+            [DllImport("advapi32.dll")]
+            public static extern int GetLengthSid(IntPtr sid);
+
+            [DllImport("advapi32.dll", SetLastError = true)]
+            public static extern bool SetTokenInformation(IntPtr token, int infoClass, ref TOKEN_MANDATORY_LABEL info, int length);
+
+            // 命令行要用可写的缓冲区，CreateProcess 会改它
+            [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+            public static extern bool CreateProcessAsUser(IntPtr token, string applicationName, System.Text.StringBuilder commandLine,
+                IntPtr processAttributes, IntPtr threadAttributes, bool inheritHandles, uint creationFlags, IntPtr environment,
+                string currentDirectory, ref STARTUPINFO startupInfo, out PROCESS_INFORMATION processInformation);
+
+            [DllImport("kernel32.dll")]
+            public static extern IntPtr LocalFree(IntPtr memory);
 
             [DllImport("user32.dll")]
             public static extern IntPtr GetShellWindow();

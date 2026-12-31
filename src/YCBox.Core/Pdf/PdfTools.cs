@@ -43,6 +43,7 @@ namespace YCBox.Core.Pdf
     /// 写 PDF（合并、拆分、图片转 PDF、转扫描型）用 PDFsharp（MIT）；
     /// 读页面画面和文字（PDF 转图片、提取文字、转扫描型）用 PdfiumViewer（Apache 2.0）带的 Google PDFium。
     /// 输出文件先写到同目录的临时文件，成功后再改名，失败不留半截文件。
+    /// 界面不直接调用这里，而是通过 <see cref="PdfWorker"/> 在普通权限的进程里做。
     /// </summary>
     public static class PdfTools
     {
@@ -91,9 +92,9 @@ namespace YCBox.Core.Pdf
             }
         }
 
-        /// <summary>按页码范围拆分，每个范围一个文件，放在 folder 里，文件名是“原名_第1-3页.pdf”。返回生成的文件。</summary>
+        /// <summary>按页码范围拆分，每个范围一个文件，放在 folder 里，文件名是“原名_第1-3页.pdf”。返回生成的文件。每存好一个调用一次 saved(路径)。</summary>
         public static List<string> Split(string input, IList<PageRange> ranges, string folder, Action<int> rangeDone = null,
-            CancellationToken cancel = default(CancellationToken))
+            CancellationToken cancel = default(CancellationToken), Action<string> saved = null)
         {
             var outputs = new List<string>();
             var name = Path.GetFileNameWithoutExtension(input);
@@ -116,6 +117,7 @@ namespace YCBox.Core.Pdf
                         }
                     });
                     outputs.Add(output);
+                    saved?.Invoke(output);
                     rangeDone?.Invoke(r);
                 }
             }
@@ -235,9 +237,9 @@ namespace YCBox.Core.Pdf
 
         // ================= PDF 转图片 / 文字 / 扫描型 =================
 
-        /// <summary>每页一张图片，放进 folder（会新建）。返回生成的图片。pageDone(已完成页数, 总页数)。</summary>
+        /// <summary>每页一张图片，放进 folder（会新建）。返回生成的图片。pageDone(已完成页数, 总页数)；每存好一张调用一次 saved(路径)。</summary>
         public static List<string> ToImages(string input, string folder, PageImageFormat format, int dpi,
-            Action<int, int> pageDone = null, CancellationToken cancel = default(CancellationToken))
+            Action<int, int> pageDone = null, CancellationToken cancel = default(CancellationToken), Action<string> saved = null)
         {
             var outputs = new List<string>();
             var ext = format == PageImageFormat.Jpeg ? ".jpg" : ".png";
@@ -263,6 +265,7 @@ namespace YCBox.Core.Pdf
                         });
                     }
                     outputs.Add(output);
+                    saved?.Invoke(output);
                     pageDone?.Invoke(i + 1, doc.PageCount);
                 }
             }
@@ -397,7 +400,7 @@ namespace YCBox.Core.Pdf
                 if (_pdfiumLoaded)
                     return;
                 var arch = IntPtr.Size == 8 ? "x64" : "x86";
-                foreach (var dir in PdfiumFolders())
+                foreach (var dir in ProgramFolders())
                 {
                     var file = Path.Combine(dir, arch, "pdfium.dll");
                     if (File.Exists(file) && NativeMethods.LoadLibrary(file) != IntPtr.Zero)
@@ -410,7 +413,8 @@ namespace YCBox.Core.Pdf
             }
         }
 
-        private static IEnumerable<string> PdfiumFolders()
+        /// <summary>YCBox 的程序文件夹：pdfium.dll、处理程序都在这里。</summary>
+        internal static IEnumerable<string> ProgramFolders()
         {
             yield return AppDomain.CurrentDomain.BaseDirectory;
             // 单元测试的运行器可能把程序集复制到临时目录（影子复制），CodeBase 还是原来的位置

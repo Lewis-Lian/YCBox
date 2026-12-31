@@ -1,7 +1,12 @@
+using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Threading;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
@@ -200,6 +205,104 @@ namespace YCBox.Core.Tests
                 OfficeConverter.ExePath(@"""C:\Program Files\Microsoft Office\root\Office16\WINWORD.EXE"" /Automation"));
             Assert.Equal(@"C:\PROGRA~1\MICROS~1\Office15\WINWORD.EXE", OfficeConverter.ExePath(@"C:\PROGRA~1\MICROS~1\Office15\WINWORD.EXE /Automation"));
             Assert.Null(OfficeConverter.ExePath(""));
+        }
+
+        // ---------- 普通权限的处理程序（CI 以管理员身份运行，会真的启动它；普通权限运行测试时直接在本进程做） ----------
+
+        [Fact]
+        public void WorkerRunsWithoutAdminRights()
+        {
+            if (UnelevatedProcess.CurrentIsElevated())
+                Assert.False(PdfWorker.WorkerIsElevated());
+        }
+
+        [Fact]
+        public void WorkerDoesEveryJob()
+        {
+            using (var dir = new TempDirectory())
+            {
+                var a = MakePdf(dir.Path, "a.pdf", 2, "Hello YCBox");
+                var b = MakePdf(dir.Path, "b.pdf", 3);
+                var merged = Path.Combine(dir.Path, "合并 1.pdf");
+                var done = new List<int>();
+                PdfWorker.Merge(new[] { a, b }, merged, done.Add);
+                Assert.Equal(new[] { 0, 1 }, done);
+                Assert.Equal(5, PdfWorker.CountPages(merged));
+
+                var ranges = new[] { new PageRange(4, 5), new PageRange(1, 1), new PageRange(1, 1) };
+                var parts = PdfWorker.Split(merged, ranges, Path.Combine(dir.Path, "拆"));
+                Assert.Equal(new[] { "合并 1_第4-5页.pdf", "合并 1_第1页.pdf", "合并 1_第1页 (2).pdf" }, parts.Select(Path.GetFileName));
+                Assert.Equal(new[] { 2, 1, 1 }, parts.Select(PageCount));
+
+                var pages = new List<string>();
+                var images = PdfWorker.ToImages(a, Path.Combine(dir.Path, "图"), PageImageFormat.Jpeg, 72, (i, n) => pages.Add(i + "/" + n));
+                Assert.Equal(new[] { "第1页.jpg", "第2页.jpg" }, images.Select(Path.GetFileName));
+                Assert.All(images, i => Assert.True(File.Exists(i)));
+                Assert.Equal(new[] { "1/2", "2/2" }, pages);
+
+                var txt = Path.Combine(dir.Path, "a.txt");
+                Assert.True(PdfWorker.ToText(a, txt) > 0);
+                Assert.Contains("Hello YCBox", File.ReadAllText(txt));
+
+                var scanned = Path.Combine(dir.Path, "扫描.pdf");
+                PdfWorker.ToScanned(a, scanned, 72);
+                Assert.Equal(2, PageCount(scanned));
+
+                var fromImages = Path.Combine(dir.Path, "图片.pdf");
+                PdfWorker.ImagesToPdf(images, fromImages, ImagePageSize.SameAsImage);
+                Assert.Equal(2, PageCount(fromImages));
+                Assert.Empty(Directory.GetFiles(dir.Path, "*.tmp", SearchOption.AllDirectories));
+            }
+        }
+
+        [Fact]
+        public void WorkerReportsBadFilesAndKeepsCounting()
+        {
+            using (var dir = new TempDirectory())
+            {
+                var good = MakePdf(dir.Path, "好的.pdf", 2);
+                var bad = Path.Combine(dir.Path, "坏的.pdf");
+                File.WriteAllText(bad, "not a pdf");
+                var counts = new List<string>();
+                PdfWorker.CountPages(new[] { good, bad, good }, (i, pages, error) => counts.Add(i + ":" + pages + ":" + (error == null)));
+                Assert.Equal(new[] { "0:2:True", "1:0:False", "2:2:True" }, counts);
+
+                var output = Path.Combine(dir.Path, "out.pdf");
+                var ex = Assert.Throws<PdfToolException>(() => PdfWorker.Merge(new[] { good, bad }, output));
+                Assert.Contains("坏的.pdf", ex.Message);
+                Assert.False(File.Exists(output));
+            }
+        }
+
+        [Fact]
+        public void WorkerGetsCopyOfFilesOnlyAdminCanRead()
+        {
+            if (!UnelevatedProcess.CurrentIsElevated())
+                return;
+            using (var dir = new TempDirectory())
+            {
+                var pdf = MakePdf(dir.Path, "管理员.pdf", 3);
+                var security = new FileSecurity();
+                security.SetAccessRuleProtection(true, false);
+                security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+                    FileSystemRights.FullControl, AccessControlType.Allow));
+                File.SetAccessControl(pdf, security);
+                Assert.Equal(3, PdfWorker.CountPages(pdf));
+            }
+        }
+
+        [Fact]
+        public void WorkerStopsWhenCancelled()
+        {
+            using (var dir = new TempDirectory())
+            using (var cancel = new CancellationTokenSource())
+            {
+                var pdf = MakePdf(dir.Path, "长.pdf", 60);
+                Assert.ThrowsAny<OperationCanceledException>(() =>
+                    PdfWorker.ToScanned(pdf, Path.Combine(dir.Path, "out.pdf"), 200, (_, __) => cancel.Cancel(), cancel.Token));
+                Assert.Equal(new[] { "长.pdf" }, Directory.GetFiles(dir.Path).Select(Path.GetFileName));
+                Assert.Empty(Directory.GetDirectories(Path.GetTempPath(), "YCBox-pdf-*"));
+            }
         }
 
         // ---------- 帮助 ----------

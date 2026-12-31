@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- 以普通权限调用 Office 做转换（YCBox 本身以管理员身份运行，见 YCBox.Core/Pdf/OfficeWorker.cs） -->
+  <!-- 以普通权限调用 Office 做转换、处理 PDF（YCBox 本身以管理员身份运行，见 YCBox.Core/Pdf/OfficeWorker.cs 和 PdfWorker.cs） -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>

@@ -85,7 +85,7 @@
 | `YCBox-Setup-版本号.exe` | **安装版**：装到 `Program Files\YCBox`，有开始菜单快捷方式，可以在“应用和功能”里卸载 |
 | `YCBox-版本号.zip` | **便携版**：解压到任意文件夹，双击 `YCBox.exe` 就能用，可以放在 U 盘里 |
 
-YCBox 运行时需要管理员权限，所以启动时会弹出 UAC 确认。
+YCBox 运行时需要管理员权限，所以启动时会弹出 UAC 确认。PDF 工具打开的文件交给一个没有管理员权限的单独进程处理，坏文件不会影响 YCBox。
 
 <details>
 <summary><b>数据放在哪里、怎么更新</b></summary>
@@ -128,7 +128,7 @@ dotnet test YCBox.sln
 | `src/YCBox.App` | WPF 界面 |
 | `src/YCBox.App/Rules` | 内置的 Winapp2.ini 规则库 |
 | `src/YCBox.Core` | 核心逻辑：垃圾清理、深度清理、系统优化、空间分析、启动项、卸载残留、软件拦截、打印修复、常用工具、PDF 和图片处理、更新 |
-| `src/YCBox.OfficeWorker` | 以普通权限调用 Office / WPS 的转换程序 |
+| `src/YCBox.OfficeWorker` | 以普通权限运行的小程序：调用 Office / WPS 转换、处理 PDF |
 | `tests/YCBox.Core.Tests` | 单元测试 |
 | `third_party/` | 原样引用的第三方组件：FluentCleaner、RogueCleaner、Malware-Patch |
 | `installer/` | Inno Setup 安装包脚本 |
