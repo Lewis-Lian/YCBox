@@ -33,7 +33,7 @@ namespace YCBox.Core.Tests
                 var settings = new AppSettings
                 {
                     StartPage = 5, RememberWindow = false, AutoCheckUpdate = false, AutoUpdateRules = true,
-                    WindowLeft = 10, WindowTop = 20, WindowWidth = 1200, WindowHeight = 800, WindowMaximized = true,
+                    WindowLeft = 10, WindowTop = 20, WindowWidth = 1200, WindowHeight = 800, WindowScale = 1.5, WindowMaximized = true,
                     LastRulesUpdate = new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero),
                 };
                 Assert.True(settings.Save(path));
@@ -45,6 +45,7 @@ namespace YCBox.Core.Tests
                 Assert.False(loaded.AutoCheckUpdate);
                 Assert.True(loaded.AutoUpdateRules);
                 Assert.Equal(1200, loaded.WindowWidth);
+                Assert.Equal(1.5, loaded.WindowScale);
                 Assert.True(loaded.WindowMaximized);
                 Assert.Equal(settings.LastRulesUpdate, loaded.LastRulesUpdate);
                 Assert.False(File.Exists(path + ".tmp"));
@@ -57,11 +58,12 @@ namespace YCBox.Core.Tests
             using (var temp = new TempDirectory())
             {
                 var path = Path.Combine(temp.Path, "settings.json");
-                File.WriteAllText(path, "{\"StartPage\": 42, \"WindowLeft\": 1, \"WindowTop\": 2, \"WindowWidth\": -5, \"WindowHeight\": 300}");
+                File.WriteAllText(path, "{\"StartPage\": 42, \"WindowLeft\": 1, \"WindowTop\": 2, \"WindowWidth\": -5, \"WindowHeight\": 300, \"WindowScale\": 0}");
                 var loaded = AppSettings.Load(path);
                 Assert.Equal(AppSettings.HomePage, loaded.StartPage);
                 Assert.Null(loaded.WindowWidth);
                 Assert.Null(loaded.WindowLeft);
+                Assert.Null(loaded.WindowScale);
             }
         }
 

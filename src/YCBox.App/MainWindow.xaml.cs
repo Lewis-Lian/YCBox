@@ -519,32 +519,26 @@ namespace YCBox.App
             return child as T;
         }
 
-        /// <summary>老电脑常见 1366×768 + 125% 缩放，工作区只有约 574 高，窗口要缩到放得下。</summary>
-        /// <summary>记住了窗口位置就放回去（屏幕变了、窗口跑到屏幕外就不用）；否则居中。</summary>
+        /// <summary>
+        /// 记住了窗口位置就放回去（屏幕变了、窗口跑到屏幕外就不用）；否则居中。
+        /// 老电脑常见 1366×768 + 125% 缩放，工作区只有约 574 高，居中时窗口要缩到放得下。
+        /// </summary>
         private void ApplySavedBounds()
         {
             var s = Infrastructure.Settings.Current;
             if (!Capture.CaptureMode.IsActive && s.RememberWindow && s.WindowLeft.HasValue && s.WindowTop.HasValue && s.WindowWidth.HasValue && s.WindowHeight.HasValue)
             {
-                var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-                    SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
-                var bounds = new Rect(s.WindowLeft.Value, s.WindowTop.Value,
-                    Math.Max(MinWidth, s.WindowWidth.Value), Math.Max(MinHeight, s.WindowHeight.Value));
-                // 标题栏至少要有一块在屏幕里，才拖得动
-                var title = new Rect(bounds.Left, bounds.Top, bounds.Width, 32);
-                title.Intersect(screen);
-                if (!title.IsEmpty && title.Width >= 120 && bounds.Width <= screen.Width + 16 && bounds.Height <= screen.Height + 16)
+                // 旧版没存缩放：那时位置是按系统缩放算的
+                if (Infrastructure.WindowPlacer.Restore(this, s.WindowLeft.Value, s.WindowTop.Value,
+                        Math.Max(MinWidth, s.WindowWidth.Value), Math.Max(MinHeight, s.WindowHeight.Value),
+                        s.WindowScale ?? Infrastructure.WindowPlacer.SystemScale))
                 {
-                    Left = bounds.Left;
-                    Top = bounds.Top;
-                    Width = bounds.Width;
-                    Height = bounds.Height;
                     if (s.WindowMaximized)
                         WindowState = WindowState.Maximized;
                     return;
                 }
             }
-            FitToWorkArea();
+            Infrastructure.WindowPlacer.Center(this);
         }
 
         private void SaveBounds()
@@ -561,17 +555,9 @@ namespace YCBox.App
             s.WindowTop = bounds.Top;
             s.WindowWidth = bounds.Width;
             s.WindowHeight = bounds.Height;
+            s.WindowScale = Infrastructure.WindowPlacer.Scale(this);
             s.WindowMaximized = maximized;
             Infrastructure.Settings.Save();
-        }
-
-        private void FitToWorkArea()
-        {
-            var area = SystemParameters.WorkArea;
-            Width = Math.Max(MinWidth, Math.Min(Width, area.Width));
-            Height = Math.Max(MinHeight, Math.Min(Height, area.Height));
-            Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
-            Top = area.Top + Math.Max(0, (area.Height - Height) / 2);
         }
     }
 }

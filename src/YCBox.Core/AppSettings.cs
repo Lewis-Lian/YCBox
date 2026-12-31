@@ -22,6 +22,9 @@ namespace YCBox.Core
         public double? WindowTop { get; set; }
         public double? WindowWidth { get; set; }
         public double? WindowHeight { get; set; }
+
+        /// <summary>保存位置时窗口所在屏幕的缩放（1.25 = 125%）。旧版没有这一项。</summary>
+        public double? WindowScale { get; set; }
         public bool WindowMaximized { get; set; }
 
         /// <summary>打开 YCBox 时自动检查新版本。</summary>
@@ -117,6 +120,8 @@ namespace YCBox.Core
             bool Bad(double? value) => value.HasValue && (double.IsNaN(value.Value) || double.IsInfinity(value.Value));
             if (Bad(WindowLeft) || Bad(WindowTop) || Bad(WindowWidth) || Bad(WindowHeight) || WindowWidth <= 0 || WindowHeight <= 0)
                 WindowLeft = WindowTop = WindowWidth = WindowHeight = null;
+            if (Bad(WindowScale) || WindowScale < 0.5 || WindowScale > 10)
+                WindowScale = null;
         }
     }
 }

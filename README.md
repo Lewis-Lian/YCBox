@@ -6,7 +6,7 @@
 
 **免费、开源、没有广告的 Windows 电脑管家**
 
-清 C 盘、管启动项、卸软件、拦流氓软件，Windows 7 SP1 到 Windows 11 都能用。
+清 C 盘、管启动项、卸软件、拦流氓软件、转 PDF，Windows 7 SP1 到 Windows 11 都能用。
 
 [![Build](https://github.com/Lewis-Lian/YCBox/actions/workflows/build.yml/badge.svg)](https://github.com/Lewis-Lian/YCBox/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/Lewis-Lian/YCBox?label=%E6%9C%80%E6%96%B0%E7%89%88)](https://github.com/Lewis-Lian/YCBox/releases/latest)
@@ -37,6 +37,7 @@
 | 页面 | 能做什么 |
 |---|---|
 | 🧹 **垃圾清理** | 用 Winapp2 规则库，同时调用 Windows 自带的磁盘清理，一起扫描系统、浏览器和常用软件的垃圾。规则库可以在线更新 |
+| 🧽 **深度清理** | 扫描这台电脑上的所有账户，包括很久没登录的：临时文件、Windows 更新下载缓存、微信 / 企业微信 / QQ / WPS / 钉钉等软件的缓存、日志和旧版本，还有系统组件（WinSxS）的旧版本。聊天图片、文档备份、下载的安装程序和大文件会标“需确认”，默认不勾；删错会出问题的位置只显示大小，不提供删除 |
 | ⚙️ **系统优化** | 分“基础优化”和“进阶优化”两级，共近 70 项。基础优化对绝大多数人只有好处：关掉系统广告和推荐、显示文件扩展名、精简任务栏、防误触的粘滞键和筛选键、Edge 不开机自启等；进阶优化各有取舍：遥测服务、错误报告、驱动更新、快速启动、蓝屏不自动重启等。每项都显示当前状态，按 Win7/10/11 只列出适用的项；只改注册表，改之前记下原值，随时可以还原；每项都注明依据（微软文档、系统设置开关或社区整理），鼠标停在上面就能看到 |
 | 📊 **空间分析** | 用方块图看清每个文件夹占了多少空间，找出大文件，一层层点进去看 |
 | 🚀 **启动项** | 管理开机自启的程序、服务和计划任务，删除已经失效的启动项 |
@@ -45,7 +46,10 @@
 | 🚫 **流氓软件** | 扫描并清理流氓软件，处理前先备份，可以在“恢复中心”还原 |
 | 🖱️ **右键菜单** | 隐藏或删除多余的右键菜单项，清理“此电脑”里的失效图标和厂商图标 |
 | 🖨️ **打印修复** | 按微软公开的设置，修复共享打印机报 0x0000011b、0x00000709、0x00000bcb 的问题。改之前先备份，可以一键还原 |
-| 🧰 **常用工具** | 按需下载 Everything、Rufus、Office Tool Plus、HiBit Uninstaller |
+| 🧰 **常用工具** | 按需下载 Everything、Rufus、Office Tool Plus、HiBit Uninstaller、LibreOffice |
+| 📄 **办公应用** | PDF 工具（Word、Excel、PPT、图片转 PDF，PDF 转 Word、图片，合并、拆分、提取文字）、证件照换底色和排版、图片压缩、图片转文字、批量重命名、二维码生成。文件都在本机处理，不上传 |
+
+办公应用里有两项要看电脑环境：Word、Excel、PPT 转 PDF 用电脑上的 Office 或 WPS，PDF 转 Word 用 Word 2013 以上，没有的话可以按需下载 LibreOffice（排版效果差一些）；图片转文字用 Windows 自带的识别功能，需要 Windows 10 以上。
 
 常用工具页的软件都不随 YCBox 分发。点下载时才从开发者的官网或官方 GitHub 获取。放在 GitHub 上的工具默认先走山东大学、南京大学的开源镜像站，连不上就换官方地址。不管从哪里下载，都会检查数字签名。
 
@@ -55,6 +59,10 @@
   <tr>
     <td width="50%"><img src="docs/screenshots/home.png" alt="首页"><p align="center">首页：快速优化入口和电脑配置</p></td>
     <td width="50%"><img src="docs/screenshots/space.png" alt="空间分析"><p align="center">空间分析：哪个文件夹占地方一目了然</p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/deepclean.png" alt="深度清理"><p align="center">深度清理：所有账户的缓存和旧版本一起找</p></td>
+    <td><img src="docs/screenshots/apps.png" alt="办公应用"><p align="center">办公应用：PDF、图片小工具，本机处理</p></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/startup.png" alt="启动项"><p align="center">启动项：开机启动、计划任务、服务一起管</p></td>
@@ -95,7 +103,8 @@ YCBox 运行时需要管理员权限，所以启动时会弹出 UAC 确认。
 - 不跟随符号链接和目录联接，绝不碰系统关键目录
 - 正在使用的文件自动跳过
 - 有风险的项目（如浏览器密码、Cookie）默认不勾选
-- 系统组件存储（WinSxS）、安装包缓存（.msi/.msp）和系统文件永远不删
+- 垃圾清理和深度清理随时可以停止
+- 不直接删除系统组件存储（WinSxS），旧组件只交给系统自带的 DISM 清理；安装包缓存（.msi/.msp）和系统文件永远不删
 - 流氓软件、右键菜单、软件拦截、打印修复的改动都会先备份，可以还原
 
 ## 开发
@@ -118,7 +127,8 @@ dotnet test YCBox.sln
 |---|---|
 | `src/YCBox.App` | WPF 界面 |
 | `src/YCBox.App/Rules` | 内置的 Winapp2.ini 规则库 |
-| `src/YCBox.Core` | 核心逻辑：清理、空间分析、启动项、卸载残留、软件拦截、打印修复、常用工具、更新 |
+| `src/YCBox.Core` | 核心逻辑：垃圾清理、深度清理、系统优化、空间分析、启动项、卸载残留、软件拦截、打印修复、常用工具、PDF 和图片处理、更新 |
+| `src/YCBox.OfficeWorker` | 以普通权限调用 Office / WPS 的转换程序 |
 | `tests/YCBox.Core.Tests` | 单元测试 |
 | `third_party/` | 原样引用的第三方组件：FluentCleaner、RogueCleaner、Malware-Patch |
 | `installer/` | Inno Setup 安装包脚本 |
