@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentCleaner.Models;
@@ -78,7 +79,29 @@ namespace YCBox.Core
         public static async Task<List<CleanerEntry>> LoadRulesAsync()
         {
             var parser = new Winapp2Parser();
-            return await parser.ParseFileAsync(RuleFiles.ResolveWinapp2()).ConfigureAwait(false);
+            var entries = await parser.ParseFileAsync(RuleFiles.ResolveWinapp2()).ConfigureAwait(false);
+            ExpandLocalLow(entries);
+            return entries;
+        }
+
+        /// <summary>
+        /// 引擎把 %LocalLowAppData% 展开成“Local\..\LocalLow”，但扫子文件夹时得到的路径没有“..”，
+        /// 两种写法对不上：排除项会失效，同一个文件会算两遍。这里先换成没有“..”的完整路径。
+        /// </summary>
+        internal static void ExpandLocalLow(IEnumerable<CleanerEntry> entries)
+        {
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrEmpty(local))
+                return;
+            var full = Path.GetFullPath(Path.Combine(local, "..", "LocalLow"));
+            string Expand(string path) => Regex.Replace(path, "%LocalLowAppData%", _ => full, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            foreach (var entry in entries)
+            {
+                foreach (var key in entry.FileKeys)
+                    key.Path = Expand(key.Path);
+                foreach (var key in entry.ExcludeKeys)
+                    key.Path = Expand(key.Path);
+            }
         }
 
         /// <summary>
@@ -320,7 +343,7 @@ namespace YCBox.Core
                     var rest = item.Result;
                     if (!item.IsWindowsCleanup)
                     {
-                        await Task.Run(() => JunkFileCleaner.Clean(item.Result, item.Locations, (file, size) =>
+                        await Task.Run(() => JunkFileCleaner.Clean(item.Result, item.Locations, _host.GlobalExclusions, (file, size) =>
                         {
                             summary.Items++;
                             summary.FreedBytes += size;

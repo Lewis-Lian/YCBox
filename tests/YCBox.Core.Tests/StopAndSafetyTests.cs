@@ -117,6 +117,87 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public async Task JunkClean_RemoveSelf_KeepsExcludedEmptyFolders()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var item = Item(temp.CreateFile(@"app\sub\a.log", 10));
+                foreach (var dir in new[] { @"app\rule\inner", @"app\rule-other", @"app\global" })
+                    Directory.CreateDirectory(Path.Combine(temp.Path, dir));
+                item.Entry.FileKeys.Add(new FileKeyEntry { Path = Path.Combine(temp.Path, "app"), Pattern = "*.log", Flag = FileKeyFlag.RemoveSelf });
+                item.Entry.ExcludeKeys.Add(ExcludeKeyEntry.Parse("PATH|" + Path.Combine(temp.Path, @"other\..\app\rule") + "\\"));
+                var host = new YCBoxCleanerHost(new[] { "PATH|" + Path.Combine(temp.Path, @"app\global") + "\\" });
+
+                await new CleanupEngine(host).CleanAsync(new[] { item });
+
+                Assert.True(Directory.Exists(Path.Combine(temp.Path, @"app\rule\inner")));
+                Assert.True(Directory.Exists(Path.Combine(temp.Path, @"app\global")));
+                Assert.False(Directory.Exists(Path.Combine(temp.Path, @"app\sub")));
+                Assert.False(Directory.Exists(Path.Combine(temp.Path, @"app\rule-other"))); // 只是名字开头一样
+            }
+        }
+
+        [Fact]
+        public async Task JunkClean_RemoveSelf_LeavesRuntimeFolderAlone()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var item = Item(temp.CreateFile(@"tool\a.log", 10));
+                Directory.CreateDirectory(Path.Combine(temp.Path, @".net\Tool\empty"));
+                // 和规则库的“%Temp%\*|*|REMOVESELF”一样，通配符直接匹配到 .net
+                item.Entry.FileKeys.Add(new FileKeyEntry { Path = Path.Combine(temp.Path, "*"), Pattern = "*", Flag = FileKeyFlag.RemoveSelf });
+
+                await new CleanupEngine().CleanAsync(new[] { item });
+
+                Assert.True(Directory.Exists(Path.Combine(temp.Path, @".net\Tool\empty")));
+                Assert.False(Directory.Exists(Path.Combine(temp.Path, "tool")));
+            }
+        }
+
+        [Fact]
+        public async Task JunkClean_StopAfterFilesAreGone_DoesNotCountThemAgain()
+        {
+            using (var temp = new TempDirectory())
+            using (var cts = new CancellationTokenSource())
+            {
+                var item = Item(temp.CreateFile("1.log", 10));
+                item.Result.RegistryToDelete.Add(new RegistryItemToDelete { KeyPath = @"HKCU\Software\YCBox-Test-" + Guid.NewGuid().ToString("N") });
+
+                // 删完唯一的文件就停止：注册表还没清，项目留在清单里，但文件不能再算
+                var summary = await new CleanupEngine().CleanAsync(new[] { item }, new OnReport("已删除", cts.Cancel), cts.Token);
+
+                Assert.True(summary.Cancelled);
+                Assert.Empty(summary.Finished);
+                Assert.Equal(10, summary.FreedBytes);
+                Assert.Equal(0, item.Bytes);
+                Assert.Equal(0, item.FileCount);
+                Assert.Equal(1, item.RegistryCount);
+            }
+        }
+
+        [Fact]
+        public void DeepClean_KeepsEmptyFoldersInsideRuntimeFolder()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "ycbox-deepclean-test-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(root, @".net\Tool\empty"));
+                Directory.CreateDirectory(Path.Combine(root, "old"));
+
+                // 截止时间放在将来，刚建的文件夹也算旧的
+                DeepCleaner.CleanFolder(root, DateTime.Now.AddDays(1), new DeepCleanResult(), CancellationToken.None);
+
+                Assert.True(Directory.Exists(Path.Combine(root, @".net\Tool\empty")));
+                Assert.False(Directory.Exists(Path.Combine(root, "old")));
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                    Directory.Delete(root, true);
+            }
+        }
+
+        [Fact]
         public async Task JunkClean_Stop_CountsDeletedAndKeepsTheRest()
         {
             using (var temp = new TempDirectory())

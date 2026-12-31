@@ -34,8 +34,10 @@ namespace YCBox.Core
         /// 删文件并清掉空文件夹，返回删掉的数量和大小。正在使用的跳过。
         /// 中途停止时，把还没处理的文件留在 result 里（大小跟着改），再抛出 OperationCanceledException；
         /// 已删掉的通过 deleted 逐个报出去，不会漏算。
+        /// globalExclusions 是规则之外的排除项（ExcludeKey 写法），清空文件夹时和规则自己的排除项一起算。
         /// </summary>
-        public static void Clean(ScanResult result, IDictionary<string, string> locations, Action<string, long> deleted, CancellationToken token)
+        public static void Clean(ScanResult result, IDictionary<string, string> locations, IEnumerable<string> globalExclusions,
+            Action<string, long> deleted, CancellationToken token)
         {
             var files = result.FilesToDelete;
             // 没有扫描时的记录就从严：路径上有联接的不删
@@ -72,10 +74,18 @@ namespace YCBox.Core
                     deleted(file, size);
             }
 
-            var expander = new PathExpander();
-            foreach (var key in result.Entry.FileKeys.Where(k => k.Flag == FileKeyFlag.RemoveSelf))
-                foreach (var dir in expander.ResolvePaths(key.Path))
-                    Prune(dir);
+            // 文件都处理过了：之后（清注册表时）再停止，清单里不能还算着它们
+            KeepRemaining(result, files.Count);
+
+            var removeSelf = result.Entry.FileKeys.Where(k => k.Flag == FileKeyFlag.RemoveSelf).ToList();
+            if (removeSelf.Count > 0)
+            {
+                var expander = new PathExpander();
+                var kept = KeptFolders(expander, result.Entry, globalExclusions);
+                foreach (var key in removeSelf)
+                    foreach (var dir in expander.ResolvePaths(key.Path))
+                        Prune(dir, kept);
+            }
 
             // 不通知的话，桌面上的回收站图标要打开一次才会变空
             if (files.Any(f => f.IndexOf(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase) >= 0))
@@ -89,8 +99,40 @@ namespace YCBox.Core
             result.TotalBytes = rest.Sum(f => result.FileSizes.TryGetValue(f, out var size) ? size : 0);
         }
 
+        /// <summary>排除项涉及的文件夹（以“\”结尾）：它们和里面的文件夹空了也留着，和上游引擎一致。</summary>
+        private static List<string> KeptFolders(PathExpander expander, CleanerEntry entry, IEnumerable<string> globalExclusions)
+        {
+            return entry.ExcludeKeys.Concat((globalExclusions ?? Enumerable.Empty<string>()).Select(ExcludeKeyEntry.Parse))
+                .Where(e => e.Type != ExcludeType.Reg && !string.IsNullOrWhiteSpace(e.Path))
+                .SelectMany(e => expander.ResolvePaths(e.Path))
+                .Select(WithSlash)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        /// <summary>化简掉路径里的“..”（%LocalLowAppData% 展开后带有），再以“\”结尾，方便比较。</summary>
+        private static string WithSlash(string path)
+        {
+            try
+            {
+                path = Path.GetFullPath(path);
+            }
+            catch (Exception)
+            {
+                // 写法不规范的按原样比较
+            }
+            return path.TrimEnd('\\') + "\\";
+        }
+
+        /// <summary>不能动的文件夹：排除项里的，和正在运行的单文件 .NET 程序用的 “.net”。</summary>
+        private static bool IsKept(string dir, List<string> kept)
+        {
+            var path = WithSlash(dir);
+            return RuntimeCache.IsInside(path) || kept.Any(k => path.StartsWith(k, StringComparison.OrdinalIgnoreCase));
+        }
+
         /// <summary>规则要求连文件夹一起删的：删掉里面和它本身的空文件夹，不进入联接。</summary>
-        private static void Prune(string dir)
+        private static void Prune(string dir, List<string> kept)
         {
             try
             {
@@ -98,15 +140,17 @@ namespace YCBox.Core
                     return;
                 var trusted = SafeDelete.TrustedRoot(Path.GetDirectoryName(Path.GetFullPath(dir).TrimEnd('\\')));
                 if (trusted != null)
-                    PruneTree(dir, trusted);
+                    PruneTree(dir, trusted, kept);
             }
             catch (Exception)
             {
             }
         }
 
-        private static void PruneTree(string dir, string trusted)
+        private static void PruneTree(string dir, string trusted, List<string> kept)
         {
+            if (IsKept(dir, kept))
+                return;
             string[] subs;
             try
             {
@@ -117,8 +161,8 @@ namespace YCBox.Core
                 return;
             }
             foreach (var sub in subs)
-                if (!OldVersions.IsReparse(sub) && !RuntimeCache.IsRuntimeFolder(Path.GetFileName(sub)))
-                    PruneTree(sub, trusted);
+                if (!OldVersions.IsReparse(sub))
+                    PruneTree(sub, trusted, kept);
             SafeDelete.Delete(dir, trusted); // 空了才删得掉
         }
 

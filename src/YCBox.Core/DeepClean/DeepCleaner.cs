@@ -532,7 +532,7 @@ namespace YCBox.Core.DeepClean
             DirectoryInfo[] subs;
             try
             {
-                if (!isRoot && (dir.Attributes & FileAttributes.ReparsePoint) != 0)
+                if (!isRoot && ((dir.Attributes & FileAttributes.ReparsePoint) != 0 || RuntimeCache.IsRuntimeFolder(dir.Name)))
                     return false;
                 subs = dir.GetDirectories();
             }

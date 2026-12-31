@@ -35,6 +35,33 @@ namespace YCBox.Core.Tests
         }
 
         [Fact]
+        public async Task LocalLow_ExclusionsMatchInSubfolders()
+        {
+            var name = "YCBox-Test-" + Guid.NewGuid().ToString("N");
+            var root = Path.GetFullPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "..", "LocalLow", name));
+            try
+            {
+                foreach (var dir in new[] { @"a\cache", @"a\keep" })
+                {
+                    Directory.CreateDirectory(Path.Combine(root, dir));
+                    File.WriteAllText(Path.Combine(root, dir, "x.tmp"), "x");
+                }
+                var entry = Entry(@"%LocalLowAppData%\" + name + "|*|RECURSE");
+                entry.ExcludeKeys.Add(ExcludeKeyEntry.Parse(@"PATH|%locallowappdata%\" + name + @"\a\keep\"));
+                CleanupEngine.ExpandLocalLow(new[] { entry });
+
+                var result = await new CleaningService(new YCBoxCleanerHost()).AnalyzeAsync(entry);
+
+                Assert.Equal(new[] { Path.Combine(root, @"a\cache\x.tmp") }, result.FilesToDelete);
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                    Directory.Delete(root, true);
+            }
+        }
+
+        [Fact]
         public async Task SafetyExclusions_ProtectSystemBinaries()
         {
             // 即使规则写错，要删 System32 下的 dll，也会被安全排除拦下（只读分析，不会真删）
