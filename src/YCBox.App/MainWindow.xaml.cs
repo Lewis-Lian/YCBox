@@ -44,7 +44,7 @@ namespace YCBox.App
                 Infrastructure.MaximizeFix.Attach(this, () => DataContext is MainViewModel vm && vm.Space.IsFullscreen);
                 ApplySavedBounds();
             };
-            Closing += (s, e) => SaveBounds();
+            Closing += Window_Closing;
             vm.Space.PropertyChanged += Space_PropertyChanged;
             // 优化向导换一步时，清单从头看起
             vm.Optimize.Wizard.PropertyChanged += (s, e) =>
@@ -93,6 +93,41 @@ namespace YCBox.App
                 SystemCommands.RestoreWindow(this);
             else
                 SystemCommands.MaximizeWindow(this);
+        }
+
+        private bool _askingClose;
+
+        private void Window_Closing(object sender, CancelEventArgs e)
+        {
+            SaveBounds();
+            if (!Main.IsCleaning)
+                return;
+            e.Cancel = true;
+            if (!_askingClose)
+                StopAndClose();
+        }
+
+        /// <summary>
+        /// 正在清理时关窗口：直接退出会停在半截（清更新缓存时，暂停的更新服务也不会恢复），
+        /// 所以先问，同意了就停下清理，收好尾再关。
+        /// </summary>
+        private async void StopAndClose()
+        {
+            _askingClose = true;
+            try
+            {
+                if (!await Infrastructure.Dialog.ConfirmAsync("正在清理", "要停止清理并关闭 YCBox 吗？已经删除的文件不能恢复。", "停止并关闭", "继续清理",
+                        Infrastructure.DialogKind.Warning, detail: "正在清理系统组件时不能中途停止，会等它做完再关闭。"))
+                    return;
+                Main.StopCleaning();
+                while (Main.IsCleaning)
+                    await System.Threading.Tasks.Task.Delay(100);
+                Close();
+            }
+            finally
+            {
+                _askingClose = false;
+            }
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => SystemCommands.CloseWindow(this);

@@ -110,6 +110,7 @@ namespace YCBox.App.ViewModels
         {
             ScanCommand = new AsyncCommand(ScanAsync, () => !_busy);
             CleanCommand = new AsyncCommand(CleanAsync, () => !_busy && SelectedCount > 0);
+            StopCommand = new RelayCommand(_ => Stop(), _ => _busy && !IsStopping);
         }
 
         public ObservableCollection<DeepCleanGroupViewModel> Groups { get; } = new ObservableCollection<DeepCleanGroupViewModel>();
@@ -118,6 +119,32 @@ namespace YCBox.App.ViewModels
 
         public ICommand ScanCommand { get; }
         public ICommand CleanCommand { get; }
+        public ICommand StopCommand { get; }
+
+        /// <summary>扫描、清理用；每次开始换一个新的。</summary>
+        private CancellationTokenSource _cts;
+
+        /// <summary>正在删文件（扫描和清完后的重新统计不算）。</summary>
+        internal bool IsCleaning { get; private set; }
+
+        /// <summary>点了“停止”，等当前这一步做完。系统组件（DISM）不能中途停，要等它做完。</summary>
+        public bool IsStopping => _busy && _cts != null && _cts.IsCancellationRequested;
+
+        public string StopText => IsStopping ? "正在停止…" : "停止";
+
+        public string ScanText => _scanned ? "重新扫描" : "扫描";
+
+        internal void Stop()
+        {
+            _cts?.Cancel();
+            Raise();
+        }
+
+        private CancellationToken NewToken()
+        {
+            _cts = new CancellationTokenSource();
+            return _cts.Token;
+        }
 
         internal void OnShown()
         {
@@ -197,6 +224,9 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(SelectedCount));
             OnPropertyChanged(nameof(CleanText));
             OnPropertyChanged(nameof(SelectionText));
+            OnPropertyChanged(nameof(IsStopping));
+            OnPropertyChanged(nameof(StopText));
+            OnPropertyChanged(nameof(ScanText));
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -214,6 +244,7 @@ namespace YCBox.App.ViewModels
 
         private async Task ScanAsync()
         {
+            var token = NewToken();
             SetBusy(true);
             Result = null;
             Report("正在查找账户…");
@@ -223,13 +254,17 @@ namespace YCBox.App.ViewModels
                 var progress = new Progress<string>(Report);
                 var targets = await Task.Run(() =>
                 {
-                    var list = DeepCleaner.AllTargets(UserProfiles.Load());
-                    DeepCleaner.Measure(list, now, CancellationToken.None, progress);
+                    var list = DeepCleaner.AllTargets(UserProfiles.Load(), token);
+                    DeepCleaner.Measure(list, now, token, progress);
                     return list;
                 });
                 _scanned = true;
                 Show(targets, now);
                 AnalyzeComponents();
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                // 用户停止了：之前的清单保持不变
             }
             catch (Exception ex)
             {
@@ -334,16 +369,20 @@ namespace YCBox.App.ViewModels
             if (!await Dialog.ConfirmAsync("深度清理", ask, "清理"))
                 return;
 
+            var token = NewToken();
+            IsCleaning = true;
             SetBusy(true);
             Result = null;
             try
             {
                 var progress = new Progress<string>(Report);
                 var now = DateTime.Now;
-                var result = await Task.Run(() => DeepCleaner.Clean(chosen, now, CancellationToken.None, progress));
-                ResultGood = result.Errors.Count == 0;
+                var result = await Task.Run(() => DeepCleaner.Clean(chosen, now, token, progress));
+                IsCleaning = false;
+                component &= !result.Cancelled; // 系统组件排在最后，停止了就是还没清
+                ResultGood = result.Errors.Count == 0 && !result.Cancelled;
                 Core.LifetimeStats.Add(result.FreedBytes);
-                var text = "已清理 " + ScanResult.FormatBytes(result.FreedBytes) + "，删除 " + result.DeletedFiles.ToString("N0") + " 个文件。";
+                var text = (result.Cancelled ? "已停止。" : "") + "已清理 " + ScanResult.FormatBytes(result.FreedBytes) + "，删除 " + result.DeletedFiles.ToString("N0") + " 个文件。";
                 if (result.SkippedFiles > 0)
                     text += result.SkippedFiles.ToString("N0") + " 个文件正在使用，已跳过。";
                 if (result.Errors.Count > 0)
@@ -351,7 +390,16 @@ namespace YCBox.App.ViewModels
                 Result = text;
                 Report("正在重新统计…");
                 var targets = _targets.ToList();
-                await Task.Run(() => DeepCleaner.Measure(targets, DateTime.Now, CancellationToken.None, progress));
+                // 重新统计也可以停：没统计到的先显示原来的大小
+                var measure = NewToken();
+                Raise();
+                try
+                {
+                    await Task.Run(() => DeepCleaner.Measure(targets, DateTime.Now, measure, progress));
+                }
+                catch (OperationCanceledException) when (measure.IsCancellationRequested)
+                {
+                }
                 if (component)
                     _component = null;
                 Show(targets, DateTime.Now);
@@ -363,6 +411,7 @@ namespace YCBox.App.ViewModels
             }
             finally
             {
+                IsCleaning = false;
                 SetBusy(false);
             }
             if (component)

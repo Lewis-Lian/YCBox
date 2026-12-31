@@ -36,6 +36,9 @@ namespace YCBox.Core
         /// <summary>上次自动更新规则的时间。</summary>
         public DateTimeOffset? LastRulesUpdate { get; set; }
 
+        /// <summary>上次尝试自动更新规则的时间（不管成没成功）。</summary>
+        public DateTimeOffset? LastRulesAttempt { get; set; }
+
         public const int PageCount = 13;
 
         /// <summary>StartPage 里“首页”的编号（以前叫“快速开始”，存的编号不变）。</summary>
@@ -99,9 +102,13 @@ namespace YCBox.Core
             }
         }
 
-        /// <summary>该不该自动更新规则了（开着、而且离上次超过 7 天）。</summary>
+        /// <summary>该不该自动更新规则了：开着、离上次成功超过 7 天，而且离上次尝试超过 1 天（失败了隔天再试）。</summary>
         public bool RulesUpdateDue(DateTimeOffset now) =>
-            AutoUpdateRules && (LastRulesUpdate == null || now - LastRulesUpdate.Value >= TimeSpan.FromDays(7) || LastRulesUpdate.Value > now);
+            AutoUpdateRules && Passed(LastRulesUpdate, now, 7) && Passed(LastRulesAttempt, now, 1);
+
+        /// <summary>从没有过、过了这么多天，或者系统时间被往回调过。</summary>
+        private static bool Passed(DateTimeOffset? last, DateTimeOffset now, int days) =>
+            last == null || now - last.Value >= TimeSpan.FromDays(days) || last.Value > now;
 
         private void Normalize()
         {

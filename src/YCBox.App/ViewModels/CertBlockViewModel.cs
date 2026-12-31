@@ -362,7 +362,8 @@ namespace YCBox.App.ViewModels
         internal void Uninstall(FoundAppViewModel found) => _uninstall(found.App);
 
         /// <summary>从 Malware-Patch 获取最新名单，有变化就重新读取。</summary>
-        internal async Task UpdateListAsync()
+        /// <summary>更新名单，返回是否成功（已是最新也算）。</summary>
+        internal async Task<bool> UpdateListAsync()
         {
             NoticeText = null;
             StatusText = null;
@@ -398,16 +399,17 @@ namespace YCBox.App.ViewModels
                 CommandManager.InvalidateRequerySuggested();
             }
             if (result == null)
-                return;
+                return false;
             if (result.UpToDate)
             {
                 StatusText = "名单已是最新（" + result.Source.Date.LocalDateTime.ToString("yyyy-MM-dd") + "）。";
-                return;
+                return true;
             }
 
             VendorIndex.Shared.Reload();
             await LoadAsync();
             StatusText = DescribeUpdate(result);
+            return true;
         }
 
         internal static string DescribeUpdate(CatalogUpdateResult result)

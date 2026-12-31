@@ -102,6 +102,9 @@ namespace YCBox.Core.DeepClean
         public int SkippedFiles { get; internal set; }
 
         public List<string> Errors { get; } = new List<string>();
+
+        /// <summary>用户中途停止了，后面的项目没有清理。</summary>
+        public bool Cancelled { get; internal set; }
     }
 
     /// <summary>
@@ -133,18 +136,20 @@ namespace YCBox.Core.DeepClean
         }
 
         /// <summary>全部项目：每个账户的临时文件、系统项、各软件的旧版本（还没算大小）。</summary>
-        public static List<DeepCleanTarget> AllTargets(IList<UserProfile> profiles)
+        public static List<DeepCleanTarget> AllTargets(IList<UserProfile> profiles, CancellationToken token = default(CancellationToken))
         {
             var list = Targets(profiles);
             var installed = OldVersions.InstalledVersions();
             var running = OldVersions.RunningPaths();
+            token.ThrowIfCancellationRequested();
             var apps = AppDataRules.Targets(profiles, installed, running);
             // 整个文件夹已经算在软件数据里（如微信 3.x 的插件）时，旧版本规则不再重复列出
             var covered = apps.SelectMany(t => t.Folders).Select(f => f.TrimEnd('\\') + "\\").ToList();
             list.AddRange(OldVersions.Targets(profiles, installed, running)
                 .Where(t => !t.Folders.Any(f => covered.Any(c => f.StartsWith(c, StringComparison.OrdinalIgnoreCase)))));
             list.AddRange(apps);
-            list.AddRange(ChromiumCaches.Targets(profiles, running));
+            list.AddRange(ChromiumCaches.Targets(profiles, running, token));
+            token.ThrowIfCancellationRequested();
             list.AddRange(DownloadInstallers.Targets(profiles, DateTime.Now));
             list.AddRange(DownloadInstallers.BigFileTargets(profiles, DateTime.Now));
             list.AddRange(SystemHints.Targets());
@@ -207,7 +212,7 @@ namespace YCBox.Core.DeepClean
             }
         }
 
-        /// <summary>清理选中的项目，每一项写一行日志到 Data\deepclean.log。</summary>
+        /// <summary>清理选中的项目，每一项写一行日志到 Data\deepclean.log。中途停止时不抛异常，返回已经清理的部分。</summary>
         public static DeepCleanResult Clean(IEnumerable<DeepCleanTarget> targets, DateTime now, CancellationToken token, IProgress<string> progress = null)
         {
             var result = new DeepCleanResult();
@@ -217,7 +222,11 @@ namespace YCBox.Core.DeepClean
             // 只供参考的项目永远不删
             foreach (var t in targets.Where(t => !t.IsInfo).OrderBy(t => t.Kind == DeepCleanKind.ComponentStore))
             {
-                token.ThrowIfCancellationRequested();
+                if (token.IsCancellationRequested)
+                {
+                    result.Cancelled = true;
+                    break;
+                }
                 progress?.Report(t.Owner != null ? "正在清理 " + t.Owner.Name + " 的" + t.Title + "…" : "正在清理" + t.Title + "…");
                 var before = result.FreedBytes;
                 var deletedBefore = result.DeletedFiles;
@@ -239,9 +248,9 @@ namespace YCBox.Core.DeepClean
                     else
                         CleanFolder(t.Root, now - t.MinAge, result, token);
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
-                    throw;
+                    result.Cancelled = true; // 已删掉的照样记进日志，下一轮循环开头退出
                 }
                 catch (Exception ex)
                 {
@@ -250,6 +259,8 @@ namespace YCBox.Core.DeepClean
                 log.AppendLine(string.Format("{0}\t{1}\t{2} 个文件\t{3:N0} 字节\t{4}",
                     t.Owner?.Name ?? "系统", t.Title, result.DeletedFiles - deletedBefore, result.FreedBytes - before, t.Root));
             }
+            if (result.Cancelled)
+                log.AppendLine("用户中途停止");
             log.AppendLine(string.Format("合计 {0} 个文件，{1:N0} 字节；跳过 {2} 个", result.DeletedFiles, result.FreedBytes, result.SkippedFiles));
             WriteLog(log.ToString());
             return result;

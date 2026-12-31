@@ -411,7 +411,7 @@ namespace YCBox.App.ViewModels
         public bool JunkDone => _main.Phase == Phase.Done;
         private bool JunkFinished => JunkEmpty || JunkDone;
 
-        public string JunkWorkingTitle => _main.Phase == Phase.Cleaning ? "正在清理，请稍等…" : "正在找出可以清理的垃圾文件…";
+        public string JunkWorkingTitle => _main.IsStopping ? "正在停止…" : _main.Phase == Phase.Cleaning ? "正在清理，请稍等…" : "正在找出可以清理的垃圾文件…";
 
         public string JunkCleanText => "清理 " + _main.SelectedSizeText;
 
@@ -710,6 +710,7 @@ namespace YCBox.App.ViewModels
             switch (e.PropertyName)
             {
                 case nameof(MainViewModel.Phase):
+                case nameof(MainViewModel.IsStopping):
                 case nameof(MainViewModel.SelectedSizeText):
                 case nameof(MainViewModel.HasItems):
                 case nameof(MainViewModel.IsBusy):

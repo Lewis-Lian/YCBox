@@ -48,6 +48,24 @@ namespace YCBox.Core.Update
         /// <summary>下载、校验、解压，返回解压出的程序目录（里面有新版 YCBox.exe）。progress 报告 0–100。</summary>
         public static async Task<string> DownloadAsync(ReleaseInfo release, string appDir, IProgress<int> progress, CancellationToken token = default)
         {
+            using (var stall = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                try
+                {
+                    return await DownloadAsync(release, appDir, progress, stall, Tools.ToolInstaller.StallTimeout).ConfigureAwait(false);
+                }
+                catch (Exception) when (stall.IsCancellationRequested)
+                {
+                    // 停止时响应被直接关掉，抛出来的可能是别的异常，统一成这两种
+                    token.ThrowIfCancellationRequested();
+                    throw new TimeoutException("下载长时间没有进展，请检查网络后重试。");
+                }
+            }
+        }
+
+        private static async Task<string> DownloadAsync(ReleaseInfo release, string appDir, IProgress<int> progress, CancellationTokenSource stall, TimeSpan stallTimeout)
+        {
+            var token = stall.Token;
             var package = release?.Package ?? throw new InvalidDataException("该版本不支持自动安装，请到发布页下载。");
             if (package.Size > MaxPackageBytes)
                 throw new InvalidDataException("更新包大小不对，已停止。");
@@ -61,8 +79,10 @@ namespace YCBox.Core.Update
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             using (var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) })
             {
+                stall.CancelAfter(stallTimeout);
                 client.DefaultRequestHeaders.UserAgent.ParseAdd("YCBox-Updater");
                 using (var response = await client.GetAsync(package.Url, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false))
+                using (token.Register(response.Dispose))
                 {
                     response.EnsureSuccessStatusCode();
                     // GitHub 会转到它自己的下载服务器；文件对不对最后靠 SHA-256 判断，这里只要求仍是 HTTPS
@@ -73,22 +93,12 @@ namespace YCBox.Core.Update
                         throw new InvalidDataException("更新包大小不对，已停止。");
                     using (var input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
                     using (var output = File.Create(zip))
-                    {
-                        var buffer = new byte[81920];
-                        long done = 0;
-                        int read;
-                        while ((read = await input.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) > 0)
-                        {
-                            done += read;
-                            if (done > MaxPackageBytes)
-                                throw new InvalidDataException("更新包大小不对，已停止。");
-                            await output.WriteAsync(buffer, 0, read, token).ConfigureAwait(false);
-                            if (total > 0)
-                                progress?.Report((int)Math.Min(99, done * 100 / total));
-                        }
-                    }
+                        await CopyAsync(input, output, total, progress, stall, stallTimeout).ConfigureAwait(false);
                 }
+                // 下完了：校验和解压不算“没有进展”
+                stall.CancelAfter(Timeout.InfiniteTimeSpan);
             }
+            token.ThrowIfCancellationRequested();
 
             if (!string.Equals(Sha256(zip), package.Sha256, StringComparison.OrdinalIgnoreCase))
             {
@@ -106,6 +116,34 @@ namespace YCBox.Core.Update
             {
                 TryDeleteDir(dir);
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// 边下边存。每收到一段数据就重新计时，超过 stallTimeout 没有数据，stall 会取消，读取随之中断
+        /// （.NET Framework 读响应流时不一定理会取消，所以同时把流关掉）。
+        /// </summary>
+        internal static async Task CopyAsync(Stream input, Stream output, long total, IProgress<int> progress, CancellationTokenSource stall, TimeSpan stallTimeout)
+        {
+            var token = stall.Token;
+            using (token.Register(input.Dispose))
+            {
+                var buffer = new byte[81920];
+                long done = 0;
+                int read;
+                var last = -1;
+                while ((read = await input.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false)) > 0)
+                {
+                    stall.CancelAfter(stallTimeout);
+                    done += read;
+                    if (done > MaxPackageBytes)
+                        throw new InvalidDataException("更新包大小不对，已停止。");
+                    await output.WriteAsync(buffer, 0, read, token).ConfigureAwait(false);
+                    var percent = total > 0 ? (int)Math.Min(99, done * 100 / total) : last;
+                    if (percent != last)
+                        progress?.Report(last = percent);
+                }
+                token.ThrowIfCancellationRequested();
             }
         }
 

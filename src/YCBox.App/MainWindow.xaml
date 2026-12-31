@@ -763,6 +763,8 @@
                     <Button Content="更新内容" Command="{Binding NotesCommand}" ToolTip="{Binding NotesToolTip}" Style="{StaticResource LinkButton}" />
                     <Button Content="跳过这个版本" Command="{Binding SkipCommand}" Style="{StaticResource SubtleButton}" Margin="2,0,0,0"
                             Visibility="{Binding ShowSkip, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="取消下载" Command="{Binding CancelDownloadCommand}" Style="{StaticResource SubtleButton}" Margin="2,0,0,0"
+                            Visibility="{Binding ShowProgress, Converter={StaticResource BoolToVisibility}}" />
                     <Button Content="{Binding PrimaryText}" Command="{Binding PrimaryCommand}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0"
                             Visibility="{Binding ShowPrimary, Converter={StaticResource BoolToVisibility}}" />
                     <Button Command="{Binding DismissCommand}" Style="{StaticResource SubtleButton}" Padding="8" Margin="4,0,0,0"
@@ -1130,6 +1132,7 @@
                     <TextBlock Style="{StaticResource StateTitle}" Text="{Binding WorkingTitle}" />
                     <ProgressBar IsIndeterminate="{Binding IsWorking, Mode=OneWay}" Margin="0,18,0,0" />
                     <TextBlock Style="{StaticResource StateBody}" Text="{Binding ScanProgressText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    <Button Content="停止" Command="{Binding StopCommand}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center" MinWidth="88" Margin="0,18,0,0" />
                 </StackPanel>
 
                 <!-- 没有可清理项 -->
@@ -1375,8 +1378,10 @@
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="24,0,0,0">
-                        <Button Content="重新扫描" Command="{Binding ScanCommand}" Style="{StaticResource SecondaryButton}" Height="36" MinWidth="88"
-                                Visibility="{Binding IsScanned, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="{Binding StopText}" Command="{Binding StopCommand}" Style="{StaticResource SecondaryButton}" Height="36" MinWidth="88"
+                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                        <Button Content="{Binding ScanText}" Command="{Binding ScanCommand}" Style="{StaticResource SecondaryButton}" Height="36" MinWidth="88"
+                                Visibility="{Binding IsBusy, Converter={x:Static local:InverseBoolToVisibilityConverter.Instance}}" />
                         <Button Content="{Binding CleanText}" Command="{Binding CleanCommand}" Style="{StaticResource PrimaryButtonLarge}" Margin="8,0,0,0" />
                     </StackPanel>
                 </Grid>
@@ -4623,6 +4628,7 @@
                                 <TextBlock Style="{StaticResource StateTitle}" Text="{Binding JunkWorkingTitle}" />
                                 <ProgressBar IsIndeterminate="{Binding JunkWorking, Mode=OneWay}" Margin="0,18,0,0" />
                                 <TextBlock Style="{StaticResource StateBody}" Text="{Binding Main.ScanProgressText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                <Button Content="停止" Command="{Binding Main.StopCommand}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center" MinWidth="88" Margin="0,18,0,0" />
                             </StackPanel>
 
                             <StackPanel MaxWidth="460" VerticalAlignment="Center" HorizontalAlignment="Center"

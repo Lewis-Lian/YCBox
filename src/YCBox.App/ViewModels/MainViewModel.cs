@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
@@ -51,6 +52,7 @@ namespace YCBox.App.ViewModels
 
             ScanCommand = new AsyncCommand(ScanAsync, () => !IsBusy);
             CleanCommand = new AsyncCommand(CleanAsync, () => !IsBusy && SelectedCount > 0);
+            StopCommand = new RelayCommand(_ => Stop(), _ => IsWorking && !IsStopping);
             UpdateRulesCommand = new AsyncCommand(UpdateRulesAsync, () => !IsBusy);
             SelectAllCommand = new AsyncCommand(() => SetVisibleSelection(true), () => !IsBusy && HasItems);
             SelectNoneCommand = new AsyncCommand(() => SetVisibleSelection(false), () => !IsBusy && HasItems);
@@ -85,6 +87,39 @@ namespace YCBox.App.ViewModels
             Settings = new SettingsViewModel(this);
             QuickStart = new QuickStartViewModel(this);
             Home = new HomeViewModel(this);
+            Update.IsCleaning = () => IsCleaning;
+        }
+
+        /// <summary>垃圾清理或深度清理正在删文件：这时关窗口要先问一声。</summary>
+        internal bool IsCleaning => Phase == Phase.Cleaning || DeepClean.IsCleaning;
+
+        /// <summary>关窗口时调用：停下正在进行的清理。</summary>
+        internal void StopCleaning()
+        {
+            if (Phase == Phase.Cleaning)
+                Stop();
+            if (DeepClean.IsCleaning)
+                DeepClean.Stop();
+        }
+
+        /// <summary>扫描、清理用；每次开始换一个新的。</summary>
+        private CancellationTokenSource _cts;
+
+        /// <summary>点了“停止”，等当前这个文件或项目做完。</summary>
+        public bool IsStopping => IsWorking && _cts != null && _cts.IsCancellationRequested;
+
+        private void Stop()
+        {
+            _cts?.Cancel();
+            OnPropertyChanged(nameof(IsStopping));
+            OnPropertyChanged(nameof(WorkingTitle));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        }
+
+        private CancellationToken NewToken()
+        {
+            _cts = new CancellationTokenSource();
+            return _cts.Token;
         }
 
         /// <summary>0 = 垃圾清理，1 = 空间分析，2 = 启动项，3 = 软件卸载，4 = 软件拦截，5 = 流氓软件，6 = 右键菜单，7 = 设置，8 = 首页，9 = 常用工具，10 = 打印修复，11 = 系统优化，12 = 办公应用，13 = 深度清理。</summary>
@@ -300,6 +335,8 @@ namespace YCBox.App.ViewModels
         public ICollectionView ItemsView { get; }
         public AsyncCommand ScanCommand { get; }
         public AsyncCommand CleanCommand { get; }
+        /// <summary>停止正在进行的扫描或清理。</summary>
+        public RelayCommand StopCommand { get; }
         public AsyncCommand UpdateRulesCommand { get; }
         public AsyncCommand SelectAllCommand { get; }
         public AsyncCommand SelectNoneCommand { get; }
@@ -392,7 +429,7 @@ namespace YCBox.App.ViewModels
         public bool ShowAllClean => Phase == Phase.Done && (!IsAdvanced || !HasItems);
         public bool ShowRail => IsAdvanced && HasItems && !IsWorking;
         public string ScanButtonText => Phase == Phase.Idle ? "开始扫描" : "重新扫描";
-        public string WorkingTitle => Phase == Phase.Cleaning ? "正在清理" : "正在扫描";
+        public string WorkingTitle => IsStopping ? "正在停止…" : Phase == Phase.Cleaning ? "正在清理" : "正在扫描";
 
         // ---- 系统盘“账户” ----
 
@@ -593,6 +630,7 @@ namespace YCBox.App.ViewModels
 
         private async Task ScanAsync()
         {
+            var token = NewToken();
             Phase = Phase.Scanning;
             NoticeText = null;
             try
@@ -606,7 +644,7 @@ namespace YCBox.App.ViewModels
                 StatusText = "正在扫描…";
                 ScanProgressText = "软件规则：准备中\nWindows 磁盘清理：准备中\n软件残留：准备中";
                 var progress = new Progress<string>(text => ScanProgressText = text);
-                var results = await _engine.ScanAsync(progress);
+                var results = await _engine.ScanAsync(progress, token);
 
                 foreach (var result in results)
                 {
@@ -624,6 +662,11 @@ namespace YCBox.App.ViewModels
                     ? "没有发现可以清理的项目。"
                     : string.Format("发现 {0} 项，共 {1}。安全项目已勾选。",
                         Items.Count, ScanResult.FormatBytes(Items.Sum(i => i.Bytes)));
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                Phase = Phase.Idle;
+                StatusText = "已停止扫描。";
             }
             catch (Exception ex)
             {
@@ -648,16 +691,23 @@ namespace YCBox.App.ViewModels
             _freeBeforeClean = _driveFree;
             OnPropertyChanged(nameof(FreeBeforeText));
             NoticeText = null;
+            var token = NewToken();
             Phase = Phase.Cleaning;
             try
             {
                 var progress = new Progress<string>(text => { StatusText = text; ScanProgressText = text; });
-                var summary = await _engine.CleanAsync(selected.Select(i => i.Item), progress);
+                var summary = await _engine.CleanAsync(selected.Select(i => i.Item), progress, token);
 
                 foreach (var item in selected)
                 {
                     item.PropertyChanged -= OnItemChanged;
                     Items.Remove(item);
+                    if (summary.Finished.Contains(item.Item))
+                        continue;
+                    // 停止时还没处理完的留在清单里，大小按剩下的文件重新显示
+                    var rest = new CleanupItemViewModel(item.Item) { IsSelected = true };
+                    rest.PropertyChanged += OnItemChanged;
+                    Items.Add(rest);
                 }
 
                 _freedBytes = summary.FreedBytes;
@@ -665,6 +715,13 @@ namespace YCBox.App.ViewModels
                 OnPropertyChanged(nameof(FreedText));
                 RefreshDrive();
                 RebuildCategories();
+                if (summary.Cancelled)
+                {
+                    Phase = Phase.Results;
+                    RaiseSelectionChanged();
+                    StatusText = "已停止清理，释放了 " + FreedText + "。没清理的项目还在清单里。";
+                    return;
+                }
                 Phase = Phase.Done;
                 OnPropertyChanged(nameof(ShowList));
                 OnPropertyChanged(nameof(SelectedCount));
@@ -727,7 +784,8 @@ namespace YCBox.App.ViewModels
             OnPropertyChanged(nameof(UpdateButtonText));
         }
 
-        internal async Task UpdateRulesAsync()
+        /// <summary>更新规则库，返回是否成功。</summary>
+        internal async Task<bool> UpdateRulesAsync()
         {
             SetUpdating(true);
             NoticeText = null;
@@ -737,11 +795,13 @@ namespace YCBox.App.ViewModels
                 var result = await RuleUpdater.UpdateWinapp2Async();
                 RefreshRuleInfo();
                 StatusText = "规则库已更新到 " + result.Version + "，共 " + result.EntryCount.ToString("N0") + " 条规则。重新扫描后生效。";
+                return true;
             }
             catch (Exception ex)
             {
-                StatusText = "规则库已是最新。";
+                StatusText = "规则库没有更新。";
                 NoticeText = "规则库没有更新，继续使用当前版本（" + ex.Message + "）。请检查网络后再试。";
+                return false;
             }
             finally
             {

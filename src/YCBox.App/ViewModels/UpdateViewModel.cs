@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -33,6 +34,10 @@ namespace YCBox.App.ViewModels
         private string _error;
         private int _progress;
         private bool _dismissed;
+        private CancellationTokenSource _download;
+
+        /// <summary>正在清理文件时不能重启安装（主界面告诉这里）。</summary>
+        internal Func<bool> IsCleaning { get; set; } = () => false;
 
         public UpdateViewModel()
         {
@@ -40,6 +45,7 @@ namespace YCBox.App.ViewModels
             PrimaryCommand = new AsyncCommand(PrimaryAsync, () => ShowPrimary);
             NotesCommand = new RelayCommand(_ => OpenNotes());
             SkipCommand = new RelayCommand(_ => Skip());
+            CancelDownloadCommand = new RelayCommand(_ => _download?.Cancel(), _ => _phase == UpdatePhase.Downloading);
             DismissCommand = new RelayCommand(_ => { _dismissed = true; Notify(); });
         }
 
@@ -48,6 +54,7 @@ namespace YCBox.App.ViewModels
         public ICommand NotesCommand { get; }
         public ICommand SkipCommand { get; }
         public ICommand DismissCommand { get; }
+        public ICommand CancelDownloadCommand { get; }
 
         public string VersionText => "版本 " + UpdateChecker.Format(UpdateChecker.CurrentVersion);
 
@@ -197,13 +204,19 @@ namespace YCBox.App.ViewModels
             }
 
             _progress = 0;
+            _download = new CancellationTokenSource();
+            var token = _download.Token;
             SetPhase(UpdatePhase.Downloading);
             try
             {
                 var progress = new Progress<int>(p => { _progress = p; OnPropertyChanged(nameof(Progress)); OnPropertyChanged(nameof(BannerText)); });
                 var release = _release;
-                _payload = await Task.Run(() => UpdateInstaller.DownloadAsync(release, UpdateInstaller.AppDir, progress));
+                _payload = await Task.Run(() => UpdateInstaller.DownloadAsync(release, UpdateInstaller.AppDir, progress, token));
                 SetPhase(UpdatePhase.Ready);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                SetPhase(UpdatePhase.Available);
             }
             catch (Exception ex)
             {
@@ -214,6 +227,11 @@ namespace YCBox.App.ViewModels
 
         private void Install()
         {
+            if (IsCleaning())
+            {
+                _ = Dialog.AlertAsync("正在清理", "等清理完成或停止清理后，再安装新版本。");
+                return;
+            }
             try
             {
                 UpdateInstaller.StartApply(_payload, UpdateInstaller.AppDir);

@@ -106,7 +106,8 @@ namespace YCBox.App.ViewModels
             CommandManager.InvalidateRequerySuggested();
         }
 
-        internal async Task UpdateAsync()
+        /// <summary>更新规则，返回是否成功（已是最新也算）。</summary>
+        internal async Task<bool> UpdateAsync()
         {
             _updating = true;
             ResultText = null;
@@ -132,14 +133,15 @@ namespace YCBox.App.ViewModels
                 OnSourceChanged();
             }
             if (result == null)
-                return;
+                return false;
             if (result.UpToDate)
             {
                 ShowResult("规则已是最新（" + SourceText.Replace("（已更新）", "") + "）。", false);
-                return;
+                return true;
             }
             ShowResult(Describe(result), false);
             Updated?.Invoke(this, EventArgs.Empty);
+            return true;
         }
 
         internal static string Describe(RogueRuleUpdateResult result)

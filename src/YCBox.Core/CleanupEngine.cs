@@ -33,6 +33,9 @@ namespace YCBox.Core
         /// <summary>软件残留（已卸载软件留下的文件夹）；其他项目为 null。整个文件夹移到回收站。</summary>
         public Leftover Leftover { get; internal set; }
         public bool IsLeftover => Leftover != null;
+
+        /// <summary>扫描时各文件夹的实际位置，删除时核对（见 <see cref="JunkFileCleaner"/>）。</summary>
+        internal Dictionary<string, string> Locations { get; set; }
     }
 
     public sealed class CleanupSummary
@@ -42,6 +45,12 @@ namespace YCBox.Core
         /// <summary>移到回收站的大小（软件残留），不计入 FreedBytes：清空回收站后才真正腾出来。</summary>
         public long RecycledBytes { get; internal set; }
         public List<string> Errors { get; } = new List<string>();
+
+        /// <summary>用户中途停止了；没处理完的项目不在 Finished 里。</summary>
+        public bool Cancelled { get; internal set; }
+
+        /// <summary>处理完的项目（包括出错跳过的）。</summary>
+        public HashSet<CleanupItem> Finished { get; } = new HashSet<CleanupItem>();
     }
 
     /// <summary>把 FluentCleaner 引擎串起来：加载规则 → 检测已安装软件 → 只读分析 → 清理。</summary>
@@ -143,7 +152,10 @@ namespace YCBox.Core
                 RemoveAlreadyClaimed(result, claimed);
                 var item = ToItem(entry, result);
                 if (item != null)
+                {
+                    item.Locations = JunkFileCleaner.Locate(result.FilesToDelete);
                     items.Add(item);
+                }
             }
             status.Rules("软件规则扫描完成");
             return items;
@@ -281,12 +293,18 @@ namespace YCBox.Core
             }
         }
 
+        /// <summary>清理。中途停止时不抛异常，返回已经清理的部分（Cancelled 为 true）。</summary>
         public async Task<CleanupSummary> CleanAsync(IEnumerable<CleanupItem> items, IProgress<string> progress = null, CancellationToken token = default)
         {
             var summary = new CleanupSummary();
+            var perFile = new ThrottledProgress(progress);
             foreach (var item in items)
             {
-                token.ThrowIfCancellationRequested();
+                if (token.IsCancellationRequested)
+                {
+                    summary.Cancelled = true;
+                    break;
+                }
                 progress?.Report("正在清理：" + item.Name);
                 try
                 {
@@ -296,20 +314,42 @@ namespace YCBox.Core
                         summary.Items += r.Removed;
                         summary.RecycledBytes += r.RecycledBytes;
                         summary.Errors.AddRange(r.Errors);
+                        summary.Finished.Add(item);
                         continue;
                     }
-                    var (count, bytes) = await _cleaner.CleanAsync(item.Result, progress, token).ConfigureAwait(false);
-                    summary.Items += count;
-                    summary.FreedBytes += bytes;
+                    var rest = item.Result;
+                    if (!item.IsWindowsCleanup)
+                    {
+                        await Task.Run(() => JunkFileCleaner.Clean(item.Result, item.Locations, (file, size) =>
+                        {
+                            summary.Items++;
+                            summary.FreedBytes += size;
+                            perFile.Report(_host.DeletedFile(file));
+                        }, token)).ConfigureAwait(false);
+                        // 文件已经删完，注册表仍交给引擎（它负责注册表的排除规则）
+                        rest = new ScanResult
+                        {
+                            Entry = new CleanerEntry { Name = item.Entry.Name, ExcludeKeys = item.Entry.ExcludeKeys },
+                            RegistryToDelete = item.Result.RegistryToDelete,
+                        };
+                    }
+                    if (item.IsWindowsCleanup || rest.RegistryToDelete.Count > 0)
+                    {
+                        var (count, bytes) = await _cleaner.CleanAsync(rest, perFile, token).ConfigureAwait(false);
+                        summary.Items += count;
+                        summary.FreedBytes += bytes;
+                    }
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
-                    throw;
+                    summary.Cancelled = true;
+                    break;
                 }
                 catch (Exception ex)
                 {
                     summary.Errors.Add(item.Name + "：" + ex.Message);
                 }
+                summary.Finished.Add(item);
             }
 
             return summary;

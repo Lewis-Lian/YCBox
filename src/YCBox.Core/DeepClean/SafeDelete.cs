@@ -73,6 +73,21 @@ namespace YCBox.Core.DeepClean
             FILE_READ_ATTRIBUTES | (forDelete ? DELETE | FILE_WRITE_ATTRIBUTES : 0), SHARE_ALL, IntPtr.Zero, OPEN_EXISTING,
             FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
 
+        /// <summary>文件夹的实际位置：经过联接时是联接指向的地方。打不开或查不到返回 null。</summary>
+        public static string RealPath(string folder)
+        {
+            try
+            {
+                using (var handle = CreateFileW(Extended(Path.GetFullPath(folder)), FILE_READ_ATTRIBUTES, SHARE_ALL, IntPtr.Zero,
+                           OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, IntPtr.Zero))
+                    return handle.IsInvalid ? null : FinalPath(handle);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         /// <summary>Windows 说这个句柄实际在哪（普通路径写法）。</summary>
         private static string FinalPath(SafeFileHandle handle)
         {

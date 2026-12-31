@@ -189,14 +189,15 @@ namespace YCBox.App.ViewModels
             CommandManager.InvalidateRequerySuggested();
         }
 
-        private async Task UpdateWinappAsync()
+        private async Task<bool> UpdateWinappAsync()
         {
             SetRulesBusy(true);
             WinappStatus = "正在更新…";
             try
             {
-                await _main.UpdateRulesAsync();
+                var ok = await _main.UpdateRulesAsync();
                 WinappStatus = _main.NoticeText ?? _main.StatusText;
+                return ok;
             }
             finally
             {
@@ -205,14 +206,15 @@ namespace YCBox.App.ViewModels
             }
         }
 
-        private async Task UpdateCertAsync()
+        private async Task<bool> UpdateCertAsync()
         {
             SetRulesBusy(true);
             CertStatus = "正在更新…";
             try
             {
-                await _main.CertBlock.UpdateListAsync();
+                var ok = await _main.CertBlock.UpdateListAsync();
                 CertStatus = _main.CertBlock.NoticeText ?? _main.CertBlock.StatusText;
+                return ok;
             }
             finally
             {
@@ -221,14 +223,15 @@ namespace YCBox.App.ViewModels
             }
         }
 
-        private async Task UpdateRogueAsync()
+        private async Task<bool> UpdateRogueAsync()
         {
             SetRulesBusy(true);
             RogueStatus = "正在更新…";
             try
             {
-                await _main.Rogue.Rules.UpdateAsync();
+                var ok = await _main.Rogue.Rules.UpdateAsync();
                 RogueStatus = _main.Rogue.Rules.ResultText;
+                return ok;
             }
             finally
             {
@@ -237,15 +240,14 @@ namespace YCBox.App.ViewModels
             }
         }
 
-        /// <summary>依次更新三套规则；auto 是启动时的自动更新（哪个页面在忙就跳过哪个）。</summary>
-        internal async Task UpdateAllAsync(bool auto)
+        /// <summary>依次更新三套规则；auto 是启动时的自动更新（哪个页面在忙就跳过哪个）。返回是否全部更新成功。</summary>
+        internal async Task<bool> UpdateAllAsync(bool auto)
         {
-            if (!auto || !_main.IsBusy)
-                await UpdateWinappAsync();
-            if (!auto || !_main.CertBlock.IsBusy)
-                await UpdateCertAsync();
-            if (!auto || _main.Rogue.Rules.UpdateCommand.CanExecute(null))
-                await UpdateRogueAsync();
+            var ok = true;
+            ok &= (!auto || !_main.IsBusy) && await UpdateWinappAsync();
+            ok &= (!auto || !_main.CertBlock.IsBusy) && await UpdateCertAsync();
+            ok &= (!auto || _main.Rogue.Rules.UpdateCommand.CanExecute(null)) && await UpdateRogueAsync();
+            return ok;
         }
 
         /// <summary>打开 YCBox 后调用：开了“自动更新规则”且到期了，就等一会儿在后台更新。</summary>
@@ -256,12 +258,16 @@ namespace YCBox.App.ViewModels
             await Task.Delay(TimeSpan.FromSeconds(30));
             if (_rulesBusy || !S.RulesUpdateDue(DateTimeOffset.Now))
                 return;
-            S.LastRulesUpdate = DateTimeOffset.Now;
+            // 先记下尝试过：没成功的隔天再试，不会每次打开都重试
+            S.LastRulesAttempt = DateTimeOffset.Now;
             Settings.Save();
-            OnPropertyChanged(nameof(AutoRulesText));
             try
             {
-                await UpdateAllAsync(true);
+                if (!await UpdateAllAsync(true))
+                    return;
+                S.LastRulesUpdate = DateTimeOffset.Now;
+                Settings.Save();
+                OnPropertyChanged(nameof(AutoRulesText));
             }
             catch (Exception)
             {
