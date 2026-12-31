@@ -135,8 +135,10 @@ public class CleaningService(ICleanerHost host)
         //Real content is always reachable via the canonical path;no need to follow junctions & symlinks
         try
         {
-            dirs = Directory.EnumerateDirectories(root)
-                              .Where(d => (File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0);
+            // attributes straight from the listing, and listed here so a folder gone mid-walk lands in this catch
+            dirs = new DirectoryInfo(root).EnumerateDirectories()
+                              .Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0)
+                              .Select(d => d.FullName).ToList();
         }
         catch { yield break; }
 
@@ -209,7 +211,7 @@ public class CleaningService(ICleanerHost host)
                 }
 
                 var size = new FileInfo(file).Length;
-                // read-only (Go module cache, git objects) would throw, del /f does the same
+                //read-only (Go module cache, git objects) would throw, del /f does the same
                 if (File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly))
                     File.SetAttributes(file, FileAttributes.Normal);
                 File.Delete(file);
@@ -222,6 +224,7 @@ public class CleaningService(ICleanerHost host)
 
         foreach (var regItem in result.RegistryToDelete)
         {
+            token.ThrowIfCancellationRequested();   // cancel stops registry too, not just files. outside the try, the catch would eat it
             try
             {
                 if (DeleteRegistryItem(regItem, registryExclusions))
@@ -236,7 +239,7 @@ public class CleaningService(ICleanerHost host)
         // REMOVESELF: prune directories that are now empty
         foreach (var fk in result.Entry.FileKeys.Where(fk => fk.Flag == FileKeyFlag.RemoveSelf))
             foreach (var resolved in _expander.ResolvePaths(fk.Path))
-                TryPruneEmptyDirs(resolved);
+                TryPruneEmptyDirs(resolved, fileExclusions);   //same exclusions the files got
 
         // Recycle Bin only: desktop icon stayed full after cleaning until you opened it, so tell Explorer
         if (result.FilesToDelete.Any(f => f.IndexOf(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase) >= 0))
@@ -316,19 +319,25 @@ public class CleaningService(ICleanerHost host)
     /* Cleans up empty folders left behind by a REMOVESELF clean.
        Order matters: deepest first, so parent directories become empty before we try to delete them.
        The root folder itself is deleted last if it ends up empty too. */
-    private static void TryPruneEmptyDirs(string path)
+    private static void TryPruneEmptyDirs(string path, List<ExclusionRule> exclusions)
     {
         if (!Directory.Exists(path)) return;
+        // excluded = stays, empty or not. the folder itself and everything under it
+        bool Kept(string dir) => exclusions.Any(r => (dir.TrimEnd('\\') + "\\").StartsWith(r.DirPrefix, StringComparison.OrdinalIgnoreCase));
+        // deepest first, and never through a link, same as the file walk
+        IEnumerable<string> Dirs(string dir) => new DirectoryInfo(dir).EnumerateDirectories()
+            .Where(d => (d.Attributes & FileAttributes.ReparsePoint) == 0)
+            .SelectMany(d => Dirs(d.FullName).Append(d.FullName));
         try
         {
-            foreach (var sub in Directory.GetDirectories(path, "*", SearchOption.AllDirectories)
-                                         .OrderByDescending(d => d.Length))
+            foreach (var sub in Dirs(path).ToList())
             {
-                if (Directory.GetFileSystemEntries(sub).Length == 0)
-                    Directory.Delete(sub);
+                // one folder in use (some app works in there) used to stop the whole tree, now it's just skipped
+                try { if (Directory.GetFileSystemEntries(sub).Length == 0 && !Kept(sub)) Directory.Delete(sub); }   // subfolders, deepest first
+                catch { }
             }
 
-            if (Directory.GetFileSystemEntries(path).Length == 0)
+            if (Directory.GetFileSystemEntries(path).Length == 0 && !Kept(path))   // the folder itself, last
                 Directory.Delete(path);
         }
         catch { }

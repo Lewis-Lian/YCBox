@@ -147,6 +147,7 @@ namespace YCBox.Core
             ["Windows AutoPlay Devices"] = "自动播放设备记录",
             ["Windows CD Burning Queue"] = "光盘刻录队列",
             ["Windows Credential Manager Saved Credentials"] = "凭据管理器中保存的凭据",
+            ["Windows Downloaded Installers"] = "下载文件夹里的安装包",
             ["Windows Error Reporting"] = "Windows 错误报告",
             ["Windows Event Logs"] = "Windows 事件日志",
             ["Windows Font Cache"] = "字体缓存",
@@ -164,6 +165,8 @@ namespace YCBox.Core
             ["Windows Temporary Files"] = "Windows 临时文件",
             ["Windows Recall Snapshots"] = "Recall 快照",
             ["Spotify"] = "Spotify 缓存",
+            ["Developer Build Leftovers"] = "项目编译残留",
+            ["Microsoft Teams (new)"] = "Teams（新版）缓存与日志",
         };
 
         private static readonly Dictionary<string, string> WindowsProducts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -258,6 +261,8 @@ namespace YCBox.Core
             ["Close the IDE first. It indexes your projects again on the next start, which can take a while."] = "请先关闭 IDE。下次启动时会重新索引项目，可能较慢。",
             ["Clears the recent documents list for all user accounts on this machine, not just the current user. Also empties Recent in File Explorer's Home, pinned items stay."] = "会清除所有用户的最近文档列表，以及资源管理器“主页”里的最近使用，已固定的项目不受影响。",
             ["Clears UserAssist, Windows' record of which programs you started, how often and when. The Start menu's most used list starts over."] = "会清除 Windows 记录的程序启动次数和时间，开始菜单的“最常用”列表会从头统计。",
+            ["Clears node_modules, obj and .vs in your projects under source\\repos, also in the ones you work on. The next npm install or build brings them back, .vs forgets open files and breakpoints."] = "会删除 source\\repos 下所有项目（包括正在开发的）的 node_modules、obj 和 .vs。下次 npm install 或编译时会重新生成，.vs 里记的打开文件和断点会丢失。",
+            ["Deletes setup files in your Downloads folder, also ones you just downloaded. Portable tools stay, only names with setup or installer in them go. Check the list first."] = "会删除“下载”文件夹里的安装包，包括刚下载的，请先查看清单。",
             ["Clears Jump Lists (recently used files shown per app on the taskbar). Pinned items are safe, but all recent file history will be removed."] = "会清除任务栏跳转列表中的最近文件，已固定的项目不受影响。",
         };
 
